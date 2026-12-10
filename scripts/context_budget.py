@@ -16,7 +16,7 @@ It does three things:
      exceeds the configured budget — so a PR that bloats SKILL.md is caught.
 
 Usage:
-    python scripts/context_budget.py                       # full report
+    python scripts/context_budget.py                       # full report (1M window)
     python scripts/context_budget.py --window 200000       # share of a 200k window
     python scripts/context_budget.py --ci                  # enforce budgets, exit 1 on breach
     python scripts/context_budget.py --json budget.json     # machine-readable
@@ -206,7 +206,7 @@ def main() -> int:
     )
     ap.add_argument("--root", type=Path, default=Path("."), help="Skill repo root")
     ap.add_argument(
-        "--window", type=int, default=200000, help="Context window for share math"
+        "--window", type=int, default=1000000, help="Context window for share math (default 1M)"
     )
     ap.add_argument(
         "--ci", action="store_true", help="Enforce budgets, exit 1 on breach"

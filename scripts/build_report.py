@@ -269,6 +269,8 @@ def inline_figures(
 
 
 def wrap(body: str, title: str, css: str) -> str:
+    # WHY: комментарии CSS остаются в выходном HTML и попадают под хуки на «ё» и тире.
+    css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
     return f"""<!doctype html>
 <html lang="ru">
 <head>
@@ -287,10 +289,11 @@ def wrap(body: str, title: str, css: str) -> str:
 </html>"""
 
 
-def to_pdf(html_path: Path, pdf_path: Path) -> bool:
+def to_pdf(html_path: Path, pdf_path: Path) -> str:
+    """Собрать PDF. Пустая строка значит успех, иначе причина отказа."""
     chrome = find_chrome()
     if not chrome:
-        return False
+        return "не найден Chromium/Chrome"
     proc = subprocess.run(
         [
             str(chrome),
@@ -303,7 +306,10 @@ def to_pdf(html_path: Path, pdf_path: Path) -> bool:
         capture_output=True,
         text=True,
     )
-    return pdf_path.exists() and proc.returncode == 0
+    if pdf_path.exists() and proc.returncode == 0:
+        return ""
+    tail = (proc.stderr or "").strip().splitlines()[-3:]
+    return f"{chrome.name} найден, но запуск упал (код {proc.returncode}): " + " | ".join(tail)
 
 
 def to_docx(md_path: Path, docx_path: Path, build_dir: Path) -> bool:
@@ -404,10 +410,11 @@ def build(run: Path, formats: set[str], strict: bool = True) -> dict:
 
     if "pdf" in formats:
         pdf_path = run / f"{report.stem}.pdf"
-        if to_pdf(html_path, pdf_path):
+        pdf_error = to_pdf(html_path, pdf_path)
+        if not pdf_error:
             out["files"].append(pdf_path)
         else:
-            print("  PDF пропущен: не найден Chromium/Chrome", file=sys.stderr)
+            print(f"  PDF пропущен: {pdf_error}", file=sys.stderr)
     if "docx" in formats:
         docx_path = run / f"{report.stem}.docx"
         if to_docx(source_path, docx_path, build_dir):

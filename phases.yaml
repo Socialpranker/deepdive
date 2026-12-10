@@ -101,8 +101,8 @@ phases:
   - id: "6.5"
     name_ru: "Verify"
     name_en: "Verify"
-    model: haiku
-    effort: low
+    model: opus
+    effort: medium
     depth_gate: medium
   - id: "7"
     name_ru: "Refresh targets"

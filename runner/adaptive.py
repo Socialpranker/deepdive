@@ -20,6 +20,7 @@ import random
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from runner.providers import run_parallel
 from runner.qclass import normalize_qclass
 
 log = logging.getLogger(__name__)
@@ -258,16 +259,28 @@ def decide_deviations(provider, candidates: list[Candidate]) -> list[Candidate]:
     or "REJECT" (drop). Anything not starting with JUSTIFIED is treated as a reject —
     the expensive, scope-changing default is to NOT deviate.
     """
-    kept: list[Candidate] = []
-    for c in candidates:
-        prompt = (
+    if not candidates:
+        return []
+
+    def _prompt_for(c: Candidate) -> str:
+        return (
             f"A search agent flagged a `{c.trigger}` signal on subquestion "
             f"{c.subquestion}: {c.detail}\n"
             "Is deviating from the approved plan JUSTIFIED here? Reply with one line:\n"
             "  JUSTIFIED: <why>   — if the deviation is warranted\n"
             "  REJECT: <why>      — if the plan already covers it or it's a tangent"
         )
-        reply = provider.complete(prompt, model_tier="strong").strip()
+
+    if len(candidates) == 1:
+        replies = [provider.complete(_prompt_for(candidates[0]), model_tier="strong")]
+    else:
+        replies = run_parallel(
+            [lambda p=_prompt_for(c): provider.complete(p, model_tier="strong") for c in candidates]
+        )
+
+    kept: list[Candidate] = []
+    for c, raw_reply in zip(candidates, replies):
+        reply = raw_reply.strip()
         if reply.upper().startswith("JUSTIFIED"):
             _, _, reason = reply.partition(":")
             c.rationale = reason.strip() or "justified by orchestrator"
