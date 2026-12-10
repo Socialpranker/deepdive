@@ -59,6 +59,12 @@ def _mode(m: str | None) -> list[str]:
 
 STEPS: list[Step] = [
     Step("sources_csv", REPO / "scripts/build_sources_csv.py", lambda d, m, w: []),
+    Step(
+        "root_normalization",
+        REPO / "scripts/normalize_roots.py",
+        lambda d, m, w: ["--strict"],
+        advisory=True,
+    ),
     Step("claim_scores", REPO / "scripts/score_claims.py", lambda d, m, w: ["--strict"]),
     Step(
         "citations",

@@ -49,6 +49,44 @@ from datetime import date, timezone, datetime
 from pathlib import Path
 from urllib.parse import urlparse, urlunparse
 
+
+def _pin_system_dns() -> None:
+    # curl_cffi resolves through c-ares, which reads only /etc/resolv.conf. On macOS
+    # with DNS set by a VPN or profile that file has no nameserver, and every
+    # request dies with "Could not contact DNS servers" while system curl works.
+    # Hand c-ares the resolvers macOS actually uses, so no third-party DNS is added.
+    if sys.platform != "darwin":
+        return
+    try:
+        if "nameserver" in Path("/etc/resolv.conf").read_text():
+            return
+    except OSError:
+        pass
+    import re
+    import subprocess
+
+    try:
+        out = subprocess.run(
+            ["scutil", "--dns"], capture_output=True, text=True, timeout=5
+        ).stdout
+    except (OSError, subprocess.SubprocessError):
+        return
+    servers = sorted(set(re.findall(r"nameserver\[\d+\]\s*:\s*(\S+)", out)))
+    if not servers:
+        return
+    from curl_cffi import CurlOpt
+    from curl_cffi import requests as curl_requests
+
+    pinned = ",".join(servers).encode()
+    orig_init = curl_requests.Session.__init__
+
+    def init(self, *args, **kwargs):
+        opts = dict(kwargs.pop("curl_options", None) or {})
+        opts.setdefault(CurlOpt.DNS_SERVERS, pinned)
+        orig_init(self, *args, curl_options=opts, **kwargs)
+
+    curl_requests.Session.__init__ = init
+
 DEFAULT_UA_TOKEN = "deepdive-research"
 
 # Tokens the major AI crawlers answer to. We never send these as our UA; we read
@@ -620,6 +658,7 @@ def format_fallback_report(url: str, routes: dict, probed: list[str] | None) -> 
 
 
 def main(argv: list[str] | None = None) -> int:
+    _pin_system_dns()
     ap = argparse.ArgumentParser(
         prog="fetch_source.py",
         description="Phase 4 fallback fetcher. Use only after WebFetch has failed.",

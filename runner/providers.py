@@ -16,6 +16,7 @@ import concurrent.futures
 import hashlib
 import json
 import os
+import time
 from typing import Callable, Protocol, runtime_checkable
 
 try:
@@ -449,6 +450,239 @@ class OpenAICompatProvider:
         return json.loads(resp.choices[0].message.content)
 
 
+def _to_gemini_schema(schema: dict) -> dict:
+    """Convert JSON Schema subset (Anthropic-style) into Gemini response_schema."""
+    if not isinstance(schema, dict):
+        return schema
+    out: dict = {}
+    for k, v in schema.items():
+        if k == "additionalProperties":
+            continue
+        if k == "type" and isinstance(v, list):
+            non_null = [t for t in v if t != "null"]
+            out["type"] = non_null[0] if non_null else "string"
+            if "null" in v:
+                out["nullable"] = True
+        elif k == "properties" and isinstance(v, dict):
+            out["properties"] = {pk: _to_gemini_schema(pv) for pk, pv in v.items()}
+        elif k == "items" and isinstance(v, dict):
+            out["items"] = _to_gemini_schema(v)
+        else:
+            out[k] = v
+    return out
+
+
+def _gemini_text(resp) -> str:
+    """Extract text defensively from a google-genai GenerateContentResponse."""
+    direct = getattr(resp, "text", None)
+    if isinstance(direct, str) and direct:
+        return direct
+    parts_text: list[str] = []
+    for cand in getattr(resp, "candidates", None) or []:
+        content = getattr(cand, "content", None)
+        for part in getattr(content, "parts", None) or []:
+            t = getattr(part, "text", None)
+            if isinstance(t, str):
+                parts_text.append(t)
+    return "".join(parts_text)
+
+
+def _collect_gemini_grounding(resp) -> tuple[str, list[dict]]:
+    """Extract answer text and grounded web sources from Gemini Search Grounding."""
+    answer_text = _gemini_text(resp)
+    sources: list[dict] = []
+    seen_urls: set[str] = set()
+    for cand in getattr(resp, "candidates", None) or []:
+        gm = getattr(cand, "grounding_metadata", None)
+        chunks = getattr(gm, "grounding_chunks", None) or []
+        for chunk in chunks:
+            web = getattr(chunk, "web", None)
+            url = getattr(web, "uri", None) if web is not None else None
+            if not url or url in seen_urls:
+                continue
+            seen_urls.add(url)
+            title = (getattr(web, "title", None) if web is not None else "") or ""
+            sources.append(
+                {"url": url, "title": title, "discovery_path": "google-grounding"}
+            )
+    return answer_text, sources
+
+
+class GeminiProvider:
+    """Adapter for Google Gemini via google-genai SDK (Search Grounding,
+    URL Context, Structured Outputs, and Interactions API Deep Research)."""
+
+    name = "gemini"
+    TIER_MODEL = {
+        "strong": "gemini-2.5-pro",
+        "mid": "gemini-2.5-flash",
+        "cheap": "gemini-2.5-flash-lite",
+    }
+
+    def __init__(self, client=None, *, model_override: str | None = None, max_concurrency: int = 5):
+        if client is None:
+            from google import genai  # type: ignore[import-not-found]
+
+            api_key = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
+            client = genai.Client(api_key=api_key) if api_key else genai.Client()
+        self.client = client
+        self.model_override = model_override
+        self.max_concurrency = max_concurrency
+        self.tier_models = {
+            "strong": os.environ.get("DEEPDIVE_GEMINI_STRONG", self.TIER_MODEL["strong"]),
+            "mid": os.environ.get("DEEPDIVE_GEMINI_MID", self.TIER_MODEL["mid"]),
+            "cheap": os.environ.get("DEEPDIVE_GEMINI_CHEAP", self.TIER_MODEL["cheap"]),
+        }
+
+    def _model_for(self, tier: str) -> str:
+        assert tier in TIERS, f"unknown tier {tier}"
+        return self.model_override or self.tier_models[tier]
+
+    def complete(self, prompt: str, *, system: str = "", model_tier: str = "mid") -> str:
+        kwargs: dict = {
+            "model": self._model_for(model_tier),
+            "contents": prompt,
+        }
+        if system:
+            kwargs["config"] = {"system_instruction": system}
+        resp = self.client.models.generate_content(**kwargs)
+        return _gemini_text(resp)
+
+    def fanout(self, tasks: list[str], *, model_tier: str = "cheap") -> list[str]:
+        return run_parallel(
+            [lambda t=t: self.complete(t, model_tier=model_tier) for t in tasks],
+            limit=self.max_concurrency,
+        )
+
+    def search(
+        self,
+        subquery: str,
+        *,
+        subquestion_id: str = "Q0",
+        model_tier: str = "mid",
+        use_url_context: bool = False,
+    ) -> dict:
+        model = self._model_for(model_tier)
+        tools: list[dict] = [{"google_search": {}}]
+        if use_url_context:
+            tools.append({"url_context": {}})
+
+        resp1 = self.client.models.generate_content(
+            model=model,
+            contents=_SEARCH_PROMPT.format(subquery=subquery),
+            config={"tools": tools},
+        )
+        answer_text, raw_sources = _collect_gemini_grounding(resp1)
+
+        rendered_sources = "\n".join(
+            f"- {s['title']}: {s['url']}" for s in raw_sources
+        ) or "(no sources found)"
+        call2_prompt = _SIGNALS_PROMPT.format(
+            subquery=subquery, answer=answer_text, sources=rendered_sources
+        )
+        resp2 = self.client.models.generate_content(
+            model=model,
+            contents=call2_prompt,
+            config={
+                "response_mime_type": "application/json",
+                "response_schema": _to_gemini_schema(SIGNALS_SCHEMA),
+            },
+        )
+        text2 = _gemini_text(resp2)
+        try:
+            data = json.loads(text2)
+            assert isinstance(data, dict)
+        except (ValueError, AssertionError):
+            return {"subquestion_id": subquestion_id, "sources": [], "signals": _empty_signals()}
+
+        sources = data.get("sources")
+        if not isinstance(sources, list):
+            sources = []
+        for s in sources:
+            if isinstance(s, dict) and "discovery_path" not in s:
+                s["discovery_path"] = "google-grounding"
+        signals = data.get("signals")
+        if not isinstance(signals, dict):
+            signals = _empty_signals()
+        return {"subquestion_id": subquestion_id, "sources": sources, "signals": signals}
+
+    def score(self, sources: list[dict], hypotheses: list[str], *, model_tier: str = "cheap") -> dict:
+        hids = hypothesis_ids(hypotheses)
+        ev_props = {hid: {"type": "string", "enum": list(STANCES)} for hid in hids}
+        score_item = {
+            "type": "object",
+            "properties": {
+                **_SCORE_ITEM_SCHEMA["properties"],
+                "hypothesis_evidence": {
+                    "type": "object",
+                    "properties": ev_props,
+                    "required": hids,
+                    "additionalProperties": False,
+                },
+            },
+            "required": [*_SCORE_ITEM_SCHEMA["required"], "hypothesis_evidence"],
+            "additionalProperties": False,
+        }
+        schema = {
+            "type": "object",
+            "properties": {"sources": {"type": "array", "items": score_item}},
+            "required": ["sources"],
+            "additionalProperties": False,
+        }
+        rendered_sources = "\n".join(
+            f"- [{s['id']}] {s.get('title', '')}: {s.get('url', '')} — {s.get('claim', '')}"
+            for s in sources
+        ) or "(no sources)"
+        rendered_hyps = "\n".join(f"- {h}" for h in hypotheses) or "(none)"
+        prompt = _SCORE_PROMPT.format(hypotheses=rendered_hyps, sources=rendered_sources)
+        resp = self.client.models.generate_content(
+            model=self._model_for(model_tier),
+            contents=prompt,
+            config={
+                "response_mime_type": "application/json",
+                "response_schema": _to_gemini_schema(schema),
+            },
+        )
+        return json.loads(_gemini_text(resp))
+
+    def deep_research(
+        self,
+        prompt: str,
+        *,
+        agent: str = "deep-research-preview-04-2026",
+        poll_interval: float = 5.0,
+        max_wait: float = 600.0,
+    ) -> dict:
+        """Run Gemini Deep Research via the Interactions API (background=True)."""
+        interaction = self.client.interactions.create(
+            input=prompt,
+            agent=agent,
+            background=True,
+        )
+        iid = getattr(interaction, "id", None)
+        deadline = time.monotonic() + max_wait
+        cur = interaction
+        while getattr(cur, "status", None) not in ("completed", "failed", "cancelled"):
+            if time.monotonic() >= deadline:
+                raise TimeoutError(f"Gemini deep_research timed out after {max_wait}s (id={iid})")
+            if poll_interval > 0:
+                time.sleep(poll_interval)
+            cur = self.client.interactions.get(iid)
+
+        status = getattr(cur, "status", "unknown")
+        outputs = getattr(cur, "outputs", None) or []
+        texts = [getattr(o, "text", "") for o in outputs if getattr(o, "text", None)]
+        if status == "failed":
+            err = getattr(cur, "error", None)
+            raise RuntimeError(f"Gemini deep_research failed (id={iid}): {err}")
+        return {
+            "id": iid,
+            "status": status,
+            "text": "\n".join(texts),
+            "outputs": outputs,
+        }
+
+
 def _require_env(name: str) -> None:
     if not os.environ.get(name):
         raise RuntimeError(f"{name} is not set — required for this provider. "
@@ -458,6 +692,12 @@ def _require_env(name: str) -> None:
 def build_provider(name: str, *, model: str | None = None, base_url: str | None = None) -> LLMProvider:
     if name == "dryrun":
         return DryRunProvider()
+    if name == "gemini":
+        if not (os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")):
+            raise RuntimeError(
+                "GEMINI_API_KEY (or GOOGLE_API_KEY) is not set — required for gemini provider."
+            )
+        return GeminiProvider(model_override=model)
     if name == "claude":
         _require_env("ANTHROPIC_API_KEY")
         return ClaudeProvider(model_override=model)
@@ -465,4 +705,4 @@ def build_provider(name: str, *, model: str | None = None, base_url: str | None 
         _require_env("OPENAI_API_KEY")
         return OpenAICompatProvider(base_url=base_url or os.environ.get("OPENAI_BASE_URL"),
                                     model_override=model)
-    raise ValueError(f"unknown provider {name!r} (expected: dryrun|claude|openai)")
+    raise ValueError(f"unknown provider {name!r} (expected: dryrun|gemini|claude|openai)")

@@ -33,7 +33,7 @@ READOUT = "readout.md"
 
 # Уверенность — носитель в тексте находки: заголовок `### Утверждение {.high}`.
 CONF = {
-    "high": "надёжно",
+    "high": "надежно",
     "medium": "вероятно",
     "low": "слабо",
     "contested": "мнения расходятся",
@@ -361,9 +361,9 @@ def evidence_base(
     warnings: list[str] = []
     out = ['<section id="evidence"><h2>Доказательная база</h2>']
     out.append(
-        '<p class="lead-note">Всё, на чём стоят находки, разложено по типу материала. '
-        "У пункта — номер, уверенность словами, источники (номер ведёт в указатель "
-        "в конце) и к какому пункту отчёта он относится.</p>"
+        '<p class="lead-note">Все, на чем стоят находки, разложено по типу материала. '
+        "У каждого пункта есть номер, уверенность словами, источники (номер ведет в указатель "
+        "в конце) и пункт отчета, к которому он относится.</p>"
     )
     n = 0
 
@@ -390,10 +390,12 @@ def evidence_base(
             claim = claim_rows.get(row.get("claim_id"), {})
             what = row.get("label") or claim.get("plain") or claim.get("claim") or ""
             if row.get("kind") == "derived":
-                how = f"наш расчёт: {html.escape(row.get('formula', ''))}"
+                how = f"наш расчет: {html.escape(row.get('formula', ''))}"
             else:
                 how = "из источника"
-            value = f"{html.escape(report_charts.ru(row.get('value', '')))} {html.escape(row.get('unit', ''))}".strip()
+            unit = row.get("unit", "")
+            unit = "" if unit.strip() in EMPTY else unit
+            value = f"{html.escape(report_charts.ru(row.get('value', '')))} {html.escape(unit)}".strip()
             out.append(
                 f'<tr id="e{n}"><td class="num"><b>{value}</b></td><td>{html.escape(what)} '
                 f"{to_findings(row.get('claim_id', ''))}</td><td>{how}</td>"
@@ -451,7 +453,7 @@ EMPTY = {"", "-", "unknown", "n/a"}
 # Метки source_caveat из sources/NN.md — их повторяет claims.csv.
 CAVEATS = {
     "vendor": "данные самого продавца",
-    "self-reported": "самоотчёт, не проверено независимо",
+    "self-reported": "самоотчет, не проверено независимо",
     "disputed": "оспаривается другими источниками",
 }
 
@@ -497,9 +499,9 @@ def source_index(rows: list[dict], used_by: dict[str, list[int]]) -> str:
         ]
         cred = credibility_word(r.get("credibility", ""))
         if cred:
-            bits.append(f"надёжность {cred}")
+            bits.append(f"надежность {cred}")
         if r.get("access") and r["access"] != "OPEN":
-            bits.append("доступ частичный — цитаты неполные")
+            bits.append("доступ частичный, цитаты неполные")
         if used_by.get(sid):
             bits.append(
                 "пункты "
@@ -566,7 +568,7 @@ def method_section(run: Path, sources: list[dict], claims: list[dict]) -> str:
     if types:
         out.append(
             "<li>По типу: "
-            + ", ".join(f"{html.escape(k)} — {v}" for k, v in types.most_common())
+            + ", ".join(f"{html.escape(k)}: {v}" for k, v in types.most_common())
             + ".</li>"
         )
     if dates:
@@ -579,7 +581,7 @@ def method_section(run: Path, sources: list[dict], claims: list[dict]) -> str:
         out.append(f"<li>Проверяемых утверждений в основе: {len(claims)}.</li>")
     out.append(
         "<li>Каждое утверждение сверено с дословной цитатой источника, ссылки проверены "
-        "на доступность, формулировки выводов — на то, что они не шире источника.</li></ul>"
+        "на доступность, формулировки выводов проверены на соответствие источнику.</li></ul>"
     )
     summary = verify_summary(run)
     if summary:
@@ -687,10 +689,11 @@ def build(run: Path, formats: set[str], strict: bool = True) -> dict:
         full_html.write_text(br.wrap(full, title, css), encoding="utf-8")
         if "pdf" in formats:
             pdf = run / f"{stem}_full.pdf"
-            if br.to_pdf(full_html, pdf):
+            pdf_error = br.to_pdf(full_html, pdf)
+            if not pdf_error:
                 out["files"].append(pdf)
             else:
-                warnings.append("PDF пропущен: не найден Chromium/Chrome")
+                warnings.append(f"PDF пропущен: {pdf_error}")
         if "docx" in formats:
             docx = run / f"{stem}_full.docx"
             proc = subprocess.run(
@@ -715,9 +718,9 @@ def write_map(run: Path, human_files: list[Path]) -> Path | None:
         return None  # чужой README не затираем
     tech = [
         ("memo.md", "решение на одну страницу, с кодами леджера"),
-        (None, "технический отчёт: каждое утверждение с кодом тезиса и источника"),
+        (None, "технический отчет: каждое утверждение с кодом тезиса и источника"),
         ("claims.csv", "все утверждения: статус, уверенность, источники, возражения"),
-        ("numbers.csv", "каждое число отчёта: откуда, формула, дата"),
+        ("numbers.csv", "каждое число отчета: откуда, формула, дата"),
         ("sources.csv", "индекс источников с оценками"),
         ("sources", "один файл = один источник: метаданные и дословные цитаты"),
         ("evidence", "цитаты, отобранные под каждое утверждение"),
@@ -729,10 +732,10 @@ def write_map(run: Path, human_files: list[Path]) -> Path | None:
         report_name = br.find_report(run).name
     except br.BuildError:
         report_name = None
-    lines = [MAP_MARK, f"# {run.name} — что где лежит", "", "## Человеку", ""]
+    lines = [MAP_MARK, f"# {run.name}: что где лежит", "", "## Человеку", ""]
     for f in human_files:
         what = (
-            "одна страница — прочитать и переслать"
+            "одна страница, ее можно прочитать и переслать"
             if f.suffix == ".html"
             else (
                 "полное исследование с доказательной базой и указателем источников"
@@ -740,11 +743,11 @@ def write_map(run: Path, human_files: list[Path]) -> Path | None:
                 else "то же, что PDF, для правок"
             )
         )
-        lines.append(f"- [{f.name}]({f.name}) — {what}")
+        lines.append(f"- [{f.name}]({f.name}): {what}")
     lines += ["", "## Агенту или специалисту", ""]
     for name, what in tech:
         name = name or report_name
         if name and (run / name).exists():
-            lines.append(f"- [{name}]({name}) — {what}")
+            lines.append(f"- [{name}]({name}): {what}")
     target.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return target
