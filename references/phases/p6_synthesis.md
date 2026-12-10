@@ -14,7 +14,7 @@ Medium/deep: синтез идёт в субагенте `deepdive-synthesizer`,
 
 **Вход из 5.7:** вердикты `same-claim-conflict` — это расхождение с ПРОШЛЫМ ресёрчем, и оно обязано попасть в отчёт: обе позиции с их `as_of` и корнями, `confidence` не выше `medium`, без арбитра — `contested`. Механика та же, что у `dissent` в Фазе 5, только сторона-оппонент лежит в вики, а не в этом прогоне. Сработавший срез по `MAX_ADJUDICATED` — строкой в `Урезано:` меморандума. См. `wiki.md`.
 
-**Model:** red-team суб-агенты — `opus` / `high` **(обязательно для deep)**, `sonnet` / `high` для medium. Synthesis assembly — `sub: deepdive-synthesizer` (`opus` / `high`, свой контекст). Не экономить на red team — это где Haiku/Sonnet делают soft-pushback без реальной атаки на гипотезы.
+**Model:** red team идет через `deepdive-redteam`, модель и effort берутся из его frontmatter (Opus 5.5, `high`) и в medium, и в deep. Synthesis assembly — `sub: deepdive-synthesizer` (`opus` / `high`, свой контекст). Не экономить на red team — это где Haiku/Sonnet делают soft-pushback без реальной атаки на гипотезы.
 
 **Порядок:**
 1. Перечитай ВСЕ `sources/NN.md` с `used: Y`. Не делай синтез из памяти. Для **deep**: `findings/` слой обязателен — синтез идёт из `findings/` + `claims.csv`, точечная сверка `sources/NN.md` только по спорным местам. Для shallow/medium — как раньше, перечитать used sources целиком.
