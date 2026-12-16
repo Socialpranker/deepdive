@@ -245,7 +245,17 @@ def guarded_get(url: str, timeout: int, **kwargs):
         )
 
 
+NO_SHARED_WORKERS = "--disable-blink-features=SharedWorker"
+
+
 def block_non_public_requests(page, installed: list) -> None:
+    # WHY: a shared worker runs outside the page, where neither route nor the
+    # page's CDP session sees its requests: it reached localhost past the whole
+    # guard. scrapling loads the page even when page_setup fails, so a browser
+    # that still has SharedWorker gets every request refused instead.
+    if page.evaluate("typeof SharedWorker") != "undefined":
+        page.route("**/*", lambda route: route.abort("blockedbyclient"))
+        return
     verdicts: dict[str, bool] = {}
 
     def allowed(url: str) -> bool:
@@ -286,6 +296,8 @@ def block_non_public_requests(page, installed: list) -> None:
     # page's own process: a cross-site iframe runs in another one under site
     # isolation, and its requests followed redirects to localhost unchecked. So
     # no iframe or popup loads at all; their content is never saved anyway.
+    # context.route also refuses a service worker's script, which the page
+    # itself does not request, so no service worker ever starts.
     page.route("**/*", handle_route)
     page.context.route("**/*", lambda route: route.abort("blockedbyclient"))
     page.route_web_socket("**/*", handle_socket)
@@ -521,6 +533,7 @@ def tier_browser(url: str, timeout: int) -> FetchOutcome:
             timeout=timeout * 1000,
             disable_resources=False,
             page_setup=lambda page: block_non_public_requests(page, installed),
+            extra_flags=[NO_SHARED_WORKERS],
         )
     except Exception as exc:  # noqa: BLE001
         return FetchOutcome(

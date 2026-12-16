@@ -855,11 +855,16 @@ class FakeCDP:
 
 
 class FakePage:
-    def __init__(self):
+    def __init__(self, shared_worker="undefined"):
         self.cdp = FakeCDP()
         self.route_handler = None
         self.context = FakeContext(self.cdp)
         self.main_frame = "main"
+        self.shared_worker = shared_worker
+
+    def evaluate(self, expression):
+        assert expression == "typeof SharedWorker"
+        return self.shared_worker
 
     def route(self, pattern, handler):
         self.route_handler = handler
@@ -905,9 +910,12 @@ def test_browser_guard_blocks_private_resources_and_redirect_hops(internal_is_pr
 def test_browser_tier_refuses_a_page_loaded_without_the_guard(monkeypatch):
     import types
 
+    launched = {}
+
     class Fetcher:
         @staticmethod
         def fetch(url, page_setup, **kwargs):
+            launched.update(kwargs)
             try:
                 page_setup(object())  # no .route: the guard fails to install
             except Exception:  # noqa: BLE001 - scrapling logs and loads anyway
@@ -922,6 +930,15 @@ def test_browser_tier_refuses_a_page_loaded_without_the_guard(monkeypatch):
     monkeypatch.setitem(sys.modules, "scrapling.fetchers", fetchers)
     outcome = fs.tier_browser("https://pub.example/", 5)
     assert (outcome.verdict, outcome.note) == ("error", "address guard was not installed")
+    assert fs.NO_SHARED_WORKERS in launched["extra_flags"]
+
+
+def test_browser_guard_refuses_everything_while_shared_workers_exist(internal_is_private):
+    page, installed = FakePage(shared_worker="function"), []
+    fs.block_non_public_requests(page, installed)
+    route = FakeRoute("https://pub.example/", navigation=True)
+    page.route_handler(route)
+    assert (installed, route.result) == ([], "blockedbyclient")
 
 
 class FakeSocket:
