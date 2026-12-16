@@ -750,8 +750,17 @@ def test_host_is_public_refuses_a_name_with_any_private_record(monkeypatch):
     import socket
 
     records = [(0, 0, 0, "", ("93.184.215.14", 0)), (0, 0, 0, "", ("192.168.1.10", 0))]
-    monkeypatch.setattr(socket, "getaddrinfo", lambda host, port: records)
+    monkeypatch.setattr(socket, "getaddrinfo", lambda *a, **k: records)
     assert not fs.host_is_public("https://looks-public.example/")
+    assert fs.public_addresses("looks-public.example", 443) == []
+
+
+def test_public_addresses_lists_each_public_record_once(monkeypatch):
+    import socket
+
+    records = [(0, 0, 0, "", ("93.184.215.14", 443))] * 2 + [(0, 0, 0, "", ("2606:2800::1", 443, 0, 0))]
+    monkeypatch.setattr(socket, "getaddrinfo", lambda *a, **k: records)
+    assert fs.public_addresses("pub.example", 443) == ["93.184.215.14", "2606:2800::1"]
 
 
 class Hop:
@@ -931,6 +940,7 @@ def test_browser_tier_refuses_a_page_loaded_without_the_guard(monkeypatch):
     outcome = fs.tier_browser("https://pub.example/", 5)
     assert (outcome.verdict, outcome.note) == ("error", "address guard was not installed")
     assert fs.NO_SHARED_WORKERS in launched["extra_flags"]
+    assert launched["proxy"].startswith("http://127.0.0.1:")
 
 
 def test_browser_guard_refuses_everything_while_shared_workers_exist(internal_is_private):
@@ -978,3 +988,154 @@ def test_browser_guard_loads_no_iframe_and_no_other_page(internal_is_private):
         "continue",
         "blockedbyclient",
     ]
+
+
+# --- the pinning proxy dials only the addresses it checked ------------------
+
+
+class Upstream:
+    """A local server standing in for the site; records what reaches it."""
+
+    def __init__(self):
+        import socket
+        import threading
+
+        self.server = socket.create_server(("127.0.0.1", 0))
+        self.port = self.server.getsockname()[1]
+        self.received: list[bytes] = []
+        threading.Thread(target=self._serve, daemon=True).start()
+
+    def _serve(self):
+        while True:
+            try:
+                conn, _ = self.server.accept()
+            except OSError:
+                return
+            with conn:
+                data = b""
+                while b"\r\n\r\n" not in data:
+                    chunk = conn.recv(65536)
+                    if not chunk:
+                        break
+                    data += chunk
+                self.received.append(data)
+                conn.sendall(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok")
+
+
+def exchange(proxy_url, payload, then=b""):
+    import socket
+    from urllib.parse import urlsplit
+
+    parts = urlsplit(proxy_url)
+    with socket.create_connection((parts.hostname, parts.port), timeout=5) as conn:
+        conn.sendall(payload)
+        reply = conn.recv(65536)
+        if then and reply.startswith(b"HTTP/1.1 200"):
+            conn.sendall(then)
+            while chunk := conn.recv(65536):
+                reply += chunk
+        else:
+            while chunk := conn.recv(65536):
+                reply += chunk
+        return reply
+
+
+@pytest.fixture
+def upstream(monkeypatch):
+    server = Upstream()
+    # WHY: "pinned.example" has no real DNS record, so reaching the server proves
+    # the proxy dialled the address our resolver returned, not a fresh lookup.
+    resolved = {"pinned.example": ["127.0.0.1"]}
+    monkeypatch.setattr(fs, "public_addresses", lambda host, port: resolved.get(host, []))
+    yield server
+    server.server.close()
+
+
+def test_proxy_tunnels_to_the_checked_address(upstream):
+    with fs.PinningProxy(5) as proxy:
+        reply = exchange(
+            proxy.url,
+            f"CONNECT pinned.example:{upstream.port} HTTP/1.1\r\n\r\n".encode(),
+            then=b"GET /x HTTP/1.1\r\nHost: pinned.example\r\n\r\n",
+        )
+    assert reply.startswith(b"HTTP/1.1 200 Connection Established")
+    assert reply.endswith(b"ok")
+    assert upstream.received == [b"GET /x HTTP/1.1\r\nHost: pinned.example\r\n\r\n"]
+
+
+def test_proxy_refuses_a_name_without_public_addresses(upstream):
+    with fs.PinningProxy(5) as proxy:
+        reply = exchange(proxy.url, f"CONNECT internal.lan:{upstream.port} HTTP/1.1\r\n\r\n".encode())
+    assert reply.startswith(b"HTTP/1.1 403")
+    assert upstream.received == []
+
+
+def test_proxy_forwards_plain_http_in_origin_form(upstream):
+    request = (
+        f"GET http://pinned.example:{upstream.port}/a?b=1 HTTP/1.1\r\n"
+        f"Host: pinned.example:{upstream.port}\r\nProxy-Connection: keep-alive\r\n\r\n"
+    )
+    with fs.PinningProxy(5) as proxy:
+        reply = exchange(proxy.url, request.encode())
+    assert reply.endswith(b"ok")
+    assert upstream.received == [
+        f"GET /a?b=1 HTTP/1.1\r\nHost: pinned.example:{upstream.port}\r\nConnection: close\r\n\r\n".encode()
+    ]
+
+
+@pytest.mark.parametrize(
+    "request_line",
+    ["GET https://pinned.example/ HTTP/1.1", "CONNECT pinned.example HTTP/1.1", "GET /relative HTTP/1.1"],
+)
+def test_proxy_refuses_requests_it_cannot_pin(upstream, request_line):
+    with fs.PinningProxy(5) as proxy:
+        reply = exchange(proxy.url, f"{request_line}\r\n\r\n".encode())
+    assert reply.startswith(b"HTTP/1.1 403")
+    assert upstream.received == []
+
+
+def fake_fetcher_session(monkeypatch, calls):
+    import types
+
+    class Session:
+        def __enter__(self):
+            self._curl_session = types.SimpleNamespace(trust_env=True)
+            calls.append(self._curl_session)
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def get(self, url, **kwargs):
+            calls.append(kwargs)
+            return Hop(200)
+
+    package = types.ModuleType("scrapling")
+    fetchers = types.ModuleType("scrapling.fetchers")
+    fetchers.FetcherSession = Session
+    package.fetchers = fetchers
+    monkeypatch.setitem(sys.modules, "scrapling", package)
+    monkeypatch.setitem(sys.modules, "scrapling.fetchers", fetchers)
+
+
+@pytest.mark.parametrize(
+    ("environment", "expected"),
+    [
+        ({}, "pinning"),
+        ({"no": "pub.example"}, "pinning"),
+        ({"http": "http://corp:3128"}, "pinning"),
+        ({"https": "http://corp:3128", "no": "pub.example"}, "http://corp:3128"),
+        ({"all": "socks5://corp:1080"}, "socks5://corp:1080"),
+    ],
+)
+def test_http_tier_names_its_proxy_on_every_request(monkeypatch, public_dns, environment, expected):
+    import urllib.request
+
+    calls: list = []
+    fake_fetcher_session(monkeypatch, calls)
+    monkeypatch.setattr(urllib.request, "getproxies_environment", lambda: environment)
+    fs.guarded_get("https://pub.example/", 5)
+    curl_session, request = calls
+    assert curl_session.trust_env is False
+    proxy = request["proxy"]
+    assert proxy.startswith("http://127.0.0.1:") if expected == "pinning" else proxy == expected
