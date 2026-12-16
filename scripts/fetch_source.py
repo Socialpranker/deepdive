@@ -22,6 +22,9 @@ Tiers (tried in order, stops at the first that yields real content):
     http     Fetcher.get with Chrome TLS/header impersonation
     browser  DynamicFetcher — real headless Chromium, runs the page's JS
 
+Every address either tier contacts, redirect hops and page resources included,
+must resolve to public IPs only; anything else is refused before the request.
+
 Deliberately NOT implemented — these are out of scope, not "not yet":
     * Cloudflare / CAPTCHA challenge solving (StealthyFetcher solve_cloudflare)
     * cookies, credentials, or auth headers of any kind
@@ -49,7 +52,7 @@ import sys
 from datetime import date, timezone, datetime
 from pathlib import Path
 from typing import NamedTuple
-from urllib.parse import urlparse, urlsplit, urlunparse
+from urllib.parse import urljoin, urlparse, urlsplit, urlunparse
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import oa_resolve  # noqa: E402
@@ -184,10 +187,101 @@ def decode_robots(body) -> str:
     return str(body)
 
 
-def _default_robots_fetch(robots_url: str, timeout: int):
-    from scrapling.fetchers import Fetcher
+MAX_REDIRECTS = 10
+REDIRECT_STATUSES = frozenset({301, 302, 303, 307, 308})
 
-    resp = Fetcher.get(robots_url, timeout=timeout, stealthy_headers=True)
+
+class FetchRefused(Exception):
+    pass
+
+
+def host_is_public(url: str) -> bool:
+    import ipaddress
+    import socket
+
+    parts = urlsplit(url)
+    if parts.scheme not in ("http", "https") or not parts.hostname:
+        return False
+    try:
+        infos = socket.getaddrinfo(parts.hostname, None)
+    except OSError:
+        return False
+    return all(ipaddress.ip_address(i[4][0].split("%")[0]).is_global for i in infos)
+
+
+def _header(resp, name: str) -> str:
+    for key, value in dict(getattr(resp, "headers", None) or {}).items():
+        if str(key).lower() == name:
+            return str(value)
+    return ""
+
+
+def follow_public_redirects(url: str, send):
+    # WHY: a page from a web search or an OpenAlex record can redirect to
+    # 127.0.0.1 or a LAN address, and whatever answers there would be saved as a
+    # source. curl's own CurlFollow.SAFE checks the IP it connected to, which is
+    # the proxy's when one is set (VPN, corporate, an agent sandbox), so it rejects
+    # every redirect there; checking each hop here works with and without a proxy.
+    for _ in range(MAX_REDIRECTS + 1):
+        if not host_is_public(url):
+            raise FetchRefused(f"non-public address: {url}")
+        resp = send(url)
+        location = _header(resp, "location")
+        if resp.status not in REDIRECT_STATUSES or not location:
+            return resp
+        url = urljoin(url, location)
+    raise FetchRefused(f"more than {MAX_REDIRECTS} redirects")
+
+
+def guarded_get(url: str, timeout: int, **kwargs):
+    from scrapling.fetchers import FetcherSession
+
+    # WHY: one session for the whole chain keeps cookies a site sets on a
+    # redirect hop, as curl did when it followed redirects itself.
+    with FetcherSession() as session:
+        return follow_public_redirects(
+            url,
+            lambda hop: session.get(hop, timeout=timeout, follow_redirects=False, **kwargs),
+        )
+
+
+def block_non_public_requests(page, installed: list) -> None:
+    verdicts: dict[str, bool] = {}
+
+    def allowed(url: str) -> bool:
+        parts = urlsplit(url)
+        if parts.scheme not in ("http", "https"):
+            return True
+        host = parts.hostname or ""
+        if host not in verdicts:
+            verdicts[host] = host_is_public(url)
+        return verdicts[host]
+
+    def handle_route(route):
+        if allowed(route.request.url):
+            return route.continue_()
+        return route.abort("blockedbyclient")
+
+    def handle_paused(event):
+        if allowed(event["request"]["url"]):
+            return cdp.send("Fetch.continueRequest", {"requestId": event["requestId"]})
+        return cdp.send(
+            "Fetch.failRequest",
+            {"requestId": event["requestId"], "errorReason": "BlockedByClient"},
+        )
+
+    # WHY: page.route never sees a redirect hop (a page that answers 302 to
+    # localhost loaded with it alone), while CDP Fetch pauses every hop; page.route
+    # stays for cross-site iframes, which run in their own CDP target.
+    page.route("**/*", handle_route)
+    cdp = page.context.new_cdp_session(page)
+    cdp.on("Fetch.requestPaused", handle_paused)
+    cdp.send("Fetch.enable", {"patterns": [{"urlPattern": "*"}]})
+    installed.append(True)
+
+
+def _default_robots_fetch(robots_url: str, timeout: int):
+    resp = guarded_get(robots_url, timeout, stealthy_headers=True)
     return resp.status, resp.body
 
 
@@ -393,16 +487,8 @@ def build_outcome(tier: str, resp) -> FetchOutcome:
 
 
 def tier_http(url: str, timeout: int) -> FetchOutcome:
-    from scrapling.fetchers import Fetcher
-
     try:
-        resp = Fetcher.get(
-            url,
-            timeout=timeout,
-            impersonate="chrome",
-            stealthy_headers=True,
-            follow_redirects=True,
-        )
+        resp = guarded_get(url, timeout, impersonate="chrome", stealthy_headers=True)
     except Exception as exc:  # noqa: BLE001
         return FetchOutcome("http", None, "", "error", f"{type(exc).__name__}: {exc}")
     return build_outcome("http", resp)
@@ -411,6 +497,7 @@ def tier_http(url: str, timeout: int) -> FetchOutcome:
 def tier_browser(url: str, timeout: int) -> FetchOutcome:
     from scrapling.fetchers import DynamicFetcher
 
+    installed: list = []
     try:
         resp = DynamicFetcher.fetch(
             url,
@@ -418,11 +505,16 @@ def tier_browser(url: str, timeout: int) -> FetchOutcome:
             network_idle=True,
             timeout=timeout * 1000,
             disable_resources=False,
+            page_setup=lambda page: block_non_public_requests(page, installed),
         )
     except Exception as exc:  # noqa: BLE001
         return FetchOutcome(
             "browser", None, "", "error", f"{type(exc).__name__}: {exc}"
         )
+    # WHY: scrapling logs a failing page_setup and loads the page anyway, which
+    # would be a page fetched with no address check at all.
+    if not installed:
+        return FetchOutcome("browser", None, "", "error", "address guard was not installed")
     return build_outcome("browser", resp)
 
 
@@ -628,8 +720,6 @@ def probe_wellknown_feeds(
     """
     import time
 
-    from scrapling.fetchers import Fetcher
-
     parts = urlparse(url)
     base = f"{parts.scheme}://{parts.netloc}"
     pause = min(float(crawl_delay or 0), MAX_CRAWL_DELAY)
@@ -638,12 +728,7 @@ def probe_wellknown_feeds(
         if i and pause:
             time.sleep(pause)
         try:
-            resp = Fetcher.get(
-                base + suffix,
-                timeout=timeout,
-                impersonate="chrome",
-                follow_redirects=True,
-            )
+            resp = guarded_get(base + suffix, timeout, impersonate="chrome")
         except Exception:  # noqa: BLE001 - probing, failures are expected
             continue
         if resp.status != 200 or not resp.body:
@@ -692,23 +777,6 @@ def format_fallback_report(url: str, routes: dict, probed: list[str] | None) -> 
             "  (a snapshot answers 'what was there', not 'what is there' — record as_of)"
         )
     return "\n".join(out)
-
-
-def host_is_public(url: str) -> bool:
-    # WHY: an open copy's address comes from OpenAlex data, not from the caller,
-    # so its host must resolve to public addresses before the first request.
-    # Redirects after it are followed as for every other URL this script fetches.
-    import ipaddress
-    import socket
-
-    host = urlsplit(url).hostname
-    if not host:
-        return False
-    try:
-        infos = socket.getaddrinfo(host, None)
-    except OSError:
-        return False
-    return all(ipaddress.ip_address(i[4][0].split("%")[0]).is_global for i in infos)
 
 
 class OpenCopy(NamedTuple):
@@ -774,6 +842,10 @@ def main(argv: list[str] | None = None) -> int:
         help="do not save a raw copy of the fetched body next to --out",
     )
     args = ap.parse_args(argv)
+
+    if not host_is_public(args.url):
+        print(f"refusing a non-public address: {args.url}", file=sys.stderr)
+        return 5
 
     tried: list[dict] = []
     copy = fetch_open_copy(args.url, args.ua_token, args.timeout, args.tier, tried)

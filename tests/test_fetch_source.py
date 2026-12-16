@@ -545,7 +545,7 @@ def test_wikipedia_route_exists():
 # --- unreachable robots.txt blocks the run, like an explicit disallow ------
 
 
-def test_main_exits_3_on_unreachable_robots(monkeypatch, capsys):
+def test_main_exits_3_on_unreachable_robots(monkeypatch, capsys, public_dns):
     monkeypatch.setattr(
         fs,
         "check_robots",
@@ -558,7 +558,7 @@ def test_main_exits_3_on_unreachable_robots(monkeypatch, capsys):
     assert "unreachable" in capsys.readouterr().err.lower()
 
 
-def test_main_ignore_robots_overrides_unreachable(monkeypatch):
+def test_main_ignore_robots_overrides_unreachable(monkeypatch, public_dns):
     monkeypatch.setattr(
         fs,
         "check_robots",
@@ -605,7 +605,7 @@ def test_frontmatter_declares_content_sha256_and_snapshot_placeholder():
     assert "snapshot: -" in lines
 
 
-def test_main_without_out_reports_no_snapshot(monkeypatch, capsys):
+def test_main_without_out_reports_no_snapshot(monkeypatch, capsys, public_dns):
     monkeypatch.setattr(
         fs,
         "check_robots",
@@ -626,7 +626,7 @@ def test_main_without_out_reports_no_snapshot(monkeypatch, capsys):
     assert "snapshot: -" in capsys.readouterr().err
 
 
-def test_main_with_out_writes_snapshot_file(tmp_path, monkeypatch):
+def test_main_with_out_writes_snapshot_file(tmp_path, monkeypatch, public_dns):
     monkeypatch.setattr(
         fs,
         "check_robots",
@@ -650,7 +650,7 @@ def test_main_with_out_writes_snapshot_file(tmp_path, monkeypatch):
     assert snapshot.read_bytes() == b"<html>raw</html>"
 
 
-def test_main_no_snapshot_flag_skips_the_file(tmp_path, monkeypatch):
+def test_main_no_snapshot_flag_skips_the_file(tmp_path, monkeypatch, public_dns):
     monkeypatch.setattr(
         fs,
         "check_robots",
@@ -721,3 +721,179 @@ def test_frontmatter_always_names_the_text_file():
     assert "text: -" in fs.frontmatter_lines(meta)
     meta["text"] = "/r/.fetch/s01.md"
     assert "text: /r/.fetch/s01.md" in fs.frontmatter_lines(meta)
+
+
+# --- every address contacted must be public, redirect hops included --------
+
+
+@pytest.fixture
+def public_dns(monkeypatch):
+    monkeypatch.setattr(fs, "host_is_public", lambda url: True)
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "http://127.0.0.1/",
+        "http://10.0.0.5/admin",
+        "http://169.254.169.254/latest/meta-data/",
+        "http://[::1]:8080/",
+        "file:///etc/passwd",
+        "http:///no-host",
+    ],
+)
+def test_host_is_public_refuses_local_addresses_and_other_schemes(url):
+    assert not fs.host_is_public(url)
+
+
+def test_host_is_public_refuses_a_name_with_any_private_record(monkeypatch):
+    import socket
+
+    records = [(0, 0, 0, "", ("93.184.215.14", 0)), (0, 0, 0, "", ("192.168.1.10", 0))]
+    monkeypatch.setattr(socket, "getaddrinfo", lambda host, port: records)
+    assert not fs.host_is_public("https://looks-public.example/")
+
+
+class Hop:
+    def __init__(self, status, headers=None):
+        self.status = status
+        self.headers = headers or {}
+
+
+def chain(*responses):
+    sent: list[str] = []
+    queue = list(responses)
+
+    def send(url):
+        sent.append(url)
+        return queue.pop(0)
+
+    return sent, send
+
+
+@pytest.fixture
+def internal_is_private(monkeypatch):
+    monkeypatch.setattr(fs, "host_is_public", lambda url: "internal" not in url)
+
+
+def test_redirect_to_a_private_address_is_refused_before_it_is_sent(internal_is_private):
+    sent, send = chain(Hop(302, {"Location": "http://internal.lan/secret"}))
+    with pytest.raises(fs.FetchRefused, match="internal.lan"):
+        fs.follow_public_redirects("https://pub.example/a", send)
+    assert sent == ["https://pub.example/a"]
+
+
+def test_relative_location_is_resolved_and_followed(internal_is_private):
+    sent, send = chain(Hop(301, {"LOCATION": "/b"}), Hop(200))
+    resp = fs.follow_public_redirects("https://pub.example/a", send)
+    assert resp.status == 200
+    assert sent == ["https://pub.example/a", "https://pub.example/b"]
+
+
+def test_redirect_without_location_is_returned_as_is(internal_is_private):
+    sent, send = chain(Hop(302))
+    assert fs.follow_public_redirects("https://pub.example/a", send).status == 302
+
+
+def test_endless_redirects_stop_at_the_limit(internal_is_private):
+    sent, send = chain(*[Hop(302, {"Location": "/again"})] * (fs.MAX_REDIRECTS + 2))
+    with pytest.raises(fs.FetchRefused, match="redirects"):
+        fs.follow_public_redirects("https://pub.example/a", send)
+    assert len(sent) == fs.MAX_REDIRECTS + 1
+
+
+def test_http_tier_reports_a_refusal_as_an_error(monkeypatch):
+    def refuse(url, timeout, **kwargs):
+        raise fs.FetchRefused(f"non-public address: {url}")
+
+    monkeypatch.setattr(fs, "guarded_get", refuse)
+    outcome = fs.tier_http("http://10.0.0.5/", 5)
+    assert outcome.verdict == "error"
+    assert "non-public address" in outcome.note
+
+
+def test_main_refuses_a_private_start_address(monkeypatch, capsys):
+    monkeypatch.setattr(
+        fs, "fetch_open_copy", lambda *a: pytest.fail("looked up an open copy")
+    )
+    assert fs.main(["http://10.0.0.5/admin"]) == 5
+    assert "non-public" in capsys.readouterr().err
+
+
+class FakeRoute:
+    def __init__(self, url):
+        self.request = type("Req", (), {"url": url})()
+        self.result = None
+
+    def continue_(self):
+        self.result = "continue"
+
+    def abort(self, reason):
+        self.result = reason
+
+
+class FakeCDP:
+    def __init__(self):
+        self.handlers = {}
+        self.sent = []
+
+    def on(self, event, handler):
+        self.handlers[event] = handler
+
+    def send(self, method, params=None):
+        self.sent.append((method, params))
+
+
+class FakePage:
+    def __init__(self):
+        self.cdp = FakeCDP()
+        self.route_handler = None
+        self.context = self
+
+    def route(self, pattern, handler):
+        self.route_handler = handler
+
+    def new_cdp_session(self, page):
+        return self.cdp
+
+
+def test_browser_guard_blocks_private_resources_and_redirect_hops(internal_is_private):
+    page, installed = FakePage(), []
+    fs.block_non_public_requests(page, installed)
+    assert installed and ("Fetch.enable", {"patterns": [{"urlPattern": "*"}]}) in page.cdp.sent
+
+    routes = {u: FakeRoute(u) for u in ("https://pub.example/x.js", "http://internal/p.png", "data:,x")}
+    for route in routes.values():
+        page.route_handler(route)
+    assert [r.result for r in routes.values()] == ["continue", "blockedbyclient", "continue"]
+
+    # A redirect hop reaches only the CDP handler: page.route never sees it.
+    paused = page.cdp.handlers["Fetch.requestPaused"]
+    paused({"requestId": "1", "request": {"url": "http://internal/secret"}})
+    paused({"requestId": "2", "request": {"url": "https://pub.example/next"}})
+    assert page.cdp.sent[-2:] == [
+        ("Fetch.failRequest", {"requestId": "1", "errorReason": "BlockedByClient"}),
+        ("Fetch.continueRequest", {"requestId": "2"}),
+    ]
+
+
+def test_browser_tier_refuses_a_page_loaded_without_the_guard(monkeypatch):
+    import types
+
+    class Fetcher:
+        @staticmethod
+        def fetch(url, page_setup, **kwargs):
+            try:
+                page_setup(object())  # no .route: the guard fails to install
+            except Exception:  # noqa: BLE001 - scrapling logs and loads anyway
+                pass
+            return object()
+
+    package = types.ModuleType("scrapling")
+    fetchers = types.ModuleType("scrapling.fetchers")
+    fetchers.DynamicFetcher = Fetcher
+    package.fetchers = fetchers
+    monkeypatch.setitem(sys.modules, "scrapling", package)
+    monkeypatch.setitem(sys.modules, "scrapling.fetchers", fetchers)
+    outcome = fs.tier_browser("https://pub.example/", 5)
+    assert (outcome.verdict, outcome.note) == ("error", "address guard was not installed")
