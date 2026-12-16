@@ -696,7 +696,8 @@ def format_fallback_report(url: str, routes: dict, probed: list[str] | None) -> 
 
 def host_is_public(url: str) -> bool:
     # WHY: an open copy's address comes from OpenAlex data, not from the caller,
-    # so it is fetched only if it resolves to public addresses.
+    # so its host must resolve to public addresses before the first request.
+    # Redirects after it are followed as for every other URL this script fetches.
     import ipaddress
     import socket
 

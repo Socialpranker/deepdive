@@ -24,6 +24,15 @@ def urls(cands):
     return [c.url for c in cands]
 
 
+def test_openalex_urls_that_would_break_frontmatter_are_dropped():
+    work = {
+        "ids": {"pmcid": "PMC12\nx: y"},
+        "open_access": {"is_oa": True, "oa_url": "javascript:alert(1)"},
+        "best_oa_location": {"pdf_url": "https://a.org/x.pdf\nfetch_tier: browser", "landing_page_url": "https://a.org/ok"},
+    }
+    assert oa.openalex_copies(work) == ["https://a.org/ok"]
+
+
 def test_github_blob_goes_to_raw():
     c = oa.open_copies_to_try_first("https://github.com/o/r/blob/main/docs/a.md", no_network)
     assert c == [oa.Candidate("https://raw.githubusercontent.com/o/r/main/docs/a.md", "github-raw")]

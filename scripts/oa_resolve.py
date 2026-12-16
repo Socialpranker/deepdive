@@ -27,6 +27,11 @@ ARXIV_ABS_RE = re.compile(r"^/(?:abs|html)/([\w.\-/]+?)(?:v\d+)?/?$")
 GITHUB_BLOB_RE = re.compile(r"^/([^/]+)/([^/]+)/blob/(.+)$")
 DISCOURSE_TOPIC_RE = re.compile(r"^/t/(?:[^/]+/)?(\d+)(?:/\d+)?/?$")
 
+PMCID_RE = re.compile(r"^PMC\d+$")
+# WHY: OpenAlex data is third-party input; a URL with whitespace or a control
+# character would break the one-value-per-line frontmatter it is written into.
+SAFE_URL_RE = re.compile(r"^https?://[^\s\x00-\x1f\x7f]+$")
+
 OPENALEX = "https://api.openalex.org/works/"
 EUROPEPMC_FULLTEXT = "https://www.ebi.ac.uk/europepmc/webservices/rest/{pmcid}/fullTextXML"
 
@@ -57,13 +62,13 @@ def openalex_copies(work: dict | None) -> list[str]:
     if not work:
         return []
     out: list[str] = []
-    pmcid = ((work.get("ids") or {}).get("pmcid") or "").rstrip("/").rsplit("/", 1)[-1]
-    if pmcid.upper().startswith("PMC"):
-        out.append(EUROPEPMC_FULLTEXT.format(pmcid=pmcid.upper()))
+    pmcid = str((work.get("ids") or {}).get("pmcid") or "").rstrip("/").rsplit("/", 1)[-1].upper()
+    if PMCID_RE.match(pmcid):
+        out.append(EUROPEPMC_FULLTEXT.format(pmcid=pmcid))
     if (work.get("open_access") or {}).get("is_oa"):
         best = work.get("best_oa_location") or {}
         for u in (best.get("pdf_url"), best.get("landing_page_url"), work["open_access"].get("oa_url")):
-            if u and u not in out:
+            if isinstance(u, str) and SAFE_URL_RE.match(u) and u not in out:
                 out.append(u)
     return out
 
