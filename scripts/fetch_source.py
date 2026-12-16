@@ -260,7 +260,10 @@ def block_non_public_requests(page, installed: list) -> None:
         return verdicts[host]
 
     def handle_route(route):
-        if allowed(route.request.url):
+        request = route.request
+        if request.is_navigation_request() and request.frame != page.main_frame:
+            return route.abort("blockedbyclient")
+        if allowed(request.url):
             return route.continue_()
         return route.abort("blockedbyclient")
 
@@ -279,8 +282,12 @@ def block_non_public_requests(page, installed: list) -> None:
 
     # WHY: page.route never sees a redirect hop (a page that answers 302 to
     # localhost loaded with it alone), while CDP Fetch pauses every hop, and
-    # neither sees a WebSocket, hence route_web_socket.
+    # neither sees a WebSocket, hence route_web_socket. CDP Fetch covers only the
+    # page's own process: a cross-site iframe runs in another one under site
+    # isolation, and its requests followed redirects to localhost unchecked. So
+    # no iframe or popup loads at all; their content is never saved anyway.
     page.route("**/*", handle_route)
+    page.context.route("**/*", lambda route: route.abort("blockedbyclient"))
     page.route_web_socket("**/*", handle_socket)
     cdp = page.context.new_cdp_session(page)
     cdp.on("Fetch.requestPaused", handle_paused)

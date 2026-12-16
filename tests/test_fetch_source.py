@@ -820,9 +820,19 @@ def test_main_refuses_a_private_start_address(monkeypatch, capsys):
     assert "non-public" in capsys.readouterr().err
 
 
+class FakeRequest:
+    def __init__(self, url, frame, navigation):
+        self.url = url
+        self.frame = frame
+        self.navigation = navigation
+
+    def is_navigation_request(self):
+        return self.navigation
+
+
 class FakeRoute:
-    def __init__(self, url):
-        self.request = type("Req", (), {"url": url})()
+    def __init__(self, url, frame="main", navigation=False):
+        self.request = FakeRequest(url, frame, navigation)
         self.result = None
 
     def continue_(self):
@@ -848,13 +858,24 @@ class FakePage:
     def __init__(self):
         self.cdp = FakeCDP()
         self.route_handler = None
-        self.context = self
+        self.context = FakeContext(self.cdp)
+        self.main_frame = "main"
 
     def route(self, pattern, handler):
         self.route_handler = handler
 
     def route_web_socket(self, pattern, handler):
         self.socket_handler = handler
+
+
+
+class FakeContext:
+    def __init__(self, cdp):
+        self.cdp = cdp
+        self.route_handler = None
+
+    def route(self, pattern, handler):
+        self.route_handler = handler
 
     def new_cdp_session(self, page):
         return self.cdp
@@ -922,3 +943,21 @@ def test_browser_guard_closes_websockets_to_private_addresses(internal_is_privat
     for socket in sockets:
         page.socket_handler(socket)
     assert [s.result for s in sockets] == ["connected", "closed"]
+
+
+def test_browser_guard_loads_no_iframe_and_no_other_page(internal_is_private):
+    page = FakePage()
+    fs.block_non_public_requests(page, [])
+    main_nav = FakeRoute("https://pub.example/", navigation=True)
+    iframe = FakeRoute("https://other.example/embed", frame="child", navigation=True)
+    iframe_image = FakeRoute("https://other.example/x.png", frame="child")
+    popup = FakeRoute("https://pub.example/popup", navigation=True)
+    for route in (main_nav, iframe, iframe_image):
+        page.route_handler(route)
+    page.context.route_handler(popup)
+    assert [r.result for r in (main_nav, iframe, iframe_image, popup)] == [
+        "continue",
+        "blockedbyclient",
+        "continue",
+        "blockedbyclient",
+    ]
