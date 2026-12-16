@@ -513,9 +513,6 @@ def tier_browser(url: str, timeout: int) -> FetchOutcome:
             network_idle=True,
             timeout=timeout * 1000,
             disable_resources=False,
-            # WHY: a cross-site iframe otherwise runs in its own process, which the
-            # page's CDP session does not reach, so its redirect hops went unchecked.
-            extra_flags=["--disable-site-isolation-trials"],
             page_setup=lambda page: block_non_public_requests(page, installed),
         )
     except Exception as exc:  # noqa: BLE001
