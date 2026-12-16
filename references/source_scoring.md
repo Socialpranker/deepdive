@@ -352,6 +352,10 @@ triangulated, но `s60` (первичный документ регулятор
 
 Нумерация сквозная (`01`, `02`, ...). Slug в имени файла — короткий, по теме источника.
 
+Поля заголовка делятся на две группы. Поля загрузки (`access`, `fetched`, `fetch_tier`, `fetch_note`, `content_kind`, `content_sha256`, `snapshot`, `text`) пишет `scripts/stamp_sources.py` из `.fetch/*.json`, который сохраняет `fetch_source.py --meta`; руками их не переписывать. Модель заполняет только поля суждения: тип, оценки, корень, путь находки, связь с гипотезами. Сумму оценок (`total`) не писать: её считает `build_sources_csv.py` из трёх осей.
+
+Поле `text:` обязательно. Это путь к сохранённому тексту страницы (`.fetch/sNN.md` для HTML, `.fetch/sNN.txt` для PDF с текстовым слоем), и по нему `check_source_quotes.py` проверяет, что каждая цитата есть в тексте дословно. Если текст не сохранён (страница взята через WebFetch, который отдаёт пересказ, или PDF оказался сканом), пиши `text: -`: цитаты такого источника проверить нельзя, и он считается тонким, то есть не идёт плечом триангуляции.
+
 ```markdown
 ---
 id: s03
@@ -359,70 +363,65 @@ url: https://example.com/article
 title: <Title>
 author: <Author Name>
 date: 2024-03-15
-type: Primary                    # СТРОГИЙ enum, ровно одно: Primary | Academic | Industry-media | General-media | Expert-blog | Forum | Other. Свободная форма ломает подсчёт «≥2 разных типа» в триангуляции
-channel: <channel-name>          # из channels.md (web-general | academic | preprint-servers | code-github | forum-discussion | etc)
+language: en
+type: Primary                    # СТРОГИЙ enum: Primary | Academic | Industry-media | General-media | Expert-blog | Forum | Other
+channel: web-general             # из channels.md (web-general | academic | preprint-servers | code-github | forum-discussion | ...)
 credibility: 5
 recency: 4
-bias: 4                          # шкала Bias = НЕЙТРАЛЬНОСТЬ: 5 = независимый/научный, 1 = пропаганда. Больше = лучше, как и две оси выше
-total: 13
-caveat: -                        # СТРОГИЙ enum, ровно одно: - | vendor | self-reported | disputed:sNN. Пояснение — в тело файла, НЕ сюда
-root: own                        # первоисточник, на котором основан материал: own | <короткий id корня, напр. "press-release-acme-2026-03" | "study-smith-2024" | "gartner-mq-2025">
-discovery_path: web-general|EU vertical farming yield 2025|en   # КАК найден: <канал>|<точный запрос>|<язык>. Четвёртое условие триангуляции — копипаста этого поля надувает независимость
-origin_kind: -                   # только для источников с числами. СТРОГИЙ enum: measurement | registry | filing | survey | model-estimate | secondary | unknown | -
-origin_url: -                    # URL документа, ПРОИЗВЁДШЕГО число (filing / датасет / статья с методологией), не страницы, где ты его прочитал. `-` если не нашёл — выдуманный URL хуже честного прочерка
-data_as_of: -                    # дата ДАННЫХ (2025-Q3), НЕ публикации. `unknown` если число есть, а даты замера нет; `-` для нечисловых источников
-chain_len: 0                     # 0 — источник сам произвёл число, 1 — пересказ первички, 2+ — пересказ пересказа
-used: Y                          # Y — попал в основу выводов, N — только для контекста
+bias: 4                          # шкала нейтральности: 5 = независимый/научный, 1 = пропаганда
+caveat: -                        # СТРОГИЙ enum: - | vendor | self-reported | disputed:sNN. Пояснение в теле файла
+root: own                        # own | короткий id первоисточника ("study-smith-2024")
+discovery_path: web-general|EU vertical farming yield 2025|en   # <канал>|<точный запрос>|<язык>
+origin_kind: -                   # для источников с числами: measurement | registry | filing | survey | model-estimate | secondary | unknown | -
+origin_url: -                    # URL документа, произвёдшего число; `-`, если не нашёл
+data_as_of: -                    # дата данных (2025-Q3), не публикации; unknown | -
+chain_len: 0                     # 0 сам произвёл число, 1 пересказ первички, 2+ пересказ пересказа
+used: Y                          # Y в основе выводов, N только контекст
 hypothesis_evidence:
-  H1: supports                   # supports | contradicts | partial | neutral
+  H1: supports                   # supports | contradicts | partial | neutral, причина одной фразой в «Разборе»
   H2: contradicts
-  H3: neutral
-language: en | ru | de | ...
-access: OPEN | PARTIAL | PAYWALLED | paywalled-abstract-only | closed | archive-restored | GRAY-AREA-SOURCE
-fetched: 2026-05-21              # дата извлечения
-fetch_tier: webfetch              # webfetch | http | browser — чем взят контент
-fetch_note: -                     # - | AI-исключение в robots | robots-disallowed, operator-overridden
-content_kind: -                   # - (html) | pdf | feed — feed даёт аннотацию, не полный текст
+# ниже пишет stamp_sources.py
+access: OPEN                     # OPEN | PARTIAL | PAYWALLED | paywalled-abstract-only | closed | archive-restored | GRAY-AREA-SOURCE
+fetched: 2026-05-21
+fetch_tier: http                 # http | browser | browser-pane | webfetch
+fetch_note: -                    # - | open copy via <маршрут>: <url> | AI-исключение в robots | robots-disallowed, operator-overridden
+content_kind: html               # html | pdf | feed | text
+content_sha256: <hash>
+snapshot: <run>/.fetch/s03.snapshot.bin
+text: <run>/.fetch/s03.md        # `-`, если текст страницы не сохранён
 ---
 
 # <Title>
 
 ## Summary
-2-4 предложения своими словами: что источник говорит по теме.
+2–4 предложения своими словами: что источник говорит по теме.
 
 ## Key quotes
 
-> …предложение до. «Прямая цитата 1 — дословно.» Предложение после…
+> [q1] «Прямая цитата — дословно, как в сохранённом тексте.»
 > *— Раздел 2, страница 34*
 
-> «Прямая цитата 2.»
+> [q2] «Вторая цитата. Пропуск внутри обозначай … и бери с каждой стороны не меньше трёх слов.»
 > *— Section "Methodology"*
-
-## Поддерживает гипотезы
-
-- **H1: supports** — цитата 1 прямо утверждает X
-- **H3: partial** — цитата 2 поддерживает только при условии Y
-
-## Противоречит / опровергает
-
-- **H2: contradicts** — автор утверждает обратное, см. цитату 2. Это серьёзный counter — учесть в adversarial pass.
 
 ## Разбор
 
-- **Тип утверждения:** измерение | мнение | маркетинг — по главному тезису; смешанный источник — по тезису, на который мы опираемся.
-- **Метод и данные:** как получено (замер, выборка N, опрос, кейс одной компании, «по нашему опыту»); нет метода — так и написать.
+- **Гипотезы:** H1 supports, потому что q1 прямо утверждает X; H2 contradicts, автор утверждает обратное (q2).
+- **Тип утверждения:** измерение | мнение | маркетинг, по тезису, на который мы опираемся.
+- **Метод и данные:** как получено (замер, выборка N, опрос, кейс одной компании, «по нашему опыту»); нет метода, так и написать.
 - **Где применимо:** версия, масштаб, отрасль, год; где вывод уже не работает.
-- **Модальность дословно:** «may», «typically», «in our tests» — как в оригинале, без усиления.
+- **Модальность дословно:** «may», «typically», «in our tests», как в оригинале, без усиления.
 - **Ограничения и интерес автора:** кто автор, что продаёт, чего источник не проверял.
-
-Карточку пишет `sonnet` батчами по 5–8 файлов после fetch (`phases/p4_search.md` 4.1); fetcher на `haiku` её не заполняет. Цитата в Key quotes — с ±1 предложением контекста, иначе модальность и условия теряются.
 
 ## Связанные источники
 
 - s07 — тот же автор, другая публикация (риск двойного счёта при триангуляции)
 - s12 — противоположная позиция
-- s15 — поддерживает тот же тезис из другого типа источника
 ```
+
+Цитату копируй из сохранённого текста, не из памяти и не из пересказа: `check_source_quotes.py` сравнивает её с текстом без учёта регистра, пунктуации и переносов, но слова должны совпасть. Номер `[qN]` нужен, чтобы отчёт о проверке называл конкретную цитату. Контекст ±1 предложение бери, когда без него теряются модальность или условия.
+
+Карточку пишет `sonnet` батчами по 5–8 файлов после fetch (`phases/p4_search.md` 4.1); fetcher на `haiku` её не заполняет. Разделы «Поддерживает гипотезы» и «Противоречит» убраны 16.12.2026: они дублировали `hypothesis_evidence`.
 
 ## Шаблон записи в sources.csv
 

@@ -46,18 +46,26 @@ Shallow: главный поток сам делает WebSearch+WebFetch и п�
 
 ### 4.2 Fetch & Dedup
 
-- Используй встроенные WebFetch и WebSearch.
+- **Каждый отобранный URL сначала через `fetch_source.py`**, отдельной простой командой (`references/fetch_ladder.md`): `uv run scripts/fetch_source.py <URL> -o <run>/.fetch/sNN.md --meta <run>/.fetch/sNN.json`. Скрипт сохраняет полный текст страницы, а для DOI, PubMed, arXiv, GitHub и форумов Discourse сама идёт к открытой копии: полный текст в Europe PMC, открытая версия по данным OpenAlex, PDF arXiv, сырой файл GitHub, `/raw/<id>` форума. WebFetch отдаёт пересказ, а не текст, поэтому цитаты из него проверить нельзя: брать его только когда скрипт не взял страницу, и тогда в источнике `text: -`.
+- После записи файлов источника: `scripts/stamp_sources.py --research-dir <run>` (поля загрузки из json), `scripts/build_sources_csv.py --lint <файлы>`, `scripts/check_source_quotes.py <файлы>`. Ненайденную цитату перепиши дословно из `text:` или удали.
 - Для API из `api_sources/` — Bash + curl + jq если ответ большой, иначе WebFetch.
-- Если WebFetch вернул «unable to fetch from …» — это чаще всего robots.txt-исключение для AI-агентов, а не мёртвая страница. Прежде чем списать источник в `gaps`, прогони его через fetch ladder — `references/fetch_ladder.md` (двухтирный `fetch_source.py`, коды выхода, фид-фолбэк, PDF-обработка).
-- Если источник за paywall — paywall fallback protocol в `channels.md` (preprint → archive → researchgate → …; пиратские зеркала не используются).
+- Если источник за paywall и обёртка не нашла открытую копию — paywall fallback protocol в `channels.md` (preprint → archive → researchgate → …; пиратские зеркала не используются).
 - Покрывай ≥3 канала разных типов для diversity of methodology (требование Phase 5 триангуляции).
 - Dedup по URL и по содержанию (если две ссылки ведут на один и тот же отчёт — оставь одну с лучшим scoring).
 
-#### Fetch ladder — когда WebFetch не достаёт
+#### Fetch ladder
 
-Двухтирный `fetch_source.py` (http → browser), коды выхода, фид-фолбэк вместо мёртвого
+Двухтирный `fetch_source.py` (http → browser), открытые копии, коды выхода, фид-фолбэк вместо мёртвого
 HTML, PDF-обработка, `main_content_only` как санитайзер prompt injection — полностью
-`references/fetch_ladder.md`. Читать, когда WebFetch реально не отдал контент, не заранее.
+`references/fetch_ladder.md`.
+
+### 4.2b Что не открылось
+
+После чтения раунда: `scripts/blocked_report.py --research-dir <run> --write`. Он собирает в `blocked.md` всё отобранное и не прочитанное: тонкие источники, строки `selected=Y` из `candidates.csv` без файла, загрузки с `verdict` не `ok`. У каждой строки есть следующий шаг.
+
+- **Встроенный браузер приложения**, только главный поток (субагент его не получает): до 10 строк, важных для решения, открыть через `mcp__Claude_Browser__navigate` и прочитать `mcp__Claude_Browser__get_page_text`. Текст сохрани в `<run>/.fetch/sNN.md` через Write, в источнике `fetch_tier: browser-pane`, `text: <run>/.fetch/sNN.md`, `access` по тому, что увидел. Браузер исполняет JavaScript и проходит часть антибот-защиты, которую HTTP-запрос не проходит.
+- Капчу, Cloudflare-проверку и вход в аккаунт не обходить. Страница просит логин или подписку: строка остаётся в списке с пометкой «нужен вход пользователя». Этот список покажи пользователю одной строкой в отчёте о раунде, работу он не блокирует.
+- Строки, которые так и не открылись, остаются в `blocked.md`; на Фазе 6 их число попадает в `memo.md` строкой «Не открылось: …» (`p6_synthesis.md`), иначе гейт падает.
 
 ### 4.3 Save sources
 

@@ -7,6 +7,7 @@
 #   "protego>=0.5",
 #   "pyyaml>=6.0",
 #   "tld>=0.13",
+#   "pypdf>=5.0",
 # ]
 # ///
 """Escalating fetcher for Phase 4, used only when WebFetch cannot reach a source.
@@ -47,7 +48,11 @@ import json
 import sys
 from datetime import date, timezone, datetime
 from pathlib import Path
-from urllib.parse import urlparse, urlunparse
+from typing import NamedTuple
+from urllib.parse import urlparse, urlsplit, urlunparse
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import oa_resolve  # noqa: E402
 
 
 def _pin_system_dns() -> None:
@@ -503,8 +508,36 @@ def build_meta(
         "robots_overridden": overridden,
         "content_sha256": content_sha256(outcome),
         "snapshot": snapshot,
+        "text": "-",
         "trail": trail,
     }
+
+
+def pdf_to_text(raw: bytes) -> str:
+    # WHY: imported here so a run that never meets a PDF does not pay for pypdf,
+    # and a broken PDF costs the text file, not the fetch: the PDF itself is kept.
+    import io
+
+    from pypdf import PdfReader
+
+    try:
+        reader = PdfReader(io.BytesIO(raw))
+        return "\n\n".join((page.extract_text() or "") for page in reader.pages)
+    except Exception as e:  # noqa: BLE001
+        print(f"  PDF text extraction failed: {type(e).__name__}: {e}", file=sys.stderr)
+        return ""
+
+
+def save_text_for_quotes(out: Path, outcome: FetchOutcome) -> str:
+    if outcome.kind in ("html", "text", "feed"):
+        return str(out)
+    if outcome.kind == "pdf":
+        text = pdf_to_text(outcome.raw or b"")
+        if text.strip():
+            txt = out.with_suffix(".txt")
+            txt.write_text(text, encoding="utf-8")
+            return str(txt)
+    return "-"
 
 
 def frontmatter_lines(meta: dict) -> str:
@@ -515,18 +548,22 @@ def frontmatter_lines(meta: dict) -> str:
         f"fetch_tier: {meta['fetch_tier']}",
         f"content_sha256: {meta['content_sha256']}",
         f"snapshot: {meta['snapshot']}",
+        f"text: {meta.get('text', '-')}",
     ]
     if meta.get("content_kind") not in (None, "html"):
         lines.append(f"content_kind: {meta['content_kind']}")
     if meta.get("robots_unreachable"):
         lines.append("robots: unreachable")
+    notes = []
+    if meta.get("resolved_from"):
+        notes.append(f"open copy via {meta['route']}: {meta['url']}")
     if meta["robots_overridden"]:
-        lines.append("fetch_note: robots-disallowed, operator-overridden")
+        notes.append("robots-disallowed, operator-overridden")
     elif meta["robots_ai_disallowed"]:
         blocked = ",".join(meta["robots_ai_disallowed"])
-        lines.append(
-            f"fetch_note: site excludes AI crawlers ({blocked}); generic access permitted"
-        )
+        notes.append(f"site excludes AI crawlers ({blocked}); generic access permitted")
+    if notes:
+        lines.append("fetch_note: " + "; ".join(notes))
     return "\n".join(lines)
 
 
@@ -657,6 +694,52 @@ def format_fallback_report(url: str, routes: dict, probed: list[str] | None) -> 
     return "\n".join(out)
 
 
+def host_is_public(url: str) -> bool:
+    # WHY: an open copy's address comes from OpenAlex data, not from the caller,
+    # so its host must resolve to public addresses before the first request.
+    # Redirects after it are followed as for every other URL this script fetches.
+    import ipaddress
+    import socket
+
+    host = urlsplit(url).hostname
+    if not host:
+        return False
+    try:
+        infos = socket.getaddrinfo(host, None)
+    except OSError:
+        return False
+    return all(ipaddress.ip_address(i[4][0].split("%")[0]).is_global for i in infos)
+
+
+class OpenCopy(NamedTuple):
+    outcome: FetchOutcome
+    trail: list[dict]
+    robots: dict
+    url: str
+    route: str
+
+
+def fetch_open_copy(
+    url: str, ua_token: str, timeout: int, tier: str | None, tried: list[dict],
+    lookup=None,
+) -> OpenCopy | None:
+    for cand in (lookup or oa_resolve.open_copies_to_try_first)(url):
+        entry = {"url": cand.url, "route": cand.route}
+        tried.append(entry)
+        if not host_is_public(cand.url):
+            entry["result"] = "non-public address"
+            continue
+        robots = check_robots(cand.url, ua_token, timeout)
+        if not robots["allowed"]:
+            entry["result"] = "robots-disallowed"
+            continue
+        outcome, trail = run_ladder(cand.url, timeout, tier)
+        entry["result"] = outcome.verdict
+        if outcome.ok:
+            return OpenCopy(outcome, trail, robots, cand.url, cand.route)
+    return None
+
+
 def main(argv: list[str] | None = None) -> int:
     _pin_system_dns()
     ap = argparse.ArgumentParser(
@@ -692,6 +775,15 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = ap.parse_args(argv)
 
+    tried: list[dict] = []
+    copy = fetch_open_copy(args.url, args.ua_token, args.timeout, args.tier, tried)
+    if copy:
+        print(f"open copy via {copy.route}: {copy.url}", file=sys.stderr)
+        outcome, trail, robots = copy.outcome, copy.trail, copy.robots
+        meta = build_meta(copy.url, outcome, robots, trail, False)
+        meta.update(resolved_from=args.url, route=copy.route, open_copies_tried=tried)
+        return write_result(args, outcome, meta, robots)
+
     robots = check_robots(args.url, args.ua_token, args.timeout)
     overridden = False
     if not robots["allowed"]:
@@ -715,7 +807,12 @@ def main(argv: list[str] | None = None) -> int:
 
     outcome, trail = run_ladder(args.url, args.timeout, args.tier)
     meta = build_meta(args.url, outcome, robots, trail, overridden)
+    if tried:
+        meta["open_copies_tried"] = tried
+    return write_result(args, outcome, meta, robots)
 
+
+def write_result(args: argparse.Namespace, outcome: FetchOutcome, meta: dict, robots: dict) -> int:
     if args.meta:
         args.meta.parent.mkdir(parents=True, exist_ok=True)
         args.meta.write_text(
@@ -733,6 +830,7 @@ def main(argv: list[str] | None = None) -> int:
             else:
                 out.write_bytes(outcome.raw or b"")
             meta["out"] = str(out)
+            meta["text"] = save_text_for_quotes(out, outcome)
             if not args.no_snapshot:
                 snap_ext = (
                     ".snapshot.html" if outcome.kind == "html" else ".snapshot.bin"
@@ -747,8 +845,9 @@ def main(argv: list[str] | None = None) -> int:
             )
             if outcome.kind == "pdf":
                 print(
-                    "  PDF saved as-is — read it with the Read tool (it takes a `pages` "
-                    "range); do not try to markdown it.",
+                    "  PDF saved as-is; its text layer is in `text:` (quote from there, "
+                    "check_source_quotes.py matches against it). No text layer (a scan): read "
+                    "the PDF with the Read tool, and its quotes stay unchecked.",
                     file=sys.stderr,
                 )
             elif outcome.kind == "feed":

@@ -74,7 +74,7 @@
 2. `"<paper title>" researchgate OR academia.edu`
 3. `"<paper title>" filetype:pdf` — institutional copy
 4. `site:edu "<paper title>"` — university hosting
-5. Unpaywall search
+5. Unpaywall search (OpenAlex с теми же данными `fetch_source.py` уже спросил)
 6. Если ничего — fetch abstract, отметить `access: paywalled-abstract-only`
 
 **Когда:** validation научных claims, deep explainer, любой scientific topic.
@@ -574,6 +574,8 @@ access: api-free-no-key   # | api-free-with-key | api-paid | api-fallback-html
 ---
 
 ## Paywall fallback protocol (универсальный)
+
+Для DOI, PubMed и arXiv шаг 0 делает сам `fetch_source.py`: он ищет открытую копию через OpenAlex и Europe PMC до запроса к закрытой странице (`fetch_ladder.md`). Протокол ниже нужен, когда эта копия не нашлась, и для всего, что не статья.
 
 Когда натыкаемся на paywall — следовать sequence:
 

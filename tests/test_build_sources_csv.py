@@ -184,7 +184,7 @@ def lint(*files: Path) -> int:
 
 GOOD = {
     "id": "s01", "url": "https://a.org", "title": "A", "type": "Primary", "caveat": "-",
-    "origin_kind": "measurement", "access": "OPEN", "fetch_tier": "webfetch", "used": "Y",
+    "origin_kind": "measurement", "access": "OPEN", "fetch_tier": "webfetch", "used": "Y", "text": "-",
 }
 
 
@@ -219,7 +219,18 @@ def test_enum_strict_disputed_needs_source_id(tmp_path):
 
 
 def test_enum_strict_absent_optional_fields_pass(tmp_path):
-    d = make_run(tmp_path, [{"id": "s01", "url": "https://a.org", "title": "A", "type": "Academic"}])
+    d = make_run(tmp_path, [{"id": "s01", "url": "https://a.org", "title": "A", "type": "Academic", "text": "-"}])
+    assert lint(*(d / "sources").glob("*.md")) == 0
+
+
+def test_lint_requires_a_text_line(tmp_path, capsys):
+    d = make_run(tmp_path, [{k: v for k, v in GOOD.items() if k != "text"}])
+    assert lint(*(d / "sources").glob("*.md")) == 1
+    assert "no `text:` line" in capsys.readouterr().out
+
+
+def test_browser_pane_is_a_fetch_tier(tmp_path):
+    d = make_run(tmp_path, [{**GOOD, "fetch_tier": "browser-pane"}])
     assert lint(*(d / "sources").glob("*.md")) == 0
 
 

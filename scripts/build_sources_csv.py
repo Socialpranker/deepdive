@@ -118,7 +118,7 @@ ENUMS: dict[str, tuple[str, ...]] = {
     # Общий словарь с eval/validate_structure.py ACCESS_VOCAB: два гейта не должны спорить.
     "access": ("OPEN", "PARTIAL", "PAYWALLED", "paywalled-abstract-only", "closed", "archive-restored", "GRAY-AREA-SOURCE"),
     # `-` пишет fetch_source.py, когда ни один уровень не взял страницу.
-    "fetch_tier": ("webfetch", "http", "browser", "-"),
+    "fetch_tier": ("webfetch", "http", "browser", "browser-pane", "-"),
     "used": ("Y", "N"),
 }
 REQUIRED_ENUMS = {"type"}  # остальные поля не у каждого источника (числа, fetch)
@@ -171,6 +171,9 @@ def lint_files(files: list[Path]) -> list[str]:
             continue
         row = {"id": f.name, **normalize_enums(fm)}
         errors += [f"{v} — outside the enum in references/source_scoring.md" for v in enum_violations([row])]
+        if "text" not in fm:
+            errors.append(f"{f.name}: no `text:` line — run stamp_sources.py, or write `text: -` "
+                          "when no page text was saved (WebFetch)")
     return errors
 
 

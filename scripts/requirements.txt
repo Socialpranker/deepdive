@@ -11,3 +11,5 @@ protego>=0.5
 # import and pytest aborts collection — which is how that test came to never run at all,
 # neither in CI nor locally.
 PyYAML>=6.0
+# Same reason again: test_fetch_source.py extracts the text layer of a PDF.
+pypdf>=5.0
