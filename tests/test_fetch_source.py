@@ -671,3 +671,53 @@ def test_main_no_snapshot_flag_skips_the_file(tmp_path, monkeypatch):
     assert rc == 0
     assert not (tmp_path / "source.snapshot.html").exists()
     assert not list(tmp_path.glob("*.snapshot.*"))
+
+
+# --- text for the quote check ---------------------------------------------
+
+
+def _minimal_pdf(text: str) -> bytes:
+    stream = f"BT /F1 12 Tf 72 720 Td ({text}) Tj ET".encode()
+    objs = [
+        b"<< /Type /Catalog /Pages 2 0 R >>",
+        b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] "
+        b"/Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>",
+        b"<< /Length %d >>\nstream\n" % len(stream) + stream + b"\nendstream",
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    ]
+    out, offsets = bytearray(b"%PDF-1.4\n"), []
+    for i, body in enumerate(objs, 1):
+        offsets.append(len(out))
+        out += b"%d 0 obj\n" % i + body + b"\nendobj\n"
+    xref = len(out)
+    out += b"xref\n0 %d\n0000000000 65535 f \n" % (len(objs) + 1)
+    out += b"".join(b"%010d 00000 n \n" % o for o in offsets)
+    out += b"trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n" % (len(objs) + 1, xref)
+    return bytes(out)
+
+
+def test_pdf_text_layer_is_saved_next_to_the_pdf(tmp_path):
+    outcome = fs.FetchOutcome("http", 200, "", "ok", kind="pdf", raw=_minimal_pdf("Median migration took 14 days"))
+    text_path = fs.save_text_for_quotes(tmp_path / "s01.pdf", outcome)
+    assert text_path == str(tmp_path / "s01.txt")
+    assert "Median migration took 14 days" in Path(text_path).read_text()
+
+
+def test_unreadable_pdf_leaves_no_text(tmp_path):
+    outcome = fs.FetchOutcome("http", 200, "", "ok", kind="pdf", raw=b"%PDF-1.4 garbage")
+    assert fs.save_text_for_quotes(tmp_path / "s01.pdf", outcome) == "-"
+
+
+def test_html_text_is_the_markdown_file_itself(tmp_path):
+    outcome = fs.FetchOutcome("http", 200, GOOD, "ok")
+    assert fs.save_text_for_quotes(tmp_path / "s01.md", outcome) == str(tmp_path / "s01.md")
+
+
+def test_frontmatter_always_names_the_text_file():
+    outcome = fs.FetchOutcome("http", 200, GOOD, "ok")
+    robots = fs.check_robots(URL, "u", 1, robots_source(ROBOTS_OPEN))
+    meta = fs.build_meta(URL, outcome, robots, [], False)
+    assert "text: -" in fs.frontmatter_lines(meta)
+    meta["text"] = "/r/.fetch/s01.md"
+    assert "text: /r/.fetch/s01.md" in fs.frontmatter_lines(meta)

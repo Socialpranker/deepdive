@@ -42,6 +42,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import check_source_quotes  # noqa: E402
 import phases_manifest  # noqa: E402
 from quiet import CAP_ERRORS, CAP_WARNINGS, capped  # noqa: E402
 
@@ -360,7 +361,7 @@ def check_schema_contract(d: Path, r: Report) -> None:
 # happens when WebFetch returned a thin page and the fetch ladder
 # (scripts/fetch_source.py) was never run. Such a source must not be a
 # triangulation leg — otherwise `triangulated` is backed by nothing.
-MIN_QUOTES = 2
+MIN_QUOTES = check_source_quotes.MIN_QUOTES
 THIN_ACCESS_PREFIXES = ("partial", "closed", "paywalled", "abstract-only")
 THIN_SHARE_WARN = 0.25
 ACCESS_RE = re.compile(r"^access:\s*(.+?)\s*$", re.MULTILINE)
@@ -388,13 +389,17 @@ def _split_frontmatter(text: str) -> tuple[str, str]:
     return "", text
 
 
-def source_is_thin(text: str) -> bool:
+def source_is_thin(text: str, path: Path | None = None, run_dir: Path | None = None) -> bool:
     front, body = _split_frontmatter(text)
     m = ACCESS_RE.search(front)
     if m:
         access = m.group(1).strip().strip("\"'").lower()
         if access.startswith(THIN_ACCESS_PREFIXES):
             return True
+    if path is not None and run_dir is not None and check_source_quotes.TEXT_KEY_RE.search(front):
+        return check_source_quotes.check_source(path, run_dir).thin
+    # WHY: a source file without `text:` predates check_source_quotes.py (16.12.2026); old
+    # runs stay readable by the quote count they were written against.
     quotes = sum(1 for line in body.splitlines() if line.lstrip().startswith(">"))
     return quotes < MIN_QUOTES
 
@@ -413,7 +418,7 @@ def collect_thin_sources(d: Path) -> tuple[dict[str, str], set[str]]:
         num = m.group(1)
         key = num.lstrip("0") or "0"
         seen.add(key)
-        if source_is_thin(p.read_text(encoding="utf-8")):
+        if source_is_thin(p.read_text(encoding="utf-8"), p, d):
             thin[key] = f"s{num}"
     return thin, seen
 
@@ -483,6 +488,23 @@ def check_unmeasured_default(d: Path, r: Report) -> None:
         for sent in _default_sentences(p.read_text(encoding="utf-8")):
             r.err(f"{p.name}: default recommendation without a measured source — «{sent[:90]}». "
                   f"Give conditional branches + the cheapest way to measure (phases/p6_synthesis.md, Антибиас)")
+
+
+BLOCKED_ROW_RE = re.compile(r"^\|\s*\d+\s*\|", re.MULTILINE)
+NOT_OPENED_LINE = "Не открылось:"
+
+
+def check_not_opened_in_memo(d: Path, r: Report) -> None:
+    # WHY: 59 runs (16.12.2026) dropped 12% of their sources unread without a word
+    # to the reader; blocked.md (scripts/blocked_report.py) is useless unless the
+    # one page the reader does open says how much evidence never arrived.
+    blocked, memo = d / "blocked.md", d / "memo.md"
+    if not blocked.is_file() or not memo.is_file():
+        return
+    rows = len(BLOCKED_ROW_RE.findall(blocked.read_text(encoding="utf-8")))
+    if rows and NOT_OPENED_LINE not in memo.read_text(encoding="utf-8"):
+        r.err(f"memo.md: blocked.md lists {rows} unread link(s), memo has no «{NOT_OPENED_LINE}» line "
+              f"(phases/p6_synthesis.md, шаг 7)")
 
 
 PRE_REMEDIATION = "findings/draft_pre_remediation.md"
@@ -888,6 +910,7 @@ def validate(d: Path, mode: str, phases: list[dict], r: Report) -> None:
     check_source_quality(d, mode, r)
     check_source_breadth(d, mode, r)
     check_remediation_in_body(d, mode, r)
+    check_not_opened_in_memo(d, r)
     check_state_window(d, r)
     check_outline_coverage(d, mode, r)
     check_constructs(d, r)

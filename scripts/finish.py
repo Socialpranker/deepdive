@@ -5,7 +5,10 @@ One finish-up command for a completed run. Replaces six hand-typed invocations
 wiki receipt) whose omission was where phases got silently skipped.
 
 Runs, in order, never stopping early so one report shows everything:
-  1. build_sources_csv      sources/NN.md  -> sources.csv
+  1. stamp_sources          fetch fields of sources/NN.md from .fetch/*.json
+     build_sources_csv      sources/NN.md  -> sources.csv
+     check_source_quotes    every quote occurs in the saved page text (`text:`)
+     blocked_report --write what was selected and not read -> blocked.md
   2. score_claims --strict  ledger status/confidence == what sources.csv supports
   3. check_citations        liveness       -> .verify/citations.json   (skip: --offline)
   4. wiki_ingest            run -> cross-run wiki, receipt .verify/wiki_ingest.json
@@ -58,7 +61,10 @@ def _mode(m: str | None) -> list[str]:
 
 
 STEPS: list[Step] = [
+    Step("stamp_sources", REPO / "scripts/stamp_sources.py", lambda d, m, w: []),
     Step("sources_csv", REPO / "scripts/build_sources_csv.py", lambda d, m, w: []),
+    Step("quotes", REPO / "scripts/check_source_quotes.py", lambda d, m, w: []),
+    Step("not_opened", REPO / "scripts/blocked_report.py", lambda d, m, w: ["--write"]),
     Step(
         "root_normalization",
         REPO / "scripts/normalize_roots.py",
