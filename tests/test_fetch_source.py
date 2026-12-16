@@ -853,6 +853,9 @@ class FakePage:
     def route(self, pattern, handler):
         self.route_handler = handler
 
+    def route_web_socket(self, pattern, handler):
+        self.socket_handler = handler
+
     def new_cdp_session(self, page):
         return self.cdp
 
@@ -862,10 +865,11 @@ def test_browser_guard_blocks_private_resources_and_redirect_hops(internal_is_pr
     fs.block_non_public_requests(page, installed)
     assert installed and ("Fetch.enable", {"patterns": [{"urlPattern": "*"}]}) in page.cdp.sent
 
-    routes = {u: FakeRoute(u) for u in ("https://pub.example/x.js", "http://internal/p.png", "data:,x")}
-    for route in routes.values():
+    urls = ("https://pub.example/x.js", "http://internal/p.png", "data:,x", "file:///etc/hosts")
+    routes = [FakeRoute(u) for u in urls]
+    for route in routes:
         page.route_handler(route)
-    assert [r.result for r in routes.values()] == ["continue", "blockedbyclient", "continue"]
+    assert [r.result for r in routes] == ["continue", "blockedbyclient", "continue", "blockedbyclient"]
 
     # A redirect hop reaches only the CDP handler: page.route never sees it.
     paused = page.cdp.handlers["Fetch.requestPaused"]
@@ -897,3 +901,24 @@ def test_browser_tier_refuses_a_page_loaded_without_the_guard(monkeypatch):
     monkeypatch.setitem(sys.modules, "scrapling.fetchers", fetchers)
     outcome = fs.tier_browser("https://pub.example/", 5)
     assert (outcome.verdict, outcome.note) == ("error", "address guard was not installed")
+
+
+class FakeSocket:
+    def __init__(self, url):
+        self.url = url
+        self.result = None
+
+    def connect_to_server(self):
+        self.result = "connected"
+
+    def close(self):
+        self.result = "closed"
+
+
+def test_browser_guard_closes_websockets_to_private_addresses(internal_is_private):
+    page = FakePage()
+    fs.block_non_public_requests(page, [])
+    sockets = [FakeSocket("wss://pub.example/live"), FakeSocket("ws://internal:9222/devtools")]
+    for socket in sockets:
+        page.socket_handler(socket)
+    assert [s.result for s in sockets] == ["connected", "closed"]

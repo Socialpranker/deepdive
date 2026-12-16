@@ -250,17 +250,24 @@ def block_non_public_requests(page, installed: list) -> None:
 
     def allowed(url: str) -> bool:
         parts = urlsplit(url)
-        if parts.scheme not in ("http", "https"):
+        if parts.scheme in ("data", "blob", "about"):
             return True
+        if parts.scheme not in ("http", "https", "ws", "wss"):
+            return False
         host = parts.hostname or ""
         if host not in verdicts:
-            verdicts[host] = host_is_public(url)
+            verdicts[host] = host_is_public(f"http://{parts.netloc}/")
         return verdicts[host]
 
     def handle_route(route):
         if allowed(route.request.url):
             return route.continue_()
         return route.abort("blockedbyclient")
+
+    def handle_socket(socket):
+        if allowed(socket.url):
+            return socket.connect_to_server()
+        return socket.close()
 
     def handle_paused(event):
         if allowed(event["request"]["url"]):
@@ -271,9 +278,10 @@ def block_non_public_requests(page, installed: list) -> None:
         )
 
     # WHY: page.route never sees a redirect hop (a page that answers 302 to
-    # localhost loaded with it alone), while CDP Fetch pauses every hop; page.route
-    # stays for cross-site iframes, which run in their own CDP target.
+    # localhost loaded with it alone), while CDP Fetch pauses every hop, and
+    # neither sees a WebSocket, hence route_web_socket.
     page.route("**/*", handle_route)
+    page.route_web_socket("**/*", handle_socket)
     cdp = page.context.new_cdp_session(page)
     cdp.on("Fetch.requestPaused", handle_paused)
     cdp.send("Fetch.enable", {"patterns": [{"urlPattern": "*"}]})
@@ -505,6 +513,9 @@ def tier_browser(url: str, timeout: int) -> FetchOutcome:
             network_idle=True,
             timeout=timeout * 1000,
             disable_resources=False,
+            # WHY: a cross-site iframe otherwise runs in its own process, which the
+            # page's CDP session does not reach, so its redirect hops went unchecked.
+            extra_flags=["--disable-site-isolation-trials"],
             page_setup=lambda page: block_non_public_requests(page, installed),
         )
     except Exception as exc:  # noqa: BLE001
