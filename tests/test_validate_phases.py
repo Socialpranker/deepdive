@@ -711,7 +711,7 @@ def test_wiki_receipt_from_another_run_is_rejected(tmp_path):
         '{"run": "some-other-slug", "ingested": "2026-07-16"}', encoding="utf-8"
     )
     r = run_validate(d, "shallow")
-    assert any("чужого ресёрча" in e for e in r.errors)
+    assert any("copied from another run" in e for e in r.errors)
 
 
 def test_medium_run_without_wiki_pairs_is_blocked(tmp_path):
@@ -897,7 +897,7 @@ def test_source_without_card_warns(tmp_path):
 def test_report_without_verdict_table_fails_medium(tmp_path):
     d = make_run(tmp_path, mode="medium", phases=FULL_SET)
     (d / "2026-07-16_landscape.md").write_text("---\nmode: medium\n---\nbody\n", encoding="utf-8")
-    assert any("Вердикт" in e for e in run_validate(d, "medium").errors)
+    assert any("Verdict" in e for e in run_validate(d, "medium").errors)
 
 
 def test_count_waiver_is_rejected(tmp_path):
@@ -1008,7 +1008,7 @@ def _write_fit(d: Path, *items: tuple[str, str, str]) -> None:
 def test_medium_plan_without_verbatim_request_fails(tmp_path):
     d = make_run(tmp_path, mode="medium", phases=FULL_SET)
     (d / "plan.md").write_text("---\nmode: medium\n---\nplan\n", encoding="utf-8")
-    assert any("Запрос дословно" in e for e in run_validate(d, "medium").errors)
+    assert any("Request verbatim" in e for e in run_validate(d, "medium").errors)
 
 
 def test_verbatim_request_with_only_placeholder_fails(tmp_path):

@@ -252,8 +252,8 @@ def _readout(research_dir: Path) -> str:
     return path.read_text(encoding="utf-8") if path.is_file() else "(no readout.md)"
 
 
-QUESTION_HEADING_RE = re.compile(r"^#+\s.*\b(вопрос|question)", re.IGNORECASE)
-PLAN_TITLE_RE = re.compile(r"^#\s+(?:plan|план)\s*[—:-]\s*", re.IGNORECASE)
+QUESTION_HEADING_RE = re.compile(r"^#+\s.*(?:\b(?:вопрос|question)|问题)", re.IGNORECASE)
+PLAN_TITLE_RE = re.compile(r"^#\s+(?:plan|план|计划)\s*[—:：-]\s*", re.IGNORECASE)
 
 
 def _question_from_plan(research_dir: Path) -> str:

@@ -43,6 +43,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check_source_quotes  # noqa: E402
+import i18n  # noqa: E402
 import phases_manifest  # noqa: E402
 from quiet import CAP_ERRORS, CAP_WARNINGS, capped  # noqa: E402
 
@@ -445,37 +446,50 @@ WAIVER_RE = re.compile(r"^quota_waiver:\s*(\w+)\s*[—-]\s*(\S.*)$", re.MULTILIN
 # Depth and pool size are what the skill is for; N2 (2026-10-28) waived them in
 # plan.md before searching, citing the run budget.
 NON_WAIVABLE = {"count", "candidates", "round2"}
-BUDGET_REASON_RE = re.compile(r"бюджет|budget|\$\s?\d|деньг|дорог", re.IGNORECASE)
+BUDGET_REASON_RE = re.compile(i18n.words_re("budget_reason").pattern + r"|\$\s?\d", re.IGNORECASE)
 FIELD_RE = re.compile(r"^(type|caveat):\s*(.+?)\s*$", re.MULTILINE)
+SOURCE_CARD_RE = i18n.heading_re("source_card", levels="2")
 
 
-VERDICT_TABLE_RE = re.compile(r"^\|[^\n]*гипотез[^\n]*\|[^\n]*вердикт", re.IGNORECASE | re.MULTILINE)
+VERDICT_TABLE_RE = re.compile(
+    rf"^\|[^\n]*(?:{i18n.words_re('hypothesis').pattern})[^\n]*\|[^\n]*(?:{i18n.words_re('verdict').pattern})",
+    re.IGNORECASE | re.MULTILINE,
+)
 
 
 def check_verdict_table(d: Path, r: Report) -> None:
     """Benchmark 2026-10-28: explicit hypothesis verdicts in 2 of 6 reports."""
     dated = sorted(p for p in d.glob("*.md") if REPORT_RE.match(p.name))
     if dated and not VERDICT_TABLE_RE.search(dated[-1].read_text(encoding="utf-8")):
-        r.err(f"{dated[-1].name}: no `| Гипотеза | Вердикт | Опора |` table — every "
+        r.err(f"{dated[-1].name}: no `| Hypothesis | Verdict | Support |` table (or its run-language form) — every "
               f"plan hypothesis needs an explicit verdict (phases/p6_synthesis.md)")
 
 
-# An unconditional pick: "по умолчанию", or an imperative with no "если" in the sentence.
-DEFAULT_RE = re.compile(r"(?<![«\w])(по умолчанию|берите|выбирайте|начинать стоит|начните с|рекомендуем)(?![»\w])",
-                        re.IGNORECASE)
-SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?])\s+|\n")
+# WHY: Han characters count as \w, so the word-boundary guards that keep «по умолчанию»
+# in quotes from matching would also block 默认 inside any Chinese sentence.
+DEFAULT_RE = re.compile(
+    rf"(?<![«\"\w])(?:{i18n.WORDS['default_pick']['ru']}|{i18n.WORDS['default_pick']['en']})(?![»\"\w])"
+    rf"|(?<![「“])(?:{i18n.WORDS['default_pick']['zh']})",
+    re.IGNORECASE,
+)
+NEGATED_DEFAULT_RE = i18n.words_re("negated_default")
+CONDITION_RE = i18n.words_re("condition")
+RECOMMENDATION_LINE_RE = re.compile(
+    r"^\**(?:" + "|".join(map(re.escape, i18n.all_forms("recommendation"))) + r")[^\n]*",
+    re.MULTILINE | re.IGNORECASE,
+)
 
 
 def _default_sentences(text: str) -> list[str]:
-    """Unconditional picks in «Ответ» / «Рекомендация» with no [sNN] behind them."""
+    """Unconditional picks in the Answer section / Recommendation line with no [sNN] behind them."""
     sections = re.split(r"^## ", text, flags=re.MULTILINE)
-    scope = [sec for sec in sections if sec.lower().startswith("ответ")]
-    scope += re.findall(r"^\**Рекомендаци[яи][^\n]*", text, re.MULTILINE)
+    scope = [sec for sec in sections if i18n.starts_with_any(sec, "answer")]
+    scope += RECOMMENDATION_LINE_RE.findall(text)
     hits = []
     for chunk in scope:
-        for sent in SENTENCE_SPLIT_RE.split(chunk):
-            if DEFAULT_RE.search(sent) and not re.search(r"\bне\b[^.]*по умолчанию", sent, re.IGNORECASE) \
-                    and not re.search(r"\bесли\b", sent, re.IGNORECASE) \
+        for sent in i18n.split_sentences(chunk):
+            if DEFAULT_RE.search(sent) and not NEGATED_DEFAULT_RE.search(sent) \
+                    and not CONDITION_RE.search(sent) \
                     and not re.search(r"\[s\d{2,3}\]", sent):
                 hits.append(sent.strip())
     return hits
@@ -488,11 +502,10 @@ def check_unmeasured_default(d: Path, r: Report) -> None:
     for p in targets:
         for sent in _default_sentences(p.read_text(encoding="utf-8")):
             r.err(f"{p.name}: default recommendation without a measured source — «{sent[:90]}». "
-                  f"Give conditional branches + the cheapest way to measure (phases/p6_synthesis.md, Антибиас)")
+                  f"Give conditional branches + the cheapest way to measure (phases/p6_synthesis.md, Anti-bias)")
 
 
 BLOCKED_ROW_RE = re.compile(r"^\|\s*\d+\s*\|", re.MULTILINE)
-NOT_OPENED_LINE = "Не открылось:"
 
 
 def check_not_opened_in_memo(d: Path, r: Report) -> None:
@@ -503,18 +516,21 @@ def check_not_opened_in_memo(d: Path, r: Report) -> None:
     if not blocked.is_file() or not memo.is_file():
         return
     rows = len(BLOCKED_ROW_RE.findall(blocked.read_text(encoding="utf-8")))
-    if rows and NOT_OPENED_LINE not in memo.read_text(encoding="utf-8"):
-        r.err(f"memo.md: blocked.md lists {rows} unread link(s), memo has no «{NOT_OPENED_LINE}» line "
-              f"(phases/p6_synthesis.md, шаг 7)")
+    if rows and not i18n.contains_marker(memo.read_text(encoding="utf-8"), "not_opened"):
+        forms = " / ".join(i18n.all_forms("not_opened"))
+        r.err(f"memo.md: blocked.md lists {rows} unread link(s), memo has no «{forms}» line "
+              f"(phases/p6_synthesis.md, step 7)")
 
 
 PRE_REMEDIATION = "findings/draft_pre_remediation.md"
 HIGH_ID_RE = re.compile(r"^\W*(?:HIGH|H)-(\d+)\b", re.MULTILINE)
-REVIEW_HEADING_RE = re.compile(r"adversarial review|ремедиац|red team", re.IGNORECASE)
+REVIEW_HEADING_RE = re.compile(
+    "|".join(map(re.escape, i18n.all_forms("adversarial_review"))) + r"|ремедиац|red team", re.IGNORECASE
+)
 # N4/N6 (2026-10-28): fixes were appended after the body, TL;DR kept the refuted claims.
-APPENDIX_RE = re.compile(r"приоритет над текстом|заменяется на|поправки ниже|см\. ремедиац", re.IGNORECASE)
+APPENDIX_RE = i18n.words_re("appendix")
 # "- HIGH-1 → §Ответ (TL;DR), §Ветки: что изменено" — a target ends at ":", "§", "|" or ", §".
-FIX_TARGET_RE = re.compile(r"§\s*([^§|:\n]+?)\s*(?=,\s*§|[§|:\n]|$)")
+FIX_TARGET_RE = re.compile(r"§\s*([^§|:：\n]+?)\s*(?=[,，]\s*§|[§|:：\n]|$)")
 
 
 def _sections(text: str) -> dict[str, str]:
@@ -548,7 +564,7 @@ def check_remediation_in_body(d: Path, mode: str, r: Report) -> None:
     text = report.read_text(encoding="utf-8")
     for m in APPENDIX_RE.finditer(text):
         r.err(f"{report.name}: «{m.group(0)}» — remediation overrides the body from an appendix; "
-              f"edit the section itself (phases/p6_synthesis.md, шаг 6)")
+              f"edit the section itself (phases/p6_synthesis.md, step 6)")
     snap = d / PRE_REMEDIATION
     if not snap.is_file():
         r.err(f"{PRE_REMEDIATION} missing — copy the draft there before `remediate`, "
@@ -563,7 +579,7 @@ def check_remediation_in_body(d: Path, mode: str, r: Report) -> None:
             r.err(f"HIGH-{hid} from {logs[-1].name} not listed in `## Adversarial review` "
                   f"with `→ §<section>` or `→ Open Questions`")
             continue
-        if "open questions" in line.casefold():
+        if any(form.casefold() in line.casefold() for form in i18n.all_forms("open_questions")):
             continue
         targets = FIX_TARGET_RE.findall(line)
         if not targets:
@@ -576,7 +592,7 @@ def check_remediation_in_body(d: Path, mode: str, r: Report) -> None:
                 r.err(f"HIGH-{hid}: «§{t}» unchanged vs {PRE_REMEDIATION} — the fix is not in the body")
             else:
                 changed_any = True
-    head = next((h for h in now if h.startswith(("ответ", "tl;dr"))), None)
+    head = next((h for h in now if i18n.starts_with_any(h, "answer")), None)
     if changed_any and head and _same(now[head], before.get(head)):
         r.warn(f"{report.name}: body fixed after red team but «{head}» unchanged — "
                f"check it no longer states the refuted claims")
@@ -622,9 +638,9 @@ def check_source_breadth(d: Path, mode: str, r: Report) -> None:
         gate("vendor", f"{vendor} of {len(files)} sources are vendor material — "
                        f"at most half; the rest must be vendor-independent")
 
-    no_card = [p.name for p in files if "\n## Разбор" not in p.read_text(encoding="utf-8")]
+    no_card = [p.name for p in files if not SOURCE_CARD_RE.search(p.read_text(encoding="utf-8"))]
     if no_card:
-        r.warn(f"{len(no_card)} of {len(files)} sources have no `## Разбор` card "
+        r.warn(f"{len(no_card)} of {len(files)} sources have no `## {' / '.join(i18n.all_forms('source_card'))}` card "
                f"(claim type, method, scope, modality) — e.g. {', '.join(no_card[:3])}")
 
     check_verdict_table(d, r)
@@ -840,7 +856,7 @@ def check_constructs(d: Path, r: Report) -> None:
             )
 
 
-REQUEST_HEADING_RE = re.compile(r"^#{2,4}\s*Запрос дословно\s*$", re.MULTILINE)
+REQUEST_HEADING_RE = i18n.heading_re("request_verbatim")
 PLACEHOLDER_RE = re.compile(r"^<[^>]*>$")
 QUESTION_FIT_VERDICTS = {
     "question": {"ANSWERED", "PARTIAL", "MISSING", "REFRAMED"},
@@ -859,7 +875,8 @@ def check_request_verbatim(d: Path, mode: str, r: Report) -> None:
     m = REQUEST_HEADING_RE.search(text)
     if not m:
         r.err(
-            "plan.md has no '### Запрос дословно' block — every later phase reads only "
+            "plan.md has no '### Request verbatim' block (or its run-language form, references/languages.md) — "
+            "every later phase reads only "
             "the paraphrase, so a misread question travels to the report unchecked"
         )
         return
@@ -873,7 +890,7 @@ def check_request_verbatim(d: Path, mode: str, r: Report) -> None:
                 quoted.append(body)
     if not quoted:
         r.err(
-            "plan.md '### Запрос дословно' holds no quoted text — paste the user's "
+            "plan.md '### Request verbatim' holds no quoted text — paste the user's "
             "messages as '> ' lines, unedited"
         )
 
@@ -972,19 +989,19 @@ def check_wiki_ingest(d: Path, r: Report) -> None:
     receipt = d / ".verify" / "wiki_ingest.json"
     if not receipt.is_file():
         r.err(
-            "finish-up: нет .verify/wiki_ingest.json — прогон не попал в кросс-прогонную "
-            "вики (python scripts/wiki_ingest.py --research-dir <dir>)"
+            "finish-up: no .verify/wiki_ingest.json — the run never reached the cross-run "
+            "wiki (python scripts/wiki_ingest.py --research-dir <dir>)"
         )
         return
     try:
         data = json.loads(receipt.read_text(encoding="utf-8"))
     except json.JSONDecodeError as exc:
-        r.err(f"wiki_ingest.json нечитаем ({exc}) — перезапусти wiki_ingest.py")
+        r.err(f"wiki_ingest.json is unreadable ({exc}) — rerun wiki_ingest.py")
         return
     if data.get("run") != d.name:
         r.err(
-            f"wiki_ingest.json от прогона '{data.get('run')}', а папка '{d.name}' — "
-            "квитанция скопирована из чужого ресёрча"
+            f"wiki_ingest.json is from run '{data.get('run')}' but the folder is '{d.name}' — "
+            "the receipt was copied from another run"
         )
 
 

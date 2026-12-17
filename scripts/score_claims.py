@@ -52,7 +52,7 @@ CONTENT_STATUSES = {"contradicted", "data-insufficient"}
 # Sentence break = terminal punctuation, space, capital. The lookbehind list keeps
 # abbreviations ("e.g. Apple", "т. е. Минпросвещения") from splitting a claim.
 ABBREV = r"(?<!\be\.g)(?<!\bi\.e)(?<!\bvs)(?<!\bInc)(?<!\bNo)(?<!\bDr)(?<!\bSt)(?<!\bт\. е)(?<!\bт\.е)(?<!\bг)(?<!\bст)"
-SENTENCE_BREAK_RE = re.compile(ABBREV + r"[.!?]\s+(?=[A-ZА-ЯЁ])")
+SENTENCE_BREAK_RE = re.compile(ABBREV + r"[.!?]\s+(?=[A-ZА-ЯЁ])|[。！？](?=\S)")
 
 
 def sid(key: str) -> str:
@@ -87,8 +87,8 @@ def cited_ids(cell: str) -> list[str]:
 
 
 def is_compound(claim: str) -> bool:
-    text = claim.strip().rstrip(".!? ")
-    return ";" in text or bool(SENTENCE_BREAK_RE.search(text))
+    text = claim.strip().rstrip(".!? 。！？")
+    return ";" in text or "；" in text or bool(SENTENCE_BREAK_RE.search(text))
 
 
 def _int(v: str) -> int:

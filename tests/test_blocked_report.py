@@ -3,6 +3,8 @@ import json
 import sys
 from pathlib import Path
 
+import pytest
+
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "scripts"))
 
@@ -39,15 +41,20 @@ def make_run(tmp_path: Path) -> Path:
     return d
 
 
-def test_rows_say_what_happened_and_what_to_do(tmp_path):
-    rows = {r.url: r for r in br.build_rows(make_run(tmp_path))}
+@pytest.mark.parametrize("lang,not_saved", [
+    ("ru", "отобран, но не сохранён"),
+    ("en", "selected but not saved"),
+    ("zh", "已选中但未保存"),
+])
+def test_rows_say_what_happened_and_what_to_do(tmp_path, lang, not_saved):
+    rows = {r.url: r for r in br.build_rows(make_run(tmp_path), lang)}
     assert "https://ok.org/a" not in rows
     assert "https://skip.org/f" not in rows
     assert rows["https://paywall.com/b"].next_step == br.NEXT_LOGIN
     assert rows["https://ok.org/c"].next_step == br.NEXT_QUOTES
     assert rows["https://shield.io/d"].next_step == br.NEXT_BROWSER
     assert "antibot" in rows["https://shield.io/d"].what
-    assert rows["https://forum.net/e"].what == "отобран, но не сохранён"
+    assert rows["https://forum.net/e"].what == not_saved
     assert len(rows) == 4
 
 
@@ -81,10 +88,26 @@ def test_empty_list_needs_no_memo_line(tmp_path):
     assert r.errors == []
 
 
-def test_memo_line_counts_rows_behind_a_login():
+@pytest.mark.parametrize("lang,line", [
+    ("ru", "Не открылось: 2, из них за логином или подпиской: 1 (список в blocked.md)"),
+    ("en", "Not opened: 2, of them behind a login or subscription: 1 (list in blocked.md)"),
+    ("zh", "未能打开：2，其中需要登录或订阅：1（列表见 blocked.md）"),
+])
+def test_memo_line_counts_rows_behind_a_login(lang, line):
     rows = [br.Row("https://a.org", "auth-wall", br.NEXT_LOGIN, "s01"),
             br.Row("https://b.org", "antibot", br.NEXT_BROWSER, "-")]
-    assert br.memo_line(rows) == "Не открылось: 2, из них за логином или подпиской: 1 (список в blocked.md)"
+    assert br.memo_line(rows, lang) == line
+
+
+@pytest.mark.parametrize("lang", ["ru", "en", "zh"])
+def test_memo_line_in_any_language_satisfies_the_gate(tmp_path, lang):
+    d = make_run(tmp_path)
+    rows = br.build_rows(d, lang)
+    (d / "blocked.md").write_text(br.render(rows, lang), encoding="utf-8")
+    (d / "memo.md").write_text("X.\n" + br.memo_line(rows, lang) + "\n", encoding="utf-8")
+    r = vp.Report()
+    vp.check_not_opened_in_memo(d, r)
+    assert not r.errors
 
 
 def test_open_pdf_without_saved_text_is_sent_back_to_the_fetcher(tmp_path):
