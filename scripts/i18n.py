@@ -100,7 +100,9 @@ _CJK = re.compile(r"[㐀-䶿一-鿿豈-﫿]")
 _CYR = re.compile(r"[А-Яа-яЁё]")
 _LAT = re.compile(r"[A-Za-z]")
 _NOISE = re.compile(r"`[^`\n]*`|```.*?```|https?://\S+|\[s\d{2,3}\]|\{[^}\n]*\}", re.S)
-_LANG_FIELD = re.compile(r"^\s*(?:[-*]\s*)?\**lang\**\s*:\s*\**\s*([a-z]{2})\b", re.I | re.M)
+# WHY: a plan written in Chinese gets a full-width colon, and an unread `lang：zh` turned
+# the run-language heading gates off without a word.
+_LANG_FIELD = re.compile(r"^\s*(?:[-*]\s*)?\**lang\**\s*[:：]\s*\**\s*([a-z]{2})\b", re.I | re.M)
 
 
 def detect_lang(text: str) -> str:
@@ -142,9 +144,25 @@ def run_lang(run_dir: Path, *fallback_texts: str) -> str:
     return detect_lang(m.group(1) if m else plan_text)
 
 
-def all_forms(key: str) -> list[str]:
-    """Every accepted form of a heading or marker, all languages."""
-    return [form for lang in LANGS for form in HEADINGS[key][lang]]
+def plan_lang(run_dir: Path) -> str | None:
+    """`lang:` in plan.md, or None for a run made before the field existed.
+
+    The heading gates hold a run to its language only when it is declared: a guess
+    from the text cannot tell a misplaced heading from the run's own.
+    """
+    plan = run_dir / "plan.md"
+    return declared_lang(plan.read_text(encoding="utf-8")) if plan.is_file() else None
+
+
+NO_LANG_WARNING = (
+    "plan.md has no `lang:` line — headings are accepted in any language; "
+    "add `lang: ru|en|zh` to plan.md §0 (references/languages.md)"
+)
+
+
+def all_forms(key: str, langs: tuple[str, ...] = LANGS) -> list[str]:
+    """Every accepted form of a heading or marker in `langs`, all languages by default."""
+    return [form for lang in langs for form in HEADINGS[key][lang]]
 
 
 def heading(key: str, lang: str) -> str:
@@ -158,6 +176,38 @@ def heading_re(key: str, levels: str = "2,4") -> re.Pattern[str]:
     return re.compile(rf"^#{{{levels}}}\s*(?:{alts})\s*$", re.MULTILINE | re.IGNORECASE)
 
 
+def heading_langs(text: str, key: str) -> list[str]:
+    """Languages whose form of heading `key` starts `text`.
+
+    A Latin form must end at a word boundary: «Do» is not the start of «Don't».
+    """
+    low = text.strip().casefold()
+    found = []
+    for lang in LANGS:
+        for form in map(str.casefold, HEADINGS[key][lang]):
+            if not low.startswith(form):
+                continue
+            if form[-1].isascii() and form[-1].isalpha() and low[len(form) :][:1].isalnum():
+                continue
+            found.append(lang)
+            break
+    return found
+
+
+def wrong_lang(text: str, key: str, lang: str) -> str | None:
+    """Why heading `text` is not heading `key` in run language `lang`; None when it is.
+
+    None also when `text` is no form of `key` at all: a missing heading is the gate's own error.
+    """
+    found = heading_langs(text, key)
+    if not found or lang in found:
+        return None
+    return (
+        f"heading «{text.strip()}» is {'/'.join(found)}, the run language is {lang} "
+        f"(plan.md `lang:`) — write «{heading(key, lang)}» (references/languages.md)"
+    )
+
+
 def starts_with_any(text: str, key: str) -> bool:
     """`text` (a heading, casefolded or not) starts with any accepted form of `key`."""
     low = text.strip().casefold()
@@ -169,10 +219,10 @@ def words_re(key: str, flags: int = re.IGNORECASE) -> re.Pattern[str]:
     return re.compile("|".join(f"(?:{WORDS[key][lang]})" for lang in LANGS), flags)
 
 
-def contains_marker(text: str, key: str) -> bool:
-    """A line marker such as «Не открылось:» in any language; ASCII and full-width colon alike."""
+def contains_marker(text: str, key: str, langs: tuple[str, ...] = LANGS) -> bool:
+    """A line marker such as «Не открылось:» in `langs`; ASCII and full-width colon alike."""
     norm = text.replace("：", ":")
-    return any(form.replace("：", ":") in norm for form in all_forms(key))
+    return any(form.replace("：", ":") in norm for form in all_forms(key, langs))
 
 
 # WHY: Chinese puts no space after 。！？, so CJK punctuation ends a sentence by itself.

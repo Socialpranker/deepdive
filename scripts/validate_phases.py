@@ -516,10 +516,14 @@ def check_not_opened_in_memo(d: Path, r: Report) -> None:
     if not blocked.is_file() or not memo.is_file():
         return
     rows = len(BLOCKED_ROW_RE.findall(blocked.read_text(encoding="utf-8")))
-    if rows and not i18n.contains_marker(memo.read_text(encoding="utf-8"), "not_opened"):
+    text, lang = memo.read_text(encoding="utf-8"), i18n.plan_lang(d)
+    if rows and not i18n.contains_marker(text, "not_opened"):
         forms = " / ".join(i18n.all_forms("not_opened"))
         r.err(f"memo.md: blocked.md lists {rows} unread link(s), memo has no «{forms}» line "
               f"(phases/p6_synthesis.md, step 7)")
+    elif rows and lang and not i18n.contains_marker(text, "not_opened", (lang,)):
+        r.err(f"memo.md: the «{i18n.heading('not_opened', lang)}» line is in another language, "
+              f"the run language is {lang} (plan.md `lang:`) — references/languages.md")
 
 
 PRE_REMEDIATION = "findings/draft_pre_remediation.md"
@@ -856,6 +860,44 @@ def check_constructs(d: Path, r: Report) -> None:
             )
 
 
+# WHY: the gates in this module find a heading in any of the three languages, so a
+# Russian «## Ответ» in a `lang: en` run passed every one of them (17.12.2026).
+HEADING_KEYS = {
+    "plan.md": ("request_verbatim",),
+    "readout.md": ("answer",),
+    "report": ("answer", "adversarial_review"),
+}
+HEADING_LINE_RE = re.compile(r"^#{2,4}\s*(.+?)\s*$", re.MULTILINE)
+
+
+def _wrong_lang_headings(text: str, keys: tuple[str, ...], lang: str) -> list[str]:
+    return [why for head in HEADING_LINE_RE.findall(text) for key in keys
+            if (why := i18n.wrong_lang(head, key, lang))]
+
+
+def check_heading_lang(d: Path, r: Report) -> None:
+    """Headings the gates look for are in the run language declared in plan.md."""
+    if not (d / "plan.md").is_file():
+        return
+    lang = i18n.plan_lang(d)
+    if lang is None:
+        r.warn(i18n.NO_LANG_WARNING)
+        return
+    dated = sorted(p for p in d.glob("*.md") if REPORT_RE.match(p.name))
+    files = [(d / "plan.md", HEADING_KEYS["plan.md"]), (d / "readout.md", HEADING_KEYS["readout.md"])]
+    files += [(dated[-1], HEADING_KEYS["report"])] if dated else []
+    for path, keys in files:
+        if path.is_file():
+            for why in _wrong_lang_headings(path.read_text(encoding="utf-8"), keys, lang):
+                r.err(f"{path.name}: {why}")
+    sources = sorted((d / "sources").glob("*.md")) if (d / "sources").is_dir() else []
+    foreign = [p.name for p in sources
+               if _wrong_lang_headings(p.read_text(encoding="utf-8"), ("source_card",), lang)]
+    if foreign:
+        r.warn(f"{len(foreign)} source card(s) not in the run language {lang} — write "
+               f"«## {i18n.heading('source_card', lang)}» (references/languages.md), e.g. {', '.join(foreign[:3])}")
+
+
 REQUEST_HEADING_RE = i18n.heading_re("request_verbatim")
 PLACEHOLDER_RE = re.compile(r"^<[^>]*>$")
 QUESTION_FIT_VERDICTS = {
@@ -1017,6 +1059,7 @@ def validate(d: Path, mode: str, phases: list[dict], r: Report) -> None:
     check_outline_coverage(d, mode, r)
     check_constructs(d, r)
     check_request_verbatim(d, mode, r)
+    check_heading_lang(d, r)
     check_question_fit(d, r)
     check_wiki_ingest(d, r)
     gate_of = {p["id"]: p["depth_gate"] for p in phases}
