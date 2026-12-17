@@ -100,7 +100,9 @@ _CJK = re.compile(r"[㐀-䶿一-鿿豈-﫿]")
 _CYR = re.compile(r"[А-Яа-яЁё]")
 _LAT = re.compile(r"[A-Za-z]")
 _NOISE = re.compile(r"`[^`\n]*`|```.*?```|https?://\S+|\[s\d{2,3}\]|\{[^}\n]*\}", re.S)
-_LANG_FIELD = re.compile(r"^\s*(?:[-*]\s*)?\**lang\**\s*:\s*\**\s*([a-z]{2})\b", re.I | re.M)
+# WHY: a plan written in Chinese gets a full-width colon, and an unread `lang：zh` turned
+# the run-language heading gates off without a word.
+_LANG_FIELD = re.compile(r"^\s*(?:[-*]\s*)?\**lang\**\s*[:：]\s*\**\s*([a-z]{2})\b", re.I | re.M)
 
 
 def detect_lang(text: str) -> str:

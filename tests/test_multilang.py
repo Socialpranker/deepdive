@@ -284,3 +284,16 @@ def test_source_card_in_another_language_warns(tmp_path):
 ])
 def test_heading_langs(text, key, langs):
     assert i18n.heading_langs(text, key) == langs
+
+
+@pytest.mark.parametrize("line", ["lang: zh", "lang：zh", "- **lang：** zh"])
+def test_declared_lang_accepts_full_width_colon(line):
+    assert i18n.declared_lang(line) == "zh"
+
+
+def test_zh_run_declared_with_full_width_colon_still_fails_english_heading(tmp_path):
+    d = localized_run(tmp_path, "zh")
+    plan = d / "plan.md"
+    plan.write_text(plan.read_text(encoding="utf-8").replace("lang: zh", "lang：zh").replace("### 原始请求", "### Request verbatim"),
+                    encoding="utf-8")
+    assert any("«Request verbatim» is en" in e for e in run_validate(d, "deep").errors)
