@@ -214,3 +214,73 @@ def test_languages_reference_lists_every_canonical_heading():
         if not re.search(rf"(?<!\w){re.escape(label)}(?!\w)", doc)
     ]
     assert missing == []
+
+
+# --- headings in another language than plan.md `lang:` ------------------------------
+
+
+@pytest.mark.parametrize("lang,file,old,new,want", [
+    ("en", "readout.md", "## Answer", "## Ответ", "Answer"),
+    ("en", "plan.md", "### Request verbatim", "### Запрос дословно", "Request verbatim"),
+    ("zh", "plan.md", "### 原始请求", "### Request verbatim", "原始请求"),
+    ("zh", "readout.md", "## 回答", "## Answer", "回答"),
+])
+def test_heading_in_another_language_fails(tmp_path, lang, file, old, new, want):
+    d = localized_run(tmp_path, lang)
+    path = d / file
+    path.write_text(path.read_text(encoding="utf-8").replace(old, new), encoding="utf-8")
+    errors = [e for e in run_validate(d, "deep").errors if e.startswith(f"{file}: heading")]
+    assert len(errors) == 1
+    assert f"«{new.lstrip('# ')}»" in errors[0] and f"the run language is {lang}" in errors[0]
+    assert f"write «{want}»" in errors[0]
+
+
+def test_review_heading_shared_by_two_languages_fails_in_the_third(tmp_path):
+    d = localized_run(tmp_path, "zh")
+    report = next(d.glob("2026-*_*.md"))
+    report.write_text(report.read_text(encoding="utf-8") + "\n## Adversarial review\n\n- none\n", encoding="utf-8")
+    errors = [e for e in run_validate(d, "deep").errors if "Adversarial review" in e]
+    assert errors and "ru/en" in errors[0] and "对抗审查" in errors[0]
+
+
+def test_older_form_of_the_run_language_is_still_accepted(tmp_path):
+    d = localized_run(tmp_path, "en")
+    (d / "readout.md").write_text("## TL;DR\n\nMove if the volume is above 10 TB [s01].\n", encoding="utf-8")
+    assert not any("heading" in e for e in run_validate(d, "deep").errors)
+
+
+def test_run_without_lang_accepts_any_language_with_a_warning(tmp_path):
+    d = localized_run(tmp_path, "en")
+    (d / "plan.md").write_text(f"---\nmode: deep\n---\nplan\n\n{RUN_TEXT['ru']['request']}", encoding="utf-8")
+    (d / "readout.md").write_text(RUN_TEXT["ru"]["readout"], encoding="utf-8")
+    r = run_validate(d, "deep")
+    assert r.errors == []
+    assert i18n.NO_LANG_WARNING in r.warnings
+
+
+def test_not_opened_line_in_another_language_fails(tmp_path):
+    d = localized_run(tmp_path, "en")
+    (d / "blocked.md").write_text("| 1 | s01 | u | w | n |\n", encoding="utf-8")
+    (d / "memo.md").write_text("Не открылось: 1\n", encoding="utf-8")
+    r = vp.Report()
+    vp.check_not_opened_in_memo(d, r)
+    assert len(r.errors) == 1 and "«Not opened:»" in r.errors[0] and "run language is en" in r.errors[0]
+
+
+def test_source_card_in_another_language_warns(tmp_path):
+    d = localized_run(tmp_path, "en")
+    p = next(p for p in sorted((d / "sources").glob("*.md")) if "## Analysis" in p.read_text(encoding="utf-8"))
+    p.write_text(p.read_text(encoding="utf-8").replace("## Analysis", "## Разбор"), encoding="utf-8")
+    r = run_validate(d, "deep")
+    assert any("source card(s) not in the run language en" in w and p.name in w for w in r.warnings)
+
+
+@pytest.mark.parametrize("text,key,langs", [
+    ("Ответ (TL;DR)", "answer", ["ru"]),
+    ("Adversarial review", "adversarial_review", ["ru", "en"]),
+    ("Don't", "do", []),
+    ("Don't", "dont", ["en"]),
+    ("Open Questions", "open_questions", ["ru", "en"]),
+])
+def test_heading_langs(text, key, langs):
+    assert i18n.heading_langs(text, key) == langs

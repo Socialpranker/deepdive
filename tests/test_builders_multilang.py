@@ -303,3 +303,35 @@ def test_run_map_marker_of_another_language_is_ours(tmp_path):
     assert rd.write_map(tmp_path, [page], "ru") is not None
     assert rd.write_map(tmp_path, [page], "en") is not None
     assert "For people" in (tmp_path / "README.md").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("lang,key,foreign", [("en", "answer", "ru"), ("zh", "options", "en")])
+def test_section_in_another_language_fails_when_lang_is_declared(lang, key, foreign):
+    own, other = i18n.heading(key, lang), i18n.heading(key, foreign)
+    md = rd.split_frontmatter(readout(lang))[1].replace(f"## {own}\n", f"## {other}\n")
+    assert rd.lint_structure(md, "decision", lang) == []
+    problems = rd.lint_structure(md, "decision", lang, strict_lang=True)
+    assert problems == [
+        f"decision: heading «{other}» is {foreign}, the run language is {lang} "
+        f"(plan.md `lang:`) — write «{own}» (references/languages.md)"
+    ]
+
+
+@needs_pandoc
+def test_build_fails_on_russian_heading_in_declared_english_run(tmp_path):
+    run = make_run(tmp_path, "en")
+    (run / "plan.md").write_text("lang: en\n", encoding="utf-8")
+    md = (run / "readout.md").read_text(encoding="utf-8").replace("## Answer\n", "## Ответ\n")
+    (run / "readout.md").write_text(md, encoding="utf-8")
+    with pytest.raises(br.BuildError, match="«Ответ» is ru, the run language is en"):
+        rd.build(run, {"html"})
+
+
+@needs_pandoc
+def test_build_without_declared_lang_accepts_it_and_warns(tmp_path):
+    run = make_run(tmp_path, "en")
+    md = (run / "readout.md").read_text(encoding="utf-8").replace("## Answer\n", "## Ответ\n")
+    (run / "readout.md").write_text(md, encoding="utf-8")
+    out = rd.build(run, {"html"})
+    assert out["problems"] == []
+    assert i18n.NO_LANG_WARNING in out["warnings"]

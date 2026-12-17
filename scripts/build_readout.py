@@ -453,31 +453,25 @@ def h2_sections(md: str) -> dict[str, str]:
 
 
 def starts_with_heading(name: str, key: str) -> bool:
-    """`name` starts with a form of heading `key` in any language.
-
-    A Latin form must end at a word boundary: «Do» is not the start of «Don't».
-    """
-    low = name.strip().casefold()
-    for form in map(str.casefold, i18n.all_forms(key)):
-        if not low.startswith(form):
-            continue
-        if form[-1].isascii() and form[-1].isalpha() and low[len(form) :][:1].isalnum():
-            continue
-        return True
-    return False
+    """`name` starts with a form of heading `key` in any language."""
+    return bool(i18n.heading_langs(name, key))
 
 
 def section_body(sections: dict[str, str], key: str) -> str:
     return next((v for k, v in sections.items() if starts_with_heading(k, key)), "")
 
 
-def lint_structure(md: str, genre: str, lang: str | None = None) -> list[str]:
+def lint_structure(md: str, genre: str, lang: str | None = None, strict_lang: bool = False) -> list[str]:
+    """`strict_lang`: `lang` is declared in plan.md, so a section in another language is a problem."""
     lang = lang or i18n.detect_lang(md)
     sections = h2_sections(md)
     problems = []
     for need in FRAME + GENRES[genre]:
-        if not any(starts_with_heading(n, need) for n in sections):
+        names = [n for n in sections if starts_with_heading(n, need)]
+        if not names:
             problems.append(f'{genre}: missing section "{i18n.heading(need, lang)}"')
+        elif strict_lang:
+            problems += [f"{genre}: {why}" for n in names if (why := i18n.wrong_lang(n, need, lang))]
     answer = section_body(sections, "answer")
     if answer and not i18n.words_re("confidence").search(answer):
         word = i18n.WORDS["confidence"][lang]
@@ -891,13 +885,14 @@ def build(run: Path, formats: set[str], strict: bool = True) -> dict:
     if not path.exists():
         raise br.BuildError(f"{run} has no {READOUT}: the human version is not written")
     raw = path.read_text(encoding="utf-8")
-    lang = i18n.run_lang(run, raw)
+    declared = i18n.plan_lang(run)
+    lang = declared or i18n.run_lang(run, raw)
     meta, text = split_frontmatter(raw)
     build_dir = run / ".build"
     build_dir.mkdir(parents=True, exist_ok=True)
 
     genre = genre_of(meta, run)
-    problems = lint_readout(text, lang) + lint_structure(text, genre, lang)
+    problems = lint_readout(text, lang) + lint_structure(text, genre, lang, strict_lang=declared is not None)
     body_md = build_dir / "_readout_body.md"
     body_md.write_text(text, encoding="utf-8")
 
@@ -922,6 +917,8 @@ def build(run: Path, formats: set[str], strict: bool = True) -> dict:
     claims = load_csv(run / "claims.csv")
     numbers = load_csv(run / "numbers.csv")
     evidence, used_by, warnings = evidence_base(claims, numbers, sources, found, lang)
+    if declared is None:
+        warnings.append(i18n.NO_LANG_WARNING)
     if problems and strict:
         raise br.BuildError("; ".join(problems))
 

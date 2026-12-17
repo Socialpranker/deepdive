@@ -7,7 +7,7 @@ The skill's instructions are in English. A run is written in the language of the
 1. Take the language of the request as the user wrote it. A Russian request with English terms in it is a Russian run; a request in Chinese characters is `zh`, simplified or traditional alike.
 2. The user can override it in words ("answer in English", «отчёт по-русски», "用中文写"); the override wins.
 3. A language other than these three: write the run in English and say so in one line before Phase 3.
-4. Write the result as `lang: ru|en|zh` on its own line in `plan.md` §0, right above the "Request verbatim" block. Every script reads it from there (`scripts/i18n.py`); without it they guess from the text.
+4. Write the result as `lang: ru|en|zh` on its own line in `plan.md` §0, right above the "Request verbatim" block. Every script reads it from there (`scripts/i18n.py`). With it, the gates hold the headings below to that language: a heading from another column is an error. Without it they guess the language from the text, accept a heading in any of the three and warn.
 
 ## What goes in the run language
 
