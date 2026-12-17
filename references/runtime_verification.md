@@ -7,6 +7,7 @@
 - Layer 2 — Faithfulness (does the source actually support the claim?)
 - Layer 3 — Qualifier preservation (does the REPORT still say what the claim said?)
 - Layer 4 — Construct provenance (does the NAME in the report exist outside it?)
+- Layer 5 — Question fit (does the answer answer what was asked?)
 - Block F10 — Verification header
 - I/O contract — who writes, who reads (no circular reference)
 - Why act, not just measure
@@ -321,6 +322,67 @@ refers to something outside this document — they argue with the content as giv
 Layer 4 is the same species of check as Layer 3: mechanical comparison of the report
 against a corpus, by a model that did not write it.
 
+## Layer 5 — Question fit (does the answer answer what was asked?)
+
+Layers 1-4 check the report against its sources. None of them checks it against the
+request. A report can pass all four and still answer a neighbouring, easier question:
+the request goes through Phase 1 paraphrase, the plan, the claims ledger, the outline
+built from what was found, `memo.md`, and finally `readout.md` written by the main
+thread from the memo. Each step retells the previous one. Coverage checks
+(`outline.md`: every triangulated claim placed) reward completeness, so the answer to
+the actual question can dissolve among findings, and a condition the user named
+(country, budget, deadline, what the user already knows or ruled out) can drop out with no
+check noticing.
+
+**Input:** `plan.md` §0 «Запрос дословно» (the user's own words; never the paraphrase),
+Decision Spec forks from `plan.md`, and the texts under check. The verifier does not
+read `sources/`: whether the answer is true is Layers 2-3's question.
+
+**Procedure** (`deepdive-verifier`, Opus/medium; medium/deep required):
+
+1. **Decompose the request** into items, from the quoted words only:
+   - `question` — every question the user asked or decision the user named, including
+     secondary ones («и сколько это стоит», «а что с поддержкой»);
+   - `constraint` — every condition the user set on the answer: country or
+     jurisdiction, budget, deadline, scale, what was already tried or excluded, the
+     format or audience named.
+   Do not add items from the plan that are not in the quote: an item the user never
+   said is the paraphrase speaking.
+2. **Check each item in each location:** `F1` (TL;DR / «Ответ» of the technical
+   report), `memo.md`; then, after Phase 6.9, `readout.md`. Verdicts:
+   - question: `ANSWERED` (a direct answer, or an explicit «данных на ответ нет» with
+     why) · `PARTIAL` (answered with a hedge that the evidence does not require, or only
+     part of a compound question) · `MISSING` (not answered) · `REFRAMED` (a different
+     or broader question answered in its place, e.g. «какие есть варианты» instead of
+     «стоит ли нам X»);
+   - constraint: `RESPECTED` · `IGNORED` (the answer assumes another country, budget,
+     scale, or recommends what the user excluded).
+3. **Act:** `MISSING`, `REFRAMED` or `IGNORED` in any location blocks finish. The text is
+   fixed, not the item list: F1/`memo.md` by `deepdive-synthesizer` in `remediate` mode,
+   `readout.md` by the main thread. Then re-run Layer 5 on the fixed location. `PARTIAL`
+   is a warning; fix it when the hedge is not in the evidence.
+4. **Write `.verify/question_fit.json`**, one result per (item, location):
+   ```json
+   {
+     "results": [
+       {"item": "стоит ли переводить бухгалтерию на X в этом году", "kind": "question",
+        "location": "memo.md", "verdict": "REFRAMED", "model": "opus",
+        "reason": "memo compares five tools; never says yes/no for X this year"},
+       {"item": "бюджет до 200 евро в месяц", "kind": "constraint",
+        "location": "F1", "verdict": "RESPECTED", "model": "opus", "reason": "..."}
+     ]
+   }
+   ```
+   After Phase 6.9 append the `readout.md` results to the same file. The gate fails if
+   `readout.md` exists and no result has `location: readout.md`: the human page is the
+   last retelling and the one most likely to drift, and humanizer-ru edits it after
+   every other check has run.
+
+**Why a separate layer and not the red team.** The red team reads the draft against
+the sources and argues with its content. It sees the plan, but nothing makes it hold
+the draft against the user's words, and it never sees `readout.md`, which is written
+after it.
+
 ## Block F10 — Verification header
 
 **Шаблон блока живёт в `references/blocks/frame.md` § F10.** Здесь — только семантика:
@@ -367,6 +429,7 @@ nothing produced them — a circular reference to a missing artifact. The contra
 | `.verify/faithfulness.json` | Phase 6.5 Layer 2 (this file, step 4) | F10 header (2nd axis), `rubric.md` axis 3 "Factual accuracy" |
 | `.verify/qualifiers.json` | Phase 6.5 Layer 3 (this file, step 6) | F10 header (3rd axis) |
 | `.verify/constructs.json` | Phase 6.5 Layer 4 (this file, step 4) | F10 header (4th axis), phase-gate. Absent ⇒ axis never ran, NOT "nothing fabricated" |
+| `.verify/question_fit.json` | Phase 6.5 Layer 5 (F1, `memo.md`), appended after 6.9 (`readout.md`) | phase-gate. Absent ⇒ nobody compared the answer with the request |
 | `numbers.csv` | Phase 6 (synthesis, `source_scoring.md`) | `check_number_arithmetic.py`, F10 second line (`numbers dated`) |
 | `evidence/CN.md` | **Phase 5.5** (`evidence_filter.md`) | Phase 6.5 Layer 2 INPUT (claim↔quote pairs) |
 | `.verify/authority.json` | **Phase 5.5** authority axis (`evidence_filter.md`) | F10 second line, phase-gate. Absent ⇒ axis never ran (fail-closed), NOT "all qualified" |
@@ -397,6 +460,10 @@ Layers 1-3 all join on `claim_id`, which is exactly why Layer 4 is needed: every
 a report asserts *without* a ledger row — a framework, a taxonomy, a named effect —
 is invisible to a join-based check, and that is the largest measured class of
 generation defect.
+
+Layer 5 stands outside this chain: it compares the answer with the request, not with
+the sources. A report verified on Layers 1-4 is true; Layer 5 checks that it is the
+answer to the question that was asked.
 
 ## Why act, not just measure
 

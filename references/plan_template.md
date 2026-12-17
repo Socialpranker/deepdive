@@ -29,6 +29,10 @@ time_box_hard: <Y hours>
 
 ## 0. User context
 
+### Запрос дословно
+
+> <сообщения пользователя, с которых начался прогон, и его ответы на уточняющие вопросы — копией, без правки и сокращений>
+
 - **Кто спрашивает / для кого:** <user role, audience for report, ...>
 - **Зачем (бизнес/личный мотив):** <real underlying motivation>
 - **Что уже знает:** <baseline knowledge level — beginner / informed / expert>

@@ -96,6 +96,7 @@ PHASE_ARTIFACTS: dict[str, dict[str, list[str]]] = {
             ".verify/faithfulness.json",
             ".verify/qualifiers.json",
             ".verify/constructs.json",
+            ".verify/question_fit.json",
         ]
     },
     "7": {"all_of": ["refresh_targets.md"]},
@@ -839,6 +840,90 @@ def check_constructs(d: Path, r: Report) -> None:
             )
 
 
+REQUEST_HEADING_RE = re.compile(r"^#{2,4}\s*Запрос дословно\s*$", re.MULTILINE)
+PLACEHOLDER_RE = re.compile(r"^<[^>]*>$")
+QUESTION_FIT_VERDICTS = {
+    "question": {"ANSWERED", "PARTIAL", "MISSING", "REFRAMED"},
+    "constraint": {"RESPECTED", "IGNORED"},
+}
+QUESTION_FIT_BLOCKING = {"MISSING", "REFRAMED", "IGNORED"}
+
+
+def check_request_verbatim(d: Path, mode: str, r: Report) -> None:
+    """WHY: Phase 1 paraphrases the request and every later phase reads only plan.md,
+    so a misread question reached the report with nothing to compare it against."""
+    plan = d / "plan.md"
+    if GATE_RANK[mode] < GATE_RANK["medium"] or not plan.is_file():
+        return
+    text = plan.read_text(encoding="utf-8")
+    m = REQUEST_HEADING_RE.search(text)
+    if not m:
+        r.err(
+            "plan.md has no '### Запрос дословно' block — every later phase reads only "
+            "the paraphrase, so a misread question travels to the report unchecked"
+        )
+        return
+    quoted = []
+    for line in text[m.end():].splitlines():
+        if line.startswith("#"):
+            break
+        if line.startswith(">"):
+            body = line.lstrip("> ").strip()
+            if body and not PLACEHOLDER_RE.match(body):
+                quoted.append(body)
+    if not quoted:
+        r.err(
+            "plan.md '### Запрос дословно' holds no quoted text — paste the user's "
+            "messages as '> ' lines, unedited"
+        )
+
+
+def check_question_fit(d: Path, r: Report) -> None:
+    path = d / ".verify/question_fit.json"
+    if not path.is_file():
+        return
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        r.err(f".verify/question_fit.json is not valid JSON ({exc.msg}) — Layer 5 cannot be read")
+        return
+    results = data.get("results")
+    if not isinstance(results, list) or not results:
+        r.err(".verify/question_fit.json has no `results` — Layer 5 checked nothing")
+        return
+    kinds = set()
+    locations = set()
+    for item in results:
+        if not isinstance(item, dict):
+            continue
+        kind = str(item.get("kind", "")).strip().lower()
+        verdict = str(item.get("verdict", "")).strip()
+        name = item.get("item", "?")
+        where = str(item.get("location", "")).strip()
+        kinds.add(kind)
+        locations.add(where)
+        allowed = QUESTION_FIT_VERDICTS.get(kind)
+        if allowed is None or verdict not in allowed:
+            r.err(
+                f"question_fit '{name}': kind '{kind or 'empty'}' / verdict "
+                f"'{verdict or 'empty'}' is not canon (runtime_verification.md Layer 5)"
+            )
+        elif verdict in QUESTION_FIT_BLOCKING:
+            r.err(
+                f"question_fit '{name}' is {verdict} in {where or '?'} — the text does "
+                f"not answer what was asked; fix the text and re-run Layer 5"
+            )
+        elif verdict == "PARTIAL":
+            r.warn(f"question_fit '{name}' only partly answered in {where or '?'}")
+    if "question" not in kinds:
+        r.err(".verify/question_fit.json has no item of kind 'question' — the request was not decomposed")
+    if (d / "readout.md").is_file() and "readout.md" not in locations:
+        r.err(
+            "readout.md exists but Layer 5 never checked it — the human page is the third "
+            "retelling of the answer; re-run Layer 5 on it after humanizer-ru"
+        )
+
+
 def check_state_window(d: Path, r: Report) -> None:
     """state.md is a rebuilt window, not a second transcript."""
     state = d / "state.md"
@@ -914,6 +999,8 @@ def validate(d: Path, mode: str, phases: list[dict], r: Report) -> None:
     check_state_window(d, r)
     check_outline_coverage(d, mode, r)
     check_constructs(d, r)
+    check_request_verbatim(d, mode, r)
+    check_question_fit(d, r)
     check_wiki_ingest(d, r)
     gate_of = {p["id"]: p["depth_gate"] for p in phases}
     run_rank = GATE_RANK[mode]
