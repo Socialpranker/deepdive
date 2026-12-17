@@ -367,7 +367,8 @@ research/<topic-slug>/
 │   ├── citations.json                   # Layer 1 — liveness
 │   ├── faithfulness.json                # Layer 2 — entailment
 │   ├── qualifiers.json                  # Layer 3 — scope drift
-│   └── constructs.json                  # Layer 4 — named-construct provenance
+│   ├── constructs.json                  # Layer 4 — named-construct provenance
+│   └── question_fit.json                # Layer 5 — answer vs the verbatim request
 ├── memo.md                              # One-page decision memo (always)
 ├── application.md                       # Decision walkthrough verdict (always)
 └── 2026-05-21_decision.md               # Final report

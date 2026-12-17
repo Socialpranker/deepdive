@@ -1,5 +1,6 @@
 """Tests for scripts/validate_phases.py — phase-gate completeness validator."""
 
+import json
 import sys
 from pathlib import Path
 
@@ -59,7 +60,10 @@ def make_run(root: Path, *, mode: str, phases: set[str]) -> Path:
         (d / "findings").mkdir()
         (d / "findings" / "redteam_2026-07-16.md").write_text("MED-1 x\n", encoding="utf-8")
     if "3" in phases:
-        (d / "plan.md").write_text(f"---\nmode: {mode}\n---\nplan\n", encoding="utf-8")
+        (d / "plan.md").write_text(
+            f"---\nmode: {mode}\n---\nplan\n\n### Запрос дословно\n\n> стоит ли нам переходить на X\n",
+            encoding="utf-8",
+        )
     if "4" in phases:
         sd = d / "sources"
         sd.mkdir()
@@ -104,6 +108,14 @@ def make_run(root: Path, *, mode: str, phases: set[str]) -> Path:
         (vd / "constructs.json").write_text(
             '{"construct_integrity": 1.0, "results": [{"name": "IterResearch", '
             '"status": "sourced", "sources": ["s01"], "locations": ["E3"]}]}',
+            encoding="utf-8",
+        )
+        (vd / "question_fit.json").write_text(
+            '{"results": ['
+            '{"item": "переходить ли на X", "kind": "question", "location": "memo.md", '
+            '"verdict": "ANSWERED", "model": "opus"}, '
+            '{"item": "переходить ли на X", "kind": "question", "location": "readout.md", '
+            '"verdict": "ANSWERED", "model": "opus"}]}',
             encoding="utf-8",
         )
     if "7" in phases:
@@ -981,3 +993,82 @@ def test_remediation_gate_skips_shallow(tmp_path):
     d = make_run(tmp_path, mode="shallow", phases=FULL_SET)
     write_remediation(d, DRAFT, snapshot=False)
     assert not any("draft_pre_remediation" in e for e in run_validate(d, "shallow").errors)
+
+
+def _write_fit(d: Path, *items: tuple[str, str, str]) -> None:
+    results = [
+        {"item": "q", "kind": kind, "location": loc, "verdict": verdict, "model": "opus"}
+        for kind, loc, verdict in items
+    ]
+    (d / ".verify" / "question_fit.json").write_text(
+        json.dumps({"results": results}), encoding="utf-8"
+    )
+
+
+def test_medium_plan_without_verbatim_request_fails(tmp_path):
+    d = make_run(tmp_path, mode="medium", phases=FULL_SET)
+    (d / "plan.md").write_text("---\nmode: medium\n---\nplan\n", encoding="utf-8")
+    assert any("Запрос дословно" in e for e in run_validate(d, "medium").errors)
+
+
+def test_verbatim_request_with_only_placeholder_fails(tmp_path):
+    d = make_run(tmp_path, mode="medium", phases=FULL_SET)
+    (d / "plan.md").write_text(
+        "---\nmode: medium\n---\n### Запрос дословно\n\n> <сообщение целиком>\n\n## 1. Time-box\n",
+        encoding="utf-8",
+    )
+    assert any("no quoted text" in e for e in run_validate(d, "medium").errors)
+
+
+def test_shallow_plan_does_not_need_verbatim_request(tmp_path):
+    d = make_run(tmp_path, mode="shallow", phases=SHALLOW_SET)
+    (d / "plan.md").write_text("---\nmode: shallow\n---\nplan\n", encoding="utf-8")
+    assert run_validate(d, "shallow").errors == []
+
+
+def test_medium_run_without_question_fit_fails(tmp_path):
+    d = make_run(tmp_path, mode="medium", phases=FULL_SET)
+    (d / ".verify" / "question_fit.json").unlink()
+    assert any("question_fit.json" in e for e in run_validate(d, "medium").errors)
+
+
+@pytest.mark.parametrize(
+    "kind,verdict", [("question", "MISSING"), ("question", "REFRAMED"), ("constraint", "IGNORED")]
+)
+def test_question_fit_blocking_verdict_fails(tmp_path, kind, verdict):
+    d = make_run(tmp_path, mode="medium", phases=FULL_SET)
+    _write_fit(d, ("question", "readout.md", "ANSWERED"), (kind, "memo.md", verdict))
+    errors = run_validate(d, "medium").errors
+    assert any(verdict in e and "memo.md" in e for e in errors)
+
+
+def test_question_fit_partial_is_a_warning(tmp_path):
+    d = make_run(tmp_path, mode="medium", phases=FULL_SET)
+    _write_fit(d, ("question", "readout.md", "PARTIAL"))
+    r = run_validate(d, "medium")
+    assert r.errors == []
+    assert any("partly" in w for w in r.warnings)
+
+
+def test_question_fit_non_canon_verdict_fails(tmp_path):
+    d = make_run(tmp_path, mode="medium", phases=FULL_SET)
+    _write_fit(d, ("question", "readout.md", "SUPPORTED"))
+    assert any("not canon" in e for e in run_validate(d, "medium").errors)
+
+
+def test_question_fit_without_question_item_fails(tmp_path):
+    d = make_run(tmp_path, mode="medium", phases=FULL_SET)
+    _write_fit(d, ("constraint", "readout.md", "RESPECTED"))
+    assert any("not decomposed" in e for e in run_validate(d, "medium").errors)
+
+
+def test_question_fit_must_cover_readout(tmp_path):
+    d = make_run(tmp_path, mode="medium", phases=FULL_SET)
+    _write_fit(d, ("question", "memo.md", "ANSWERED"))
+    assert any("never checked it" in e for e in run_validate(d, "medium").errors)
+
+
+def test_empty_question_fit_fails(tmp_path):
+    d = make_run(tmp_path, mode="medium", phases=FULL_SET)
+    (d / ".verify" / "question_fit.json").write_text('{"results": []}', encoding="utf-8")
+    assert any("checked nothing" in e for e in run_validate(d, "medium").errors)
