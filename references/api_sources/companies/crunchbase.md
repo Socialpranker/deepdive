@@ -3,20 +3,20 @@
 ## Overview
 
 - **Endpoint base:** `https://api.crunchbase.com/api/v4/`
-- **Auth:** API key (`user_key` query-параметр или `X-cb-user-key` заголовок — оба подтверждены официальной докой data.crunchbase.com/docs/using-the-api)
-- **Free tier:** Self-serve бесплатной покупки/trial на 2026-08-17 не найдено. Официальная дока прямо отправляет на "Contact us to explore API pricing" — Full API только по Enterprise/Applications лицензии, custom price. Упоминается план "Crunchbase Basic", ограниченный подмножеством "Basic APIs" — его цена нигде не публикуется
-- **Paid:** не подтверждено на 2026-08-17. Ни "$99/mo Basic" (наша старая цифра), ни "$49/мес" (из внешней разведки) не встретились на официальных страницах about.crunchbase.com/products/data-licensing и data.crunchbase.com/docs/using-the-api — обе отправляют на sales-конверсацию без цифр. Похоже, оба числа на самом деле про подписку **Crunchbase Pro** (веб-платформа поиска/экспорта) — это другой продукт, не Data API
+- **Auth:** API key (`user_key` query parameter or `X-cb-user-key` header — both confirmed by the official docs data.crunchbase.com/docs/using-the-api)
+- **Free tier:** No self-serve free purchase/trial found as of 2026-08-17. The official docs directly send you to "Contact us to explore API pricing" — the Full API is only under an Enterprise/Applications license, custom price. A "Crunchbase Basic" plan limited to a subset of "Basic APIs" is mentioned — its price is not published anywhere
+- **Paid:** not confirmed as of 2026-08-17. Neither "$99/mo Basic" (our old figure) nor "$49/mo" (from external reconnaissance) appeared on the official pages about.crunchbase.com/products/data-licensing and data.crunchbase.com/docs/using-the-api — both send you to a sales conversation with no figures. Both numbers most likely refer to the **Crunchbase Pro** subscription (a web search/export platform) — a different product, not the Data API
 - **Docs:** https://data.crunchbase.com/docs/getting-started
 - **Coverage:** Startup data — funding rounds, founders, acquisitions, valuations
 - **Verified:** 2026-08-17
 
 ## What it returns
 
-JSON с organization data, funding events, people, news.
+JSON with organization data, funding events, people, news.
 
 ## Auth setup
 
-1. https://about.crunchbase.com/products/data-licensing → "Contact us" (self-serve на 2026-08-17 не найден; `www.crunchbase.com/api` из старой версии этого файла сейчас блокирует прямой curl-запрос — 403)
+1. https://about.crunchbase.com/products/data-licensing → "Contact us" (self-serve not found as of 2026-08-17; `www.crunchbase.com/api` from the old version of this file now blocks a direct curl request — 403)
 2. `export CRUNCHBASE_API_KEY="..."`
 
 ## Query patterns
@@ -44,7 +44,7 @@ Body: {
 GET /entities/funding_rounds/{uuid}
 ```
 
-## Example queries для deepdive
+## Example queries for deepdive
 
 **Phase 4 — competitive landscape:**
 
@@ -62,15 +62,15 @@ POST /searches/organizations
 
 ## Limitations
 
-- **Paid** для серьёзного использования, цена — по запросу в sales (custom, не публикуется)
-- Free trial в текущей публичной доке не упомянут (не подтверждено на 2026-08-17, было в старой версии этого файла)
-- Data quality лучше для US/EU startups, слабее для Asia
+- **Paid** for serious use, price on request from sales (custom, not published)
+- A free trial is not mentioned in the current public docs (not confirmed as of 2026-08-17, it was in the old version of this file)
+- Data quality is better for US/EU startups, weaker for Asia
 
 ## Combine with
 
-- **OpenCorporates** — для company registry data (⚠️ больше не free — с 2026 платный, от £2250/год, либо заявка на грант для journalists/NGO; см. `opencorporates.md`)
+- **OpenCorporates** — for company registry data (⚠️ no longer free — paid since 2026, from £2250/year, or a grant application for journalists/NGOs; see `opencorporates.md`)
 - **PitchBook** — alternative (paid, comprehensive)
-- **AngelList/Wellfound** — для startup jobs
+- **AngelList/Wellfound** — for startup jobs
 
 ## Fallback
 

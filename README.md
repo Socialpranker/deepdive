@@ -17,6 +17,8 @@
 
 <br>
 
+**English** · **[中文](README.zh-CN.md)** · **[Русский](#на-русском)**
+
 **[Docs](https://socialpranker.github.io/deepdive/)** · **[Install](#install-in-30-seconds)** · **[How it works](#how-it-works)** · **[Contribute](CONTRIBUTING.md)**
 
 <br>
@@ -46,6 +48,8 @@ A [Claude Code skill](https://docs.anthropic.com/claude/docs/skills) that turns 
 The output is a folder you can return to in a month. Every claim traces to a specific source file. The plan documents *why* you made every choice. No re-research needed.
 
 > **New here?** Start with the [Quickstart](QUICKSTART.md) — install → invoke → first result in ~5 min.
+
+Ask in Russian, English or Chinese: the run takes its language from the request and writes the report, `memo.md` and `readout.md` in that language. The skill's own instructions are in English; the heading table for all three languages is in [`references/languages.md`](references/languages.md).
 
 <table>
 <tr>
@@ -100,8 +104,9 @@ git clone https://github.com/Socialpranker/deepdive.git \
 
 That's it. Now type any of these in a Claude Code session:
 - "Investigate X"
-- "Изучи тему"
+- "Изучи тему" ("Study the topic")
 - "Validate this hypothesis"
+- "深入研究一下 X" ("Dig deep into X")
 
 </details>
 
@@ -528,45 +533,45 @@ The methodology is portable. ~70% of content is LLM-agnostic markdown templates.
 ---
 
 <details>
-<summary><h2>На русском</h2></summary>
+<summary><h2>Overview</h2></summary>
 
-**Deepdive** — скилл для [Claude Code](https://claude.com/claude-code), превращающий «загугли это» в дисциплинированный <!--gen:count:phases-->13<!--/gen-->-фазный процесс.
+**Deepdive** is a skill for [Claude Code](https://claude.com/claude-code) that turns "google this" into a disciplined <!--gen:count:phases-->13<!--/gen-->-phase process.
 
-### Что внутри
+### What's inside
 
-- **<!--gen:count:phases-->13<!--/gen--> фаз workflow**: <!--gen:phases:list:ru-->Reframing → Genre & block selection → Plan → Capability Discovery → Plan-review gate → Поиск → Claims-ledger + триангуляция → Evidence-фильтр → Сверка с вики → Синтез + multi-angle red team → Verify → Refresh targets → Decision walkthrough<!--/gen-->
-- **<!--gen:count:genres-->6<!--/gen--> жанров отчёта**: qa / explainer / decision / landscape / validation / custom
-- **<!--gen:count:blocks-->106<!--/gen--> блоков** в 10 категориях — переиспользуемые секции с шаблонами и анти-паттернами
-- **<!--gen:count:channels-->29<!--/gen--> каналов поиска** с paywall fallback протоколом (включая api-direct)
-- **<!--gen:count:stat_sources-->460<!--/gen-->+ статистических источников** в 14 cross-industry + 19 отраслевых категориях
-- **<!--gen:count:api-->47<!--/gen-->+ API endpoints** для programmatic доступа (free no-auth приоритетны)
-- **plan.md** с 17 секциями для прозрачности
-- **Plan-review gate** (фаза 3.7) — единственная human-in-the-loop точка перед дорогой Фазой 4: план (гипотезы, жанр, каналы) показывается и утверждается ДО поиска; жёсткость по режиму (deep — ждать «Ок», medium — soft, shallow — skip)
-- **Multi-angle red team** из враждебных ролей (Skeptic/Contrarian/Gap-hunter) с триажем severity (обязателен для medium/deep)
-- **Evidence-фильтр** (фаза 5.5) — CRAG-классификатор keep/drop по паре (тезис, источник) перед синтезом: наивная подача всего найденного снижает качество (Search-o1 33%→24%), в синтез идут только relevant-цитаты из `evidence/`
-- **Faithfulness-верификация** (фаза 6.5, второй слой) — помимо liveness (жива ли ссылка) проверяется entailment «источник ⊨ тезис» (RAGAS-декомпозиция + ALCE), вердикты SUPPORTED/PARTIAL/UNSUPPORTED в `.verify/faithfulness.json`
-- **No-progress circuit breaker** (фаза 4) — 2 раунда подряд без новой информации → стоп, нерешённое уходит в Open Questions вместо сжигания бюджета
-- **Дешёвый goal-check** (фаза 4) — Haiku между раундами помечает каждый подвопрос met/partial/unmet, направляя следующий раунд и удешевляя дорогую Opus-оценку
-- **Least-to-most декомпозиция** (фаза 4) — многошаговые подвопросы («X учитывая Y») раскладываются по уровням L1→L2 с накоплением контекста между ними вместо плоского параллельного запуска
-- **Phase-gate валидатор** (`scripts/validate_phases.py`) — машинная проверка, что каждая обязательная для режима фаза оставила артефакт; пропущенная фаза не проходит проверку
-- **Decision Spec** (фаза 1) — решение+срок / потребитель→шаг / ≥1 опровергаемая if-then вилка; без вилки ресёрч ничего не меняет — честный даунгрейд в shallow вместо мёртвого deep-отчёта
-- **Provenance-триангуляция** (фазы 4-5) — поле `root:` у каждого источника + snowball-пасс по цепочкам цитирований; триангуляция требует ≥2 разных первоисточников, не только ≥3 источников разного типа (десять пересказов одного пресс-релиза — один голос)
-- **`memo.md`** (фаза 6, всегда) — одностраничный decision-меморандум: рекомендация без «it depends», разрешённые вилки, ключевые числа со ссылками, next actions — то, что реально входит в твой процесс принятия решений
-- **Роль «Исполнитель»** в red team (фаза 6, medium/deep) — симулирует потребителя из Decision Spec и пытается исполнить решение по одному отчёту, ловя обтекаемый язык и пропущенные числа
-- **Decision walkthrough** (фаза 8, обязательна всегда) — отчёт не обсуждается, а исполняется: скилл проводит по вилкам решения одну за одной и записывает вердикт (принято / заблокировано данными / отложено) в `application.md`; глобальный ledger отслеживает, приводят ли твои ресёрчи к решениям вообще
-- **Weekly auto-validation** через GitHub Actions
+- **<!--gen:count:phases-->13<!--/gen--> workflow phases**: <!--gen:phases:list:ru-->Reframing → Genre & block selection → Plan → Capability Discovery → Plan-review gate → Поиск → Claims-ledger + триангуляция → Evidence-фильтр → Сверка с вики → Синтез + multi-angle red team → Verify → Refresh targets → Decision walkthrough<!--/gen-->
+- **<!--gen:count:genres-->6<!--/gen--> report genres**: qa / explainer / decision / landscape / validation / custom
+- **<!--gen:count:blocks-->106<!--/gen--> blocks** in 10 categories — reusable sections with templates and anti-patterns
+- **<!--gen:count:channels-->29<!--/gen--> search channels** with a paywall fallback protocol (including api-direct)
+- **<!--gen:count:stat_sources-->460<!--/gen-->+ statistical sources** in 14 cross-industry + 19 industry-specific categories
+- **<!--gen:count:api-->47<!--/gen-->+ API endpoints** for programmatic access (free no-auth first)
+- **plan.md** with 17 sections for transparency
+- **Plan-review gate** (phase 3.7) — the only human-in-the-loop point before the expensive Phase 4: the plan (hypotheses, genre, channels) is shown and approved BEFORE the search; strictness depends on the mode (deep — wait for "OK", medium — soft, shallow — skip)
+- **Multi-angle red team** of hostile roles (Skeptic/Contrarian/Gap-hunter) with severity triage (mandatory for medium/deep)
+- **Evidence filter** (phase 5.5) — a CRAG classifier keeps/drops each (thesis, source) pair before synthesis: naively feeding in everything found lowers quality (Search-o1 33%→24%), and only relevant quotes from `evidence/` go into synthesis
+- **Faithfulness verification** (phase 6.5, second layer) — besides liveness (is the link alive), the entailment "source ⊨ thesis" is checked (RAGAS decomposition + ALCE), with SUPPORTED/PARTIAL/UNSUPPORTED verdicts in `.verify/faithfulness.json`
+- **No-progress circuit breaker** (phase 4) — 2 rounds in a row without new information → stop, and unresolved items go to Open Questions instead of burning the budget
+- **Cheap goal-check** (phase 4) — Haiku marks each sub-question met/partial/unmet between rounds, steering the next round and making the expensive Opus evaluation cheaper
+- **Least-to-most decomposition** (phase 4) — multi-step sub-questions ("X given Y") are laid out by levels L1→L2 with context accumulating between them instead of a flat parallel launch
+- **Phase-gate validator** (`scripts/validate_phases.py`) — a machine check that every phase required for the mode left an artifact; a skipped phase fails the check
+- **Decision Spec** (phase 1) — decision+deadline / consumer→step / ≥1 refutable if-then fork; without a fork the research changes nothing — an honest downgrade to shallow instead of a dead deep report
+- **Provenance triangulation** (phases 4-5) — a `root:` field on every source + a snowball pass along citation chains; triangulation requires ≥2 distinct primary sources, not just ≥3 sources of different types (ten retellings of one press release are one voice)
+- **`memo.md`** (phase 6, always) — a one-page decision memo: a recommendation without "it depends", resolved forks, key numbers with links, next actions — what actually enters your decision-making process
+- **"Executor" role** in the red team (phase 6, medium/deep) — simulates the consumer from the Decision Spec and tries to carry out the decision from the report alone, catching evasive language and missing numbers
+- **Decision walkthrough** (phase 8, always mandatory) — the report is not discussed but executed: the skill walks through the decision forks one by one and records the verdict (accepted / blocked by data / postponed) in `application.md`; the global ledger tracks whether your research leads to decisions at all
+- **Weekly auto-validation** via GitHub Actions
 
-### Установка
+### Installation
 
 ```bash
 git clone https://github.com/Socialpranker/deepdive.git ~/.claude/skills/deepdive
 ```
 
-Триггеры: «проведи ресёрч», «изучи тему», «копни глубоко», «deep dive»
+Triggers: "проведи ресёрч" ("run research"), "изучи тему" ("study the topic"), "копни глубоко" ("dig deep"), "deep dive"
 
-### Вклад
+### Contributing
 
-Каталог растёт через PRs. Самые ценные — новые источники в `stat_sources/` и `api_sources/`. См. [CONTRIBUTING.md](CONTRIBUTING.md).
+The catalog grows through PRs. The most valuable are new sources in `stat_sources/` and `api_sources/`. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 </details>
 

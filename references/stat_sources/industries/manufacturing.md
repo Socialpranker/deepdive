@@ -57,7 +57,7 @@
 **URL:** stats.gov.cn
 **Access:** OPEN partial
 **What:** China industrial output, profits
-**When:** China manufacturing (with caveats — verify через external)
+**When:** China manufacturing (with caveats — verify via external)
 
 ## Specific sub-industries
 

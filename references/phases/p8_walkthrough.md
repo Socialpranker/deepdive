@@ -1,40 +1,40 @@
-## Фаза 8. Decision walkthrough (обязательна всегда, включая shallow)
+## Phase 8. Decision walkthrough (always mandatory, including shallow)
 
-**Model:** главный поток, `opus` / `high` — качество вопросов критично, как в Фазе 1.
+**Model:** main thread, `opus` / `high` — the quality of the questions is critical, as in Phase 1.
 
-Отчёт не «обсуждается», а исполняется: агент показывает `memo.md` и ведёт
-пользователя по if-then вилкам Decision Spec по одной — «ресёрч показал X [s03][s11]
-— вилка A срабатывает? твоё решение?». Исходы на вилку: **принято** (решение + next
-action с датой) / **заблокировано данными** (одна целевая gap-волна, max 1 круг →
-повторный заход, не закрылось — честно `blocked`) / **отложено** (`deferred`, без
-дожима). Полная механика, шаблон `application.md`, глобальный ledger и анти-паттерны
-— `references/decision_walkthrough.md`.
+The report is not "discussed" but executed: the agent shows `memo.md` and walks
+the user through the if-then forks of the Decision Spec one at a time — "the research showed X [s03][s11]
+— does fork A trigger? your decision?". Outcomes per fork: **accepted** (decision + next
+action with a date) / **blocked by data** (one targeted gap wave, max 1 round →
+a second pass, if not closed — honestly `blocked`) / **deferred** (`deferred`, no
+pressing). Full mechanics, the `application.md` template, the global ledger and anti-patterns
+are in `references/decision_walkthrough.md`.
 
-**Output:** `<slug>/application.md` (любой status — gate требует файл, не принятое
-решение) + строка в `~/.claude/research/applications_ledger.csv`.
+**Output:** `<slug>/application.md` (any status — the gate requires the file, not an accepted
+decision) + a row in `~/.claude/research/applications_ledger.csv`.
 
-## Чек-лист после Фазы 8
+## Checklist after Phase 8
 
-- [ ] **Acceptance criteria из plan.md (секция 4) ВСЕ выполнены** — у каждого чек-бокса улика (файл, вывод скрипта)
-- [ ] Все `sources/NN.md` имеют корректный frontmatter (scoring, channel, access заполнены)
-- [ ] `sources.csv` обновлён, total пересчитан
-- [ ] `claims.csv` заполнен — каждая строка имеет status; строки не triangulated прошли gap-волну (см. Фаза 5, max 2 круга) и честно помечены `data-insufficient` если не закрылись
-- [ ] Ни один тезис с `confidence: high` не нарушает primary-first правило (без primary-источника confidence ≤ medium)
-- [ ] `plan.md` имеет `status: completed`
-- [ ] `plan.md` секция 15 (notes) финализирована — все важные observations документированы
-- [ ] `<date>_<genre>.md` собран из всех блоков из `plan.md` → `blocks:`
-- [ ] Все required блоки для жанра присутствуют (см. `genres.md`)
-- [ ] Каждое утверждение имеет ссылку на конкретный [sNN] или помечено `[без подтверждения]`
-- [ ] Каналы coverage ≥3 разных типов (см. plan.md секция 14)
-- [ ] Multi-angle red team выполнен (роли по гейту глубины), Z1 counter-arguments записаны, лог `findings/redteam_<date>.md` создан
-- [ ] Hypotheses outcome таблица заполнена — все H1-H4 имеют status
-- [ ] Risk register из plan.md (секция 10) проверен — risks которые реализовались отмечены, mitigation работала?
-- [ ] Open questions перечислены (Z2)
-- [ ] Next research suggestions — 2–3 штуки (Z3)
-- [ ] Если update-режим: changelog (plan.md секция 16) финализирован
-- [ ] Если есть `memory/` — предложены memory candidates
-- [ ] **`refresh_targets.md` сгенерирован** (Phase 7, для medium/deep) — entities/numbers/hypotheses/topic markers заполнены по шаблону Z11
-- [ ] **`memo.md` собран** (Phase 6, всегда) — рекомендация без «it depends», вилки, 3 числа с [sNN]+as_of, риск, next actions
-- [ ] **Decision walkthrough проведён** (Phase 8, всегда) — вилки разрешены (принято/blocked/deferred), `application.md` записан со status и applicability_ratio
-- [ ] Строка добавлена в `~/.claude/research/applications_ledger.csv`
-- [ ] Файлы сохранены, путь показан пользователю markdown-ссылкой
+- [ ] **ALL acceptance criteria from plan.md (section 4) are met** — each checkbox has evidence (a file, script output)
+- [ ] All `sources/NN.md` have a correct frontmatter (scoring, channel, access filled in)
+- [ ] `sources.csv` is updated, total recalculated
+- [ ] `claims.csv` is filled — every row has a status; rows that are not triangulated went through the gap wave (see Phase 5, max 2 rounds) and are honestly marked `data-insufficient` if not closed
+- [ ] No thesis with `confidence: high` violates the primary-first rule (without a primary source confidence ≤ medium)
+- [ ] `plan.md` has `status: completed`
+- [ ] `plan.md` section 15 (notes) is finalized — all important observations are documented
+- [ ] `<date>_<genre>.md` is assembled from all blocks in `plan.md` → `blocks:`
+- [ ] All required blocks for the genre are present (see `genres.md`)
+- [ ] Every statement has a link to a specific [sNN] or is marked `[unconfirmed]`
+- [ ] Channel coverage ≥3 different types (see plan.md section 14)
+- [ ] Multi-angle red team is done (roles per the depth gate), Z1 counter-arguments are written, the log `findings/redteam_<date>.md` is created
+- [ ] The hypotheses outcome table is filled — all H1-H4 have a status
+- [ ] The risk register from plan.md (section 10) is checked — risks that materialized are marked, did the mitigation work?
+- [ ] Open questions are listed (Z2)
+- [ ] Next research suggestions — 2–3 items (Z3)
+- [ ] If update mode: the changelog (plan.md section 16) is finalized
+- [ ] If there is `memory/` — memory candidates are proposed
+- [ ] **`refresh_targets.md` is generated** (Phase 7, for medium/deep) — entities/numbers/hypotheses/topic markers are filled per the Z11 template
+- [ ] **`memo.md` is assembled** (Phase 6, always) — a recommendation without "it depends", forks, 3 numbers with [sNN]+as_of, a risk, next actions
+- [ ] **Decision walkthrough is done** (Phase 8, always) — forks are resolved (accepted/blocked/deferred), `application.md` is written with status and applicability_ratio
+- [ ] A row is added to `~/.claude/research/applications_ledger.csv`
+- [ ] Files are saved, the path is shown to the user as a markdown link

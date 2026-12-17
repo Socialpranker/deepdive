@@ -3,15 +3,15 @@
 ## Overview
 
 - **Endpoint base:** `https://api.stackexchange.com/2.3/`
-- **Auth:** App key (optional, без него работает)
-- **Free tier:** 300 req/day без key, 10000 req/day с key
+- **Auth:** App key (optional, works without it)
+- **Free tier:** 300 req/day without a key, 10000 req/day with a key
 - **Docs:** https://api.stackexchange.com/docs
 - **Coverage:** Stack Overflow + 170 sister sites (DBA, Math, etc.)
 
 ## Auth setup (optional but recommended)
 
 1. https://stackapps.com/apps/oauth/register
-2. Получи `key` (app key, не secret)
+2. Get a `key` (the app key, not the secret)
 3. `export STACKEXCHANGE_KEY="..."`
 
 ## Query patterns
@@ -36,7 +36,7 @@ GET /search/advanced?q={query}&tagged=python+pandas&site=stackoverflow&order=des
 
 ## Use cases
 
-- Поиск решённых проблем
+- Search for solved problems
 - Find community sentiment on technology choices
 - Understand common pitfalls (look at upvoted answers about errors)
 
@@ -53,5 +53,5 @@ GET /search/advanced?q={query}&tagged=python+pandas&site=stackoverflow&order=des
 
 ## Limitations
 
-- 300 req/day без key — для серьёзного use нужен key
-- Search relevance не всегда отличный — нужно проверять
+- 300 req/day without a key — serious use needs a key
+- Search relevance is not always great — it needs checking

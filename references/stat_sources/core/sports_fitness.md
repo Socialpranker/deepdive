@@ -98,7 +98,7 @@ Sports stats, esports, fitness aggregates.
 **When:** urban mobility / fitness patterns
 
 ### Fitbit / Apple Watch aggregate research
-**Access:** LIMITED — press releases только
+**Access:** LIMITED — press releases only
 **What:** Cohort fitness trends
 **Search pattern:** `Fitbit research <topic>` or `Apple watch study <topic>`
 
@@ -121,7 +121,7 @@ Sports stats, esports, fitness aggregates.
 **Access:** OPEN
 **What:** IOC reports
 
-## Betting markets (когда uses для sports prediction validation)
+## Betting markets (when used for sports prediction validation)
 
 ### Pinnacle
 - Pinnacle.com — sharp betting markets, often accurate predictions
@@ -129,7 +129,7 @@ Sports stats, esports, fitness aggregates.
 
 ## Quick reference
 
-| Что ищем | Источник |
+| What we look for | Source |
 |---|---|
 | NBA/NFL/MLB/NHL stats | ESPN + Sports Reference family |
 | Football (soccer) transfer values | Transfermarkt |

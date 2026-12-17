@@ -1,14 +1,14 @@
-# Реестр источников — Регуляторика и право
+# Source registry — Regulation and law
 
-Регуляторные риски и возможности, законодательный процесс, стандарты, права на ресурсы.
+Regulatory risks and opportunities, the legislative process, standards, resource rights.
 
-**Проверено:** 2026-08-05 — каждый адрес отвечал живым запросом на момент разведки. Отобраны только источники ценности 5 из 5.
-**Адреса конечные, после редиректов** — исходная проверка шла без `curl -L`, иначе мёртвый адрес красится зелёным ответом с редиректа.
-**Записей:** 137, из них 11 требуют ключ или регистрацию.
+**Verified:** 2026-08-05 — each address answered a live request at the time of scouting. Only sources of value 5 out of 5 were selected.
+**Addresses are final, after redirects** — the original check ran without `curl -L`, otherwise a dead address gets painted green by the redirect's response.
+**Entries:** 137, of which 11 require a key or registration.
 
-Реестр отвечает на «где смотреть по этому сигналу», а не «насколько источник надёжен»: колонка достоверности — оценка разведки, а не результат Фазы 5. Провенанс числа всё равно проверяется по `source_scoring.md`. Срок годности такого списка — месяцы; мёртвый адрес не баг реестра, а сигнал перепроверить.
+The registry answers "where to look for this signal", not "how reliable the source is": the credibility column is the scouting's estimate, not a Phase 5 result. A number's provenance is still checked against `source_scoring.md`. The shelf life of such a list is months; a dead address is not a registry bug but a signal to recheck.
 
-| Источник | Адрес | Сигнал | Доступ | Достоверность |
+| Source | Address | Signal | Access | Credibility |
 |---|---|---|---|---|
 | Australia Consumer Data Right (CDR) Register — Data Holders Brands API | <https://api.cdr.gov.au/cdr-register/v1/all/data-holders/brands/summary> | identity-standard-signal | free | high |
 | Brazil Open Finance (Banco Central) — Directory Participants API | <https://data.directory.openbankingbrasil.org.br/participants> | identity-standard-signal | free | high |
@@ -40,13 +40,13 @@
 | BIP Urząd Marszałkowski Województwa Lubuskiego — Komunikaty RSS | <https://bip.lubuskie.pl/rss/kanal/1/> | regulatory-opportunity | free | medium |
 | CMS Medicare Part D Spending by Drug API | <https://data.cms.gov/data-api/v1/dataset/7e0b4365-fd63-4a29-8f5e-e0ac9f66a81b/data> | regulatory-opportunity | free | high |
 | California data.ca.gov — state CKAN open data portal (healthcare licensing) | <https://data.ca.gov/api/3/action/package_search?q=business+license&rows=3> | regulatory-opportunity | free | high |
-| Canada Revenue Agency (CRA) — open data через open.canada.ca CKAN | <https://open.canada.ca/data/api/action/package_search?fq=organization:cra-arc&rows=331> | regulatory-opportunity | free | high |
+| Canada Revenue Agency (CRA) — open data via open.canada.ca CKAN | <https://open.canada.ca/data/api/action/package_search?fq=organization:cra-arc&rows=331> | regulatory-opportunity | free | high |
 | City of Buffalo Open Data (Socrata API) — Business Licenses | <https://data.buffalony.gov/resource/qcyy-feh8.json?$limit=3> | regulatory-opportunity | free, rate-limited | high |
 | D@tARA (Auvergne-Rhône-Alpes) — Atom Feed | <https://catalogue.open-datara.fr/rss/atomfeed/topatom> | regulatory-opportunity | free | medium |
 | EFMD Global — European Foundation for Management Development, RSS | <https://www.efmdglobal.org/feed/> | regulatory-opportunity | free | high |
 | EUR-Lex / Publications Office CELEX Content-Negotiation API — European Accessibility Act (Directive 2019/882) | <http://publications.europa.eu/resource/celex/32019L0882> | regulatory-opportunity | free | high |
 | Eurostat API — Share of Renewable Energy (Main Indicators) | <https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/nrg_ind_ren?format=JSON&lang=EN> | regulatory-opportunity | free | high |
-| FCC National Broadband Map — Broadband Data Collection (BDC) Public API | <https://broadbandmap.fcc.gov/api/public/map/downloads/listAsOfDates> | regulatory-opportunity | нужен ключ | high |
+| FCC National Broadband Map — Broadband Data Collection (BDC) Public API | <https://broadbandmap.fcc.gov/api/public/map/downloads/listAsOfDates> | regulatory-opportunity | key required | high |
 | France — data.gouv.fr Datasets API | <https://www.data.gouv.fr/api/1/datasets/?page_size=3> | regulatory-opportunity | free | high |
 | Google Political Ads Transparency Report — Bulk CSV Bundle | <https://storage.googleapis.com/political-csv/google-political-ads-transparency-bundle.zip> | regulatory-opportunity | free | high |
 | Google Transparency Report — EU DSA Compliance Reports (bulk XLSX) | <https://storage.googleapis.com/transparencyreport/dsa/> | regulatory-opportunity | free | high |
@@ -59,12 +59,12 @@
 | Nashville/Davidson County TN — Open Data ArcGIS DCAT-US feed | <https://data.nashville.gov/api/feed/dcat-us/1.1.json> | regulatory-opportunity | free | high |
 | National Zoning Atlas — Mercatus Urbanity structured zoning geojson (Montana) | <https://raw.githubusercontent.com/MercatusUrbanity/ZoningAtlas/main/MT_zoning.geojson> | regulatory-opportunity | free | medium |
 | OECD SDMX Data API — Shares of CO2 Emissions from Energy Priced (Effective Carbon Rates) | <https://sdmx.oecd.org/public/rest/data/OECD.CTP.TPS,DSD_ECR@DF_SEP,1.0/all?format=jsondata> | regulatory-opportunity | free | high |
-| OECD — SDMX Data API (National Accounts, макроэкономика) | <https://sdmx.oecd.org/public/rest/data/OECD.SDD.NAD,DSD_NAMAIN1@DF_QNA,1.0/all> | regulatory-opportunity | free | high |
+| OECD — SDMX Data API (National Accounts, macroeconomics) | <https://sdmx.oecd.org/public/rest/data/OECD.SDD.NAD,DSD_NAMAIN1@DF_QNA,1.0/all> | regulatory-opportunity | free | high |
 | OpenDataPhilly — Philadelphia CKAN open data portal | <https://opendataphilly.org/api/3/action/package_search?rows=3> | regulatory-opportunity | free | high |
 | UK Certification Officer — Official List of Trade Unions (GOV.UK Content API) | <https://www.gov.uk/api/content/government/publications/official-list-of-trade-unions/current-trade-unions> | regulatory-opportunity | free | high |
 | UK Gender Pay Gap Service — Employer Reporting Bulk CSV Download | <https://gender-pay-gap.service.gov.uk/viewing/download-data/2023> | regulatory-opportunity | free | high |
 | UK data.gov.uk CKAN API — Planning Datasets | <https://ckan.publishing.service.gov.uk/api/3/action/package_search?q=planning&rows=20> | regulatory-opportunity | free | high |
-| UN Comtrade — публичный preview API таможенно-торговой статистики | <https://comtradeapi.un.org/public/v1/preview/C/A/HS> | regulatory-opportunity | free | high |
+| UN Comtrade — public preview API of customs and trade statistics | <https://comtradeapi.un.org/public/v1/preview/C/A/HS> | regulatory-opportunity | free | high |
 | UN SDG Indicators API — Series Data (Sustainable Development Goals global monitoring) | <https://unstats.un.org/sdgapi/v1/sdg/Series/Data?seriesCode=SI_POV_DAY1&pageSize=3> | regulatory-opportunity | free | high |
 | US Department of Energy — Newsroom RSS | <https://www.energy.gov/rss.xml> | regulatory-opportunity | free | high |
 | US HMDA (Home Mortgage Disclosure Act) — FFIEC Data Browser API | <https://ffiec.cfpb.gov/v2/data-browser-api/view/aggregations?states=MD&years=2018&races=White> | regulatory-opportunity | free | high |
@@ -75,14 +75,14 @@
 | World Nuclear Association — Reactor Database API | <https://world-nuclear.org/nuclear-reactor-database/getreactordata?pageSize=12&searchString=&pageNumber=1&location=&status=&process=&owner=&operators=&construction=&gridconnections=&shutdown=&referenceunitpower=> | regulatory-opportunity | free | high |
 | data.europa.eu Hub Search API — Public Procurement Datasets | <https://data.europa.eu/api/hub/search/search?q=public%20procurement&limit=20> | regulatory-opportunity | free | high |
 | data.gov.au — CKAN package_search API | <https://data.gov.au/data/api/3/action/package_search> | regulatory-opportunity | free | high |
-| data.gov.sg v2 API — Registered Entities (UEN registry, регуляторная коллекция) | <https://api-production.data.gov.sg/v2/public/api/collections/1/metadata> | regulatory-opportunity | free | high |
+| data.gov.sg v2 API — Registered Entities (UEN registry, regulatory collection) | <https://api-production.data.gov.sg/v2/public/api/collections/1/metadata> | regulatory-opportunity | free | high |
 | data.gov.uk — CKAN Open Data API (UK government datasets) | <https://data.gov.uk/api/3/action/package_search?q=GDP&rows=3> | regulatory-opportunity | free | high |
 | openFDA — Drug@FDA Approval Records API | <https://api.fda.gov/drug/drugsfda.json> | regulatory-opportunity | free, rate-limited | high |
-| ACMA (Australia telecom regulator) — датасеты через data.gov.au CKAN | <https://data.gov.au/data/api/3/action/package_search?fq=organization:australiancommunicationsandmediaauthority> | regulatory-risk | free | high |
+| ACMA (Australia telecom regulator) — datasets via data.gov.au CKAN | <https://data.gov.au/data/api/3/action/package_search?fq=organization:australiancommunicationsandmediaauthority> | regulatory-risk | free | high |
 | AEMPS (Spain) — Agencia Española de Medicamentos y Productos Sanitarios — RSS Feed | <https://www.aemps.gob.es/feed/> | regulatory-risk | free | high |
 | AGCOM (Italy) — Autorità per le Garanzie nelle Comunicazioni, RSS | <https://www.agcom.it/rss.xml> | regulatory-risk | free | high |
 | ANVISA (Brazil) — Agência Nacional de Vigilância Sanitária — Notícias RSS | <https://www.gov.br/anvisa/pt-br/assuntos/noticias-anvisa/RSS> | regulatory-risk | free | high |
-| APRA (Australia banking/insurance regulator) — датасеты через data.gov.au CKAN | <https://data.gov.au/data/api/3/action/package_search?fq=organization:australianprudentialregulationauthority> | regulatory-risk | free | high |
+| APRA (Australia banking/insurance regulator) — datasets via data.gov.au CKAN | <https://data.gov.au/data/api/3/action/package_search?fq=organization:australianprudentialregulationauthority> | regulatory-risk | free | high |
 | Ajuntament de Barcelona Open Data (CKAN) — Detall de denúncies i sancions de trànsit | <https://opendata-ajuntament.barcelona.cat/data/api/3/action/package_show?id=denuncies_sancions_transit_bcn_detall> | regulatory-risk | free | high |
 | Australia OAIC — Media RSS (Office of the Australian Information Commissioner) | <https://www.oaic.gov.au/rss> | regulatory-risk | free | high |
 | BEREC — Body of European Regulators for Electronic Communications, RSS | <https://www.berec.europa.eu/en/rss.xml> | regulatory-risk | free | high |
@@ -92,11 +92,11 @@
 | Bundesnetzagentur (Germany) — Telekommunikation, RSS | <https://www.bundesnetzagentur.de/rss/Telekommunikation.xml> | regulatory-risk | free | high |
 | CRTC (Canada) — Canadian Radio-television and Telecommunications Commission, Atom | <https://crtc.gc.ca/eng/rss/news.atom.xml> | regulatory-risk | free | high |
 | Canada OPC — Newsroom RSS (Office of the Privacy Commissioner) | <https://www.priv.gc.ca/en/rss/news/> | regulatory-risk | free | high |
-| Caselaw Access Project (Harvard Law School) — структурированный дамп судебной практики США | <https://static.case.law/ReportersMetadata.json> | regulatory-risk | free | high |
+| Caselaw Access Project (Harvard Law School) — structured dump of US case law | <https://static.case.law/ReportersMetadata.json> | regulatory-risk | free | high |
 | Central Bank of Kenya — RSS | <https://www.centralbank.go.ke/feed/> | regulatory-risk | free | high |
 | City of Oakland Open Data (Socrata API) — Public Ethics Commission Enforcement Actions | <https://data.oaklandca.gov/resource/djbd-zes9.json?$limit=3> | regulatory-risk | free, rate-limited | high |
 | Comune di Milano Open Data (CKAN) — Edilizia: nuovi fabbricati con destinazione d'uso non residenziale | <https://dati.comune.milano.it/api/3/action/package_show?id=ds2984-edilizia-nuovi-fabbricati-con-destinazione-uso-non-residenziale> | regulatory-risk | free | high |
-| Denmark — Retsinformation høsteservice REST API (Swagger UI живой, dataset-endpoint не подтверждён) | <https://api.retsinformation.dk/index.html> | regulatory-risk | free-with-restriction | high |
+| Denmark — Retsinformation høsteservice REST API (Swagger UI is live, dataset endpoint not confirmed) | <https://api.retsinformation.dk/index.html> | regulatory-risk | free-with-restriction | high |
 | ECB Banking Supervision — Press releases RSS | <https://www.bankingsupervision.europa.eu/rss/press.xml> | regulatory-risk | free | high |
 | EUR-Lex CELLAR SPARQL — Court of Justice of the EU case-law (resource-type JUDG) | <https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20%3Fwork%20WHERE%20%7B%20%3Fwork%20cdm%3Awork_has_resource-type%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fresource%2Fauthority%2Fresource-type%2FJUDG%3E%20%7D%20LIMIT%203&format=application%2Fsparql-results%2Bjson> | regulatory-risk | free | high |
 | European Medicines Agency (EMA) — Medicines Data Table (Excel, daily-updated) | <https://www.ema.europa.eu/en/documents/report/medicines-output-medicines-report_en.xlsx> | regulatory-risk | free | high |
@@ -128,11 +128,11 @@
 | South Africa — Government Acts listing (SA Government) | <https://www.gov.za/documents/acts> | regulatory-risk | free | high |
 | South Korea KFTC — 보도자료/공지 목록 (Fair Trade Commission press & notices list) | <https://www.ftc.go.kr/www/selectBbsNttList.do?bordCd=3&key=10> | regulatory-risk | free | high |
 | South Korea PIPC — 보도자료 목록 (Personal Information Protection Commission press list) | <https://www.pipc.go.kr/np/cop/bbs/selectBoardList.do?bbsId=BS074&mCode=D010030000> | regulatory-risk | free | high |
-| South Korea — Ministry of Government Legislation (law.go.kr) DRF Search API | <https://www.law.go.kr/DRF/lawSearch.do?OC=test&target=law&type=XML&query=개인정보> | regulatory-risk | нужен ключ | high |
+| South Korea — Ministry of Government Legislation (law.go.kr) DRF Search API | <https://www.law.go.kr/DRF/lawSearch.do?OC=test&target=law&type=XML&query=개인정보> | regulatory-risk | key required | high |
 | Spain AEPD — Notas de prensa (Agencia Española de Protección de Datos) | <https://www.aepd.es/es/prensa-y-comunicacion/notas-de-prensa> | regulatory-risk | free | high |
 | Spain — Boletín Oficial del Estado (BOE) daily RSS | <https://www.boe.es/rss/boe.php> | regulatory-risk | free | high |
-| Species+/CITES Checklist API — Wildlife Trade Regulatory Status by Taxon | <https://api.speciesplus.net/api/v1/taxon_concepts> | regulatory-risk | нужен ключ | high |
-| Sweden — Riksdagen Open Data API (SFS законодательство) | <https://data.riksdagen.se/dokumentlista/?doktyp=sfs&utformat=json&sz=5> | regulatory-risk | free | high |
+| Species+/CITES Checklist API — Wildlife Trade Regulatory Status by Taxon | <https://api.speciesplus.net/api/v1/taxon_concepts> | regulatory-risk | key required | high |
+| Sweden — Riksdagen Open Data API (SFS legislation) | <https://data.riksdagen.se/dokumentlista/?doktyp=sfs&utformat=json&sz=5> | regulatory-risk | free | high |
 | Switzerland — Fedlex ELI Linked Data (RDF/XML) | <https://fedlex.data.admin.ch/eli/oc/2026/1> | regulatory-risk | free | high |
 | TRAI (Telecom Regulatory Authority of India) — RSS | <https://www.trai.gov.in/rss.xml> | regulatory-risk | free | high |
 | Tokyo Metropolitan Open Data Catalog (CKAN) — Minato City Food Business Permit List | <https://opendata.city.minato.tokyo.jp/dataset/54d8c582-00e2-4730-a23f-4a5befec9ae5/resource/c9d0299e-8e05-4317-877f-83055709e41f/download/food_business_all.csv> | regulatory-risk | free | high |
@@ -140,7 +140,7 @@
 | UK Health and Safety Executive (HSE) — Media Centre Press Releases RSS | <https://press.hse.gov.uk/feed/> | regulatory-risk | free | high |
 | UK Health and Safety Executive — Injury/Illness/Cancer Statistics Tables (XLSX bulk) | <https://www.hse.gov.uk/statistics/tables/index.htm> | regulatory-risk | free | high |
 | UK ICO — Media Centre (Information Commissioner's Office) | <https://ico.org.uk/about-the-ico/media-centre/> | regulatory-risk | free | high |
-| UK Trade Tariff API (gov.uk) — коды товаров, пошлины, меры экспортного/импортного контроля | <https://www.trade-tariff.service.gov.uk/api/v2/commodities/0101210000> | regulatory-risk | free | high |
+| UK Trade Tariff API (gov.uk) — commodity codes, duties, export/import control measures | <https://www.trade-tariff.service.gov.uk/api/v2/commodities/0101210000> | regulatory-risk | free | high |
 | US FAA — Airport Status Web Service (ASWS) | <https://external-api.faa.gov/asws/api/airport/status/JFK> | regulatory-risk | free | high |
 | US FRA — Rail Equipment Accident/Incident Data (Form 54) | <https://data.transportation.gov/resource/jm8x-ccxs.json> | regulatory-risk | free | high |
 | US FTC — Press Releases RSS (antitrust enforcement) | <https://www.ftc.gov/feeds/press-release.xml> | regulatory-risk | free-with-restriction | high |

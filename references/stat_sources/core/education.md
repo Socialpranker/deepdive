@@ -131,7 +131,7 @@ Education statistics, rankings, edutech.
 
 ## Quick reference
 
-| Что ищем | Источник |
+| What we look for | Source |
 |---|---|
 | Global 15-year-old academic comparison | PISA |
 | Global enrollment/literacy | UNESCO + World Bank EdStats |
@@ -155,4 +155,4 @@ Education statistics, rankings, edutech.
 
 **US college investment decision:** College Scorecard (earnings/debt) + IPEDS (school details) + Common Data Set (admissions) + US News rankings
 
-**University research strength:** ARWU + Nature Index + citation databases (см. science.md) + faculty CVs
+**University research strength:** ARWU + Nature Index + citation databases (see science.md) + faculty CVs

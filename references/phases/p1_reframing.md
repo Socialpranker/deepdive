@@ -1,15 +1,15 @@
-## Фаза 1. Reframing
+## Phase 1. Reframing
 
-**Model:** `opus` / `high` (см. `model_routing.md`). Качество reframing'а определяет весь ресёрч — не экономить.
+**Model:** `opus` / `high` (see `model_routing.md`). The quality of reframing determines the whole research — do not economize.
 
-Цель: убедиться, что ищем правильное. Большая часть плохих ресёрчей — плохие вопросы, не плохой поиск.
+Goal: make sure we are searching for the right thing. Most bad research comes from bad questions, not bad search.
 
-**Шаги:**
-0. Скопируй сообщения пользователя, с которых начался прогон, в `plan.md` §0 «Запрос дословно» строками `> `, без правки. Туда же позже идут его ответы на уточняющие вопросы из шага 5. Пересказ из шага 1 этот блок не заменяет: субагенты видят только `plan.md`, и если в нём один пересказ, неверное прочтение вопроса доходит до отчёта, и сверить его не с чем. На medium/deep `validate_phases.py` падает без этого блока.
-1. Перепиши вопрос своими словами: «Я понимаю задачу так: …». Это проверка совпадения картин.
-2. Собери **Decision Spec** (3 обязательных поля: решение глагол+объект+срок / потребитель→его следующий шаг / ≥1 if-then вилка «покажет X → делаю A»). Ни одной вилки ⇒ честный даунгрейд в shallow «любопытство». Проверь `~/.claude/research/applications_ledger.csv` на паттерн непримененных прогонов. Детали — `question_reframing.md` п.2.
-3. Сформулируй 2–4 опровергаемые гипотезы. Не «изучить тему» (это не гипотеза), а «X лучше Y по Z» (опровергаемо).
-4. Сформулируй критерии остановки. Без них ресёрч уходит в бесконечность.
-5. Если есть мутность — задай ≤3 уточняющих вопроса (пятый критерий триажа — вопрос «что ты сделаешь иначе в зависимости от ответа?» — обязателен, если вилки не выводятся). Если пользователь отвечает «не знаю» — двигайся с явным допущением.
+**Steps:**
+0. Set the run language from the request and write `lang: ru|en|zh` at the top of `plan.md` §0 (`languages.md`: everything the user reads is written in it, including the §0 heading). Then copy the user's messages that started the run into `plan.md` §0 "Request verbatim" as `> ` lines, without editing. Their answers to the clarifying questions from step 5 go there later too. The retelling from step 1 does not replace this block: subagents see only `plan.md`, and if it holds only a retelling, a wrong reading of the question reaches the report and there is nothing to check it against. On medium/deep `validate_phases.py` fails without this block.
+1. Rewrite the question in your own words: "I understand the task like this: …". This checks that the pictures match.
+2. Assemble the **Decision Spec** (3 mandatory fields: the decision as verb+object+deadline / consumer→their next step / ≥1 if-then fork "shows X → I do A"). No fork at all ⇒ an honest downgrade to shallow "curiosity". Check `~/.claude/research/applications_ledger.csv` for a pattern of unapplied runs. Details — `question_reframing.md` item 2.
+3. Formulate 2–4 refutable hypotheses. Not "study the topic" (that is not a hypothesis), but "X is better than Y on Z" (refutable).
+4. Formulate the stopping criteria. Without them the research goes on forever.
+5. If something is murky — ask ≤3 clarifying questions (the fifth triage criterion — the question "what will you do differently depending on the answer?" — is mandatory if the forks cannot be derived). If the user answers "don't know" — proceed with an explicit assumption.
 
-См. `question_reframing.md` для шаблонов и push-back сценариев.
+See `question_reframing.md` for templates and push-back scenarios.

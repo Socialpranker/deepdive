@@ -16,7 +16,7 @@
 **When:** EU drug regulatory
 
 ### ClinicalTrials.gov + EU Clinical Trials
-См. core/health.md.
+See core/health.md.
 
 ### IQVIA
 **URL:** iqvia.com/insights
@@ -31,7 +31,7 @@
 **URL:** evaluatepharma.com — paywall, press releases partial
 **Access:** PARTIAL
 **What:** Pharma forecasts, deals, pipelines
-**When:** через press releases
+**When:** via press releases
 
 ### GlobalData Healthcare
 **URL:** globaldata.com/industries-we-cover/pharmaceuticals

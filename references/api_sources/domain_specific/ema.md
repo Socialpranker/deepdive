@@ -2,13 +2,13 @@
 
 ## Overview
 
-- **API:** EMA не имеет официального REST API — данные через скрейпинг + downloadable datasets
+- **API:** EMA has no official REST API — data comes through scraping + downloadable datasets
 - **Bulk data:** https://www.ema.europa.eu/en/medicines/download-medicine-data
-- **Coverage:** Все EU-approved drugs + safety updates
+- **Coverage:** All EU-approved drugs + safety updates
 
 ## What's available
 
-Без REST API но есть:
+No REST API, but there are:
 
 1. **EPAR (European Public Assessment Reports)** — PDF per drug
 2. **Medicine database** — searchable web interface
@@ -16,7 +16,7 @@
 
 ## Workflow
 
-Для агента: используй WebFetch на EMA pages.
+For the agent: use WebFetch on EMA pages.
 
 ### Find drug
 
@@ -38,11 +38,11 @@ WebFetch: https://www.ema.europa.eu/en/medicines?search_api_views_fulltext={quer
 
 ## Combine with
 
-- **FDA Drugs@FDA** — для US equivalent
-- **ClinicalTrials.gov** — для trial context
-- **PubMed** — для literature
+- **FDA Drugs@FDA** — for the US equivalent
+- **ClinicalTrials.gov** — for trial context
+- **PubMed** — for literature
 
 ## Notes
 
 - EMA — slower data publication than FDA
-- Critical для understanding EU drug approval ≠ FDA approval
+- Critical for understanding that EU drug approval ≠ FDA approval

@@ -5,13 +5,13 @@
 - **Endpoint base:** `https://serpapi.com/search.json`
 - **Auth:** API key (query param `api_key`)
 - **Free tier:** 100 searches/month
-- **Paid:** $50/mo для 5000 searches, scales up
+- **Paid:** $50/mo for 5000 searches, scales up
 - **Docs:** https://serpapi.com/search-api
 - **Unique:** Real Google results (also Bing, DuckDuckGo, Yandex, Baidu)
 
 ## What it returns
 
-JSON с парсированными SERP (Search Engine Results Pages) — organic results, ads, knowledge panels, related searches.
+JSON with parsed SERPs (Search Engine Results Pages) — organic results, ads, knowledge panels, related searches.
 
 ```json
 {
@@ -33,21 +33,21 @@ JSON с парсированными SERP (Search Engine Results Pages) — orga
 
 ## When to use
 
-- Нужен **реальный Google** ranking — для SEO research, competitive intel
-- Поиск в специфичных regional Google (google.de, google.fr)
+- You need **real Google** ranking — for SEO research, competitive intel
+- Search in specific regional Googles (google.de, google.fr)
 - Scrape Google features (knowledge graph, answer box, related searches)
-- Multi-engine (Bing/DuckDuckGo) одним API
+- Multi-engine (Bing/DuckDuckGo) through one API
 
 ## When not to use
 
-- General research — Tavily/Brave дешевле
-- Когда не нужны именно Google-specific results
+- General research — Tavily/Brave are cheaper
+- When Google-specific results are not needed
 
 ## Auth setup
 
 1. https://serpapi.com → sign up
 2. Free 100 searches/month
-3. В env: `export SERPAPI_KEY="..."`
+3. In env: `export SERPAPI_KEY="..."`
 
 ## Query patterns
 
@@ -87,7 +87,7 @@ GET https://serpapi.com/search.json?q={query}&engine=google_news&api_key={SERPAP
 GET https://serpapi.com/search.json?q={query}&engine=google_trends&data_type=TIMESERIES&api_key={SERPAPI_KEY}
 ```
 
-## Example queries для deepdive
+## Example queries for deepdive
 
 **Phase 4 — localized search (e.g. German):**
 
@@ -113,19 +113,19 @@ Major ones: `google`, `google_scholar`, `google_news`, `google_images`, `google_
 
 ## Limitations
 
-- $50/mo plan = ~$0.01 per search — для deepdive с 100+ queries дорого
-- Free tier 100/mo съедается быстро
-- Не parsing custom — структура задана SerpAPI
+- $50/mo plan = ~$0.01 per search — expensive for a deepdive with 100+ queries
+- The free tier of 100/mo is used up quickly
+- No custom parsing — the structure is set by SerpAPI
 
 ## Combine with
 
-- **Tavily** — для answers с sources
-- **Brave Search** — независимый альтернативный index
-- **Exa.ai** — для semantic search
+- **Tavily** — for answers with sources
+- **Brave Search** — an independent alternative index
+- **Exa.ai** — for semantic search
 
 ## Fallback if API down or rate-limited
 
 1. Brave Search (paid alternative)
-2. Tavily (свой free tier)
-3. Standard WebSearch в Claude Code
-4. DuckDuckGo HTML scraping (не recommended но рабочий)
+2. Tavily (its own free tier)
+3. Standard WebSearch in Claude Code
+4. DuckDuckGo HTML scraping (not recommended but works)

@@ -8,21 +8,21 @@
 **What:** US banks data — Quarterly Banking Profile, Call Reports for every US bank
 **When:** US bank-specific data, US banking system health
 **Quality:** A
-**Key:** FDIC's BankFind за individual bank financials
+**Key:** FDIC's BankFind for individual bank financials
 
 ### ECB Statistical Data Warehouse
 **URL:** sdw.ecb.europa.eu
 **Access:** OPEN
 **What:** EU banking statistics, supervisory data
 **When:** EU banking research
-**См.** core/gov_macro.md
+**See:** core/gov_macro.md
 
 ### BIS (Bank for International Settlements)
 **URL:** bis.org/statistics
 **Access:** OPEN
 **What:** Cross-border banking flows, currency markets, financial stability
 **When:** international banking, currency
-**См.** core/gov_macro.md
+**See:** core/gov_macro.md
 
 ### Federal Reserve H.8
 **URL:** federalreserve.gov/releases/h8
@@ -83,7 +83,7 @@
 ## Combining patterns
 
 **Bank-specific due diligence (US):**
-FDIC BankFind (Call Reports) + bank's 10-K (если public — companies_public.md) + Federal Reserve H.8 (system context) + analyst coverage
+FDIC BankFind (Call Reports) + bank's 10-K (if public — companies_public.md) + Federal Reserve H.8 (system context) + analyst coverage
 
 **US banking system health:**
 FDIC Quarterly Banking Profile + Fed H.8 + Fed SLOOS (lending standards) + NY Fed Household Debt

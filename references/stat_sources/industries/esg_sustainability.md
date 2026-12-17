@@ -19,7 +19,7 @@
 ### Climate TRACE
 **URL:** climatetrace.org
 **Access:** OPEN
-**См.** core/climate_env.md
+**See** core/climate_env.md
 
 ### MSCI ESG Research
 **URL:** msci.com/our-solutions/esg-investing
@@ -92,7 +92,7 @@ Paywall, but some indices free.
 **When:** climate solution prioritization
 
 ### Climate Action Tracker
-См. core/climate_env.md.
+See core/climate_env.md.
 
 ## Combining patterns
 

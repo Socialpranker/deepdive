@@ -1,6 +1,6 @@
 # Crypto / Web3
 
-On-chain data, DeFi, crypto markets. Уникально верифицируемая категория — большая часть данных on-chain и cross-checkable.
+On-chain data, DeFi, crypto markets. A uniquely verifiable category — most of the data is on-chain and cross-checkable.
 
 ## Markets / Prices
 
@@ -42,7 +42,7 @@ On-chain data, DeFi, crypto markets. Уникально верифицируем
 **URL:** dune.com
 **Access:** OPEN (community dashboards)
 **What:** SQL-based on-chain analytics, community-built dashboards (millions of queries)
-**When:** custom on-chain metrics, специальные analyses (NFT sales, DEX volumes, etc)
+**When:** custom on-chain metrics, special analyses (NFT sales, DEX volumes, etc)
 **Quality:** A (raw on-chain), but dashboard quality varies — check builder reputation
 **How:** Browse public dashboards; search by topic; `dune.com/browse`
 
@@ -71,7 +71,7 @@ On-chain data, DeFi, crypto markets. Уникально верифицируем
 **URL:** tokenterminal.com
 **Access:** PARTIAL
 **What:** Protocol financials — revenue, P/S ratio, treasury
-**When:** treating DeFi protocols как companies
+**When:** treating DeFi protocols as companies
 
 ## Specific ecosystems
 
@@ -116,7 +116,7 @@ On-chain data, DeFi, crypto markets. Уникально верифицируем
 
 ## Quick reference
 
-| Что ищем | Источник |
+| What we are looking for | Source |
 |---|---|
 | Token price/mcap | CoinGecko + CoinMarketCap |
 | DeFi protocol TVL | DefiLlama |
@@ -130,9 +130,9 @@ On-chain data, DeFi, crypto markets. Уникально верифицируем
 
 ## Critical reminders
 
-- **On-chain = verifiable.** Это уникальное преимущество crypto data. Большинство claims проверяемы independently.
-- **Aggregator vs source.** CoinGecko aggregates exchanges — может быть wrong для thin markets. Always check на specific exchange.
-- **Wash trading.** Volume claims часто inflated через wash trades. Check Bitwise reports о real volume.
+- **On-chain = verifiable.** This is a unique advantage of crypto data. Most claims are verifiable independently.
+- **Aggregator vs source.** CoinGecko aggregates exchanges — may be wrong for thin markets. Always check on the specific exchange.
+- **Wash trading.** Volume claims are often inflated through wash trades. Check Bitwise reports on real volume.
 - **Self-reported metrics** (project's own dashboards) — bias toward favorable framing.
 
 ## Combining patterns

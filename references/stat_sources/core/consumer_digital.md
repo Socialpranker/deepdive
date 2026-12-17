@@ -1,6 +1,6 @@
 # Consumer digital products — apps, web/SaaS, social/creator
 
-Stats для mobile apps, web/SaaS products, social media creators.
+Stats for mobile apps, web/SaaS products, social media creators.
 
 ## Mobile apps
 
@@ -9,9 +9,9 @@ Stats для mobile apps, web/SaaS products, social media creators.
 **Access:** PARTIAL (blog OPEN, full reports paywall)
 **What:** Mobile app stats, downloads estimates, revenue estimates, top charts
 **When:** mobile app landscape, app revenue claims, store performance
-**How:** Browse blog для published reports; search `site:sensortower.com <topic>`
+**How:** Browse blog for published reports; search `site:sensortower.com <topic>`
 **Quality:** B (estimates, not direct data); Freshness: monthly insights
-**Limitations:** estimates can be off ±30% для smaller apps. Full reports paywalled.
+**Limitations:** estimates can be off ±30% for smaller apps. Full reports paywalled.
 **Combine with:** data.ai, Apptopia
 
 ### data.ai (formerly App Annie)
@@ -31,22 +31,22 @@ Stats для mobile apps, web/SaaS products, social media creators.
 **URL:** apptopia.com/insights
 **Access:** OPEN blog, full paywall
 **What:** App intelligence
-**When:** alternative source для mobile, often unique pulls
+**When:** alternative source for mobile, often unique pulls
 
 ### Appfigures
 **URL:** appfigures.com/top-apps
 **Access:** PARTIAL
 **What:** Top apps charts, basic data
-**When:** quick lookup top apps в category
+**When:** quick lookup top apps in category
 
 ### App Store Connect (Apple)
 **URL:** appstoreconnect.apple.com — requires developer account
 **Access:** OWN-DATA only (no public access to others')
 **What:** Own app analytics
-**When:** только если ты developer
+**When:** only if you are a developer
 
 ### Mobile app niche data approach
-**Pattern:** Search `<app name> "MAU" OR "DAU" OR "downloads" leaked` — leaked decks часто содержат numbers.
+**Pattern:** Search `<app name> "MAU" OR "DAU" OR "downloads" leaked` — leaked decks often contain numbers.
 
 ---
 
@@ -81,7 +81,7 @@ Stats для mobile apps, web/SaaS products, social media creators.
 - Lag: ~1 month
 
 **Limitations:**
-- Estimates only, can be off significantly для smaller sites
+- Estimates only, can be off significantly for smaller sites
 - Panel bias
 - Free tier limited
 
@@ -127,7 +127,7 @@ Stats для mobile apps, web/SaaS products, social media creators.
 **Why useful:** Cloudflare sees significant share of internet traffic, so radar shows macro internet patterns.
 
 ### Crunchbase
-См. `companies_private.md`. Web access: `crunchbase.com/organization/<co>`.
+See `companies_private.md`. Web access: `crunchbase.com/organization/<co>`.
 
 ### LinkedIn Company Pages
 **URL:** linkedin.com/company/<co> — **OPEN** basic (headcount range, recent hires, posts)
@@ -171,13 +171,13 @@ Stats для mobile apps, web/SaaS products, social media creators.
 ## SEO / Marketing
 
 ### Ahrefs Blog Research
-**URL:** ahrefs.com/blog — **OPEN**. Big data studies на SEO topics. High quality.
+**URL:** ahrefs.com/blog — **OPEN**. Big data studies on SEO topics. High quality.
 
 ### SEMrush Blog Studies
 **URL:** semrush.com/blog/studies — **OPEN**. Similar to Ahrefs.
 
 ### Backlinko
-**URL:** backlinko.com — **OPEN**. Brian Dean's research-based posts с big data.
+**URL:** backlinko.com — **OPEN**. Brian Dean's research-based posts with big data.
 
 ### Moz
 **URL:** moz.com/blog — **OPEN**. SEO research, ranking factor studies.
@@ -196,7 +196,7 @@ Stats для mobile apps, web/SaaS products, social media creators.
 **What:** YouTube, Twitter, Instagram, TikTok, Twitch creator stats — subs/followers, growth rate
 **When:** creator influence analysis, growth tracking
 **Quality:** B (public-API derived); Lag: daily updates
-**Combine with:** HypeAuditor для deeper analysis
+**Combine with:** HypeAuditor for deeper analysis
 
 ### Twitch Tracker
 **URL:** twitchtracker.com — **OPEN**. Twitch-specific deep stats, viewer hours.
@@ -215,7 +215,7 @@ Stats для mobile apps, web/SaaS products, social media creators.
 
 ## Quick reference
 
-| Что ищем | Источник |
+| What we look for | Source |
 |---|---|
 | Mobile app downloads/revenue | Sensor Tower + data.ai (triangulate) |
 | Website traffic | SimilarWeb (estimates) + Cloudflare Radar (macro) |
@@ -230,10 +230,10 @@ Stats для mobile apps, web/SaaS products, social media creators.
 
 ## Critical reminders
 
-- Mobile app stats — все estimates (panel-based). ±30% common error.
-- SimilarWeb для small sites — низкое качество.
+- Mobile app stats — all estimates (panel-based). ±30% common error.
+- SimilarWeb for small sites — low quality.
 - Self-reported sources (Glassdoor, Indie Hackers) — selection bias.
-- Cross-check критические claims через 2-3 источника.
+- Cross-check critical claims across 2-3 sources.
 
 ## Combining patterns
 
@@ -241,7 +241,7 @@ Stats для mobile apps, web/SaaS products, social media creators.
 SimilarWeb (traffic) + Crunchbase (funding) + BuiltWith (stack) + LinkedIn (team) + Glassdoor (culture) + G2 (reviews)
 
 **Mobile app market:**
-Sensor Tower + data.ai (downloads/revenue triangulate) + AppFigures (charts) + App Store own analysis (если applicable)
+Sensor Tower + data.ai (downloads/revenue triangulate) + AppFigures (charts) + App Store own analysis (if applicable)
 
 **SaaS product validation:**
-G2 + Capterra (reviews) + Product Hunt (launch) + Latka/Indie Hackers (если self-reports) + Glassdoor (culture)
+G2 + Capterra (reviews) + Product Hunt (launch) + Latka/Indie Hackers (if self-reports) + Glassdoor (culture)

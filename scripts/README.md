@@ -1,6 +1,6 @@
 # Scripts
 
-Automation для catalog maintenance — плюс run-time инструменты прогона (`build_sources_csv.py`, `validate_phases.py`).
+Automation for catalog maintenance — plus run-time tooling for a run (`build_sources_csv.py`, `validate_phases.py`).
 
 ## finish.py
 
@@ -11,66 +11,66 @@ never stopping early; exit 1 if any step failed. `--offline` skips the liveness 
 
 ## search_query.py
 
-Прямой вызов одного из четырёх поисковых движков с free tier — второй, независимой от
-харнесс-WebSearch поисковой траектории (см. `references/capability_discovery.md`,
+Direct call to one of the four search engines with a free tier — a second search trajectory, independent of
+the harness WebSearch (see `references/capability_discovery.md`,
 `references/source_dispatch.md`):
 
 ```bash
 python3 scripts/search_query.py --engine {auto,brave,tavily,exa,firecrawl} [--qclass <qclass>] --query "..." [--n 10] [--json]
 ```
 
-`--engine auto` берёт первый движок с ключом из порядка для `--qclass` (таблица
-`ENGINE_ROUTES`, описание в `references/source_dispatch.md`) и печатает выбор в stderr.
-Когда в `~/.claude/deepdive-state/priors.json` появится ячейка `search-engine-2/<движок>|<qclass>`
-хотя бы для одного движка с ключом, выбор идёт Thompson sampling по приорам; движок без
-наблюдений тянет из Beta(1, 1) и продолжает исследоваться. Каждый результат в `--json`
-несёт поле `channel` (`search-engine-2/<движок>`) для `discovery_path`.
-Неизвестный или пропущенный `--qclass` даёт порядок класса `qualitative`. Нет ни одного
-ключа — exit 2 со списком всех переменных.
+`--engine auto` takes the first engine with a key from the order for `--qclass` (table
+`ENGINE_ROUTES`, described in `references/source_dispatch.md`) and prints the choice to stderr.
+When `~/.claude/deepdive-state/priors.json` has a cell `search-engine-2/<engine>|<qclass>`
+for at least one engine with a key, the choice is made by Thompson sampling over the priors; an engine with no
+observations draws from Beta(1, 1) and keeps being explored. Each result in `--json`
+carries a `channel` field (`search-engine-2/<engine>`) for `discovery_path`.
+An unknown or omitted `--qclass` gives the order of the `qualitative` class. With no
+key at all — exit 2 with a list of all variables.
 
-Ключ читается из env: `BRAVE_SEARCH_API_KEY`, `TAVILY_API_KEY`, `EXA_API_KEY`, `FIRECRAWL_API_KEY`. Без
-ключа — exit 2 с именем переменной. HTTP-ошибка — exit 1. Один ретрай при обрыве
-транспорта, timeout 20s. Без `--json` печатает `NN  title — url` построчно;
-`--json` — нормализованный список `{rank, title, url, snippet, engine, fetched_at}`.
+The key is read from env: `BRAVE_SEARCH_API_KEY`, `TAVILY_API_KEY`, `EXA_API_KEY`, `FIRECRAWL_API_KEY`. Without a
+key — exit 2 with the variable name. HTTP error — exit 1. One retry on a transport
+drop, timeout 20s. Without `--json` it prints `NN  title — url` line by line;
+`--json` — a normalized list `{rank, title, url, snippet, engine, fetched_at}`.
 
 ## build_sources_csv.py
 
-Собирает `sources.csv` прогона из `sources/NN.md` frontmatter — детерминированно, вместо
-ручного grep|sed. `sources/NN.md` — источник истины; CSV — индекс, который читают
-`check_citations.py`, `validate_structure.py`, `score_run.py`. Колонки в нижнем регистре
-под контракт этих читателей (REQUIRED `url,title`; RECOMMENDED `type,channel`).
+Builds the run's `sources.csv` from the `sources/NN.md` frontmatter — deterministically, instead of
+manual grep|sed. `sources/NN.md` is the source of truth; the CSV is an index read by
+`check_citations.py`, `validate_structure.py`, `score_run.py`. Columns are lowercase
+to match the contract of these readers (REQUIRED `url,title`; RECOMMENDED `type,channel`).
 
 ```bash
 python scripts/build_sources_csv.py --research-dir research/<slug>
-python scripts/build_sources_csv.py --research-dir research/<slug> --check   # exit 1 если stale (CI)
-python scripts/build_sources_csv.py --lint sources/05_x.md sources/06_y.md      # exit 1 на значение вне enum
+python scripts/build_sources_csv.py --research-dir research/<slug> --check   # exit 1 if stale (CI)
+python scripts/build_sources_csv.py --lint sources/05_x.md sources/06_y.md      # exit 1 on a value outside the enum
 ```
 
-Enum-поля (`type`, `caveat`, `origin_kind`, `access`, `fetch_tier`, `used`) приводятся к
-канону по регистру и кавычкам. Вне enum: при сборке — WARN (архивные прогоны собираются,
-`finish.py` не краснеет), в `--lint` — ошибка; `--lint` гоняет fetcher после записи.
-`total` считается как credibility + recency + bias.
+Enum fields (`type`, `caveat`, `origin_kind`, `access`, `fetch_tier`, `used`) are normalized to
+the canon by case and quotes. Outside the enum: on build — WARN (archived runs still build,
+`finish.py` does not go red), in `--lint` — an error; `--lint` runs the fetcher after writing.
+`total` is computed as credibility + recency + bias.
 
-Прогонять как шаг 0 finish-up (см. `SKILL.md`), перед `validate_phases.py`.
+Run as step 0 of finish-up (see `SKILL.md`), before `validate_phases.py`.
 
 ## validate_phases.py
 
-Phase-gate для завершённого прогона: проверяет, что каждая обязательная для режима
-фаза оставила свой артефакт. Ловит «модель пропустила фазу» — главный failure mode
-скилла (методология исполняется только дисциплиной модели). Не форматный валидатор
-(`eval/validate_structure.py`) и не оценка качества (`eval/score_run.py`) — проверяет
-именно полноту фаз. Читает `phases.yaml` через `phases_manifest` (без своего YAML-парсера).
+Phase gate for a completed run: checks that every phase mandatory for the mode
+left its artifact. Catches "the model skipped a phase" — the skill's main failure mode
+(the methodology is executed only by the model's discipline). It is not a format validator
+(`eval/validate_structure.py`) and not a quality score (`eval/score_run.py`) — it checks
+phase completeness only. Reads `phases.yaml` via `phases_manifest` (without its own YAML parser).
 
 ```bash
-python scripts/validate_phases.py --research-dir research/<slug>            # авто-детект mode из frontmatter
+python scripts/validate_phases.py --research-dir research/<slug>            # auto-detect mode from frontmatter
 python scripts/validate_phases.py --research-dir research/<slug> --mode deep
-python scripts/validate_phases.py --research-dir research/<slug> --strict   # exit 1 при ошибке (для CI)
+python scripts/validate_phases.py --research-dir research/<slug> --strict   # exit 1 on error (for CI)
 python scripts/validate_phases.py --research-dir research/<slug> --json
 ```
 
-Обязательный набор по режимам: shallow — `plan.md`, `sources/` или `sources.csv`,
-`claims.csv`, финальный отчёт; medium/deep — плюс `evidence/`, `.verify/*.json`,
-`refresh_targets.md`. Прогонять как шаг 1 finish-up (см. `SKILL.md`).
+Mandatory set by mode: shallow — `plan.md`, `sources/` or `sources.csv`,
+`claims.csv`, final report; medium/deep — plus `evidence/`, `.verify/*.json`,
+`refresh_targets.md`. Run as step 1 of finish-up (see `SKILL.md`).
 
 ## validate_endpoints.py
 

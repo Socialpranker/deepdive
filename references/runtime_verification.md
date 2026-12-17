@@ -1,6 +1,6 @@
 # Runtime citation verification — Phase 6.5
 
-## Содержание
+## Contents
 
 - Where it slots in
 - Procedure (the skill runs this itself)
@@ -260,14 +260,14 @@ expensive one and duplicate red team.
 to carry conditions of applicability and to take `confidence` from `claims.csv`. That
 instruction did not prevent either example above — because it asks the writing model to
 audit its own text, which is the one thing the red team lesson says does not work
-("не ловятся перечитыванием черновика"). Layer 3 is an external mechanical comparison of
+("are not caught by re-reading the draft"). Layer 3 is an external mechanical comparison of
 two artifacts, by a different model, after the fact. That is the class of check that does.
 
 ## Layer 4 — Construct provenance (does the NAME in the report exist outside it?)
 
 Layers 1-3 all join on `claim_id`: they verify statements that have a ledger row. A
-report says more than its claims. It says *"по фреймворку RACE"*, *"это классический
-trade-off Хофштадтера"*, *"в литературе это называют cold-start decay"* — named
+report says more than its claims. It says *"по фреймворку RACE"* ("per the RACE framework"), *"это классический
+trade-off Хофштадтера"* ("this is the classic Hofstadter trade-off"), *"в литературе это называют cold-start decay"* ("the literature calls this cold-start decay") — named
 frameworks, taxonomies, laws, effects, metrics, patterns. Such a name has no
 `claim_id`, carries no number, quotes no source, and therefore passes every layer
 above untouched — including when nothing by that name exists.
@@ -282,16 +282,16 @@ citations may all resolve. It is a plausible construct presented as established.
 
 1. **Collect candidates from the final report + `memo.md`.** A candidate is any
    *named* abstraction: capitalized multi-word names (`Research-Synthesis
-   framework`), quoted terms introduced as known (`«эффект храповика»`), acronyms
-   (`RACE`, `FACT`, `DEFT`), «правило/закон/эффект/паттерн/индекс <имя>», «методология
-   <имя>». NOT candidates: numbers (Layer 4 does not duplicate arithmetic), product
+   framework`), quoted terms introduced as known (`«эффект храповика»` — "the ratchet effect"), acronyms
+   (`RACE`, `FACT`, `DEFT`), «правило/закон/эффект/паттерн/индекс <имя>» ("rule/law/effect/pattern/index <name>"), «методология
+   <имя>» ("methodology <name>"). NOT candidates: numbers (Layer 4 does not duplicate arithmetic), product
    and organization names present in `sources.csv`, common domain vocabulary.
 2. **For each candidate, look for the name in `evidence/` and `sources/NN.md`** —
    the same body of quotes Layer 2 works over. Verdict:
    - `sourced` — a source uses this name for this thing; record the `[sNN]`.
    - `author-construct` — it is OUR generalization (we coined it to organize the
      report). Legal, but the report must mark it as ours in the text: «назовём это
-     …», «наша рамка», «в этом отчёте — …».
+     …» ("let's call this …"), «наша рамка» ("our framework"), «в этом отчёте — …» ("in this report — …").
    - `unsourced` — presented as if established in the field, no source uses it.
 3. **Act:** `unsourced` is not softened, it is resolved — find the source, restate it
    as `author-construct` with an explicit marker, or delete it. An `unsourced`
@@ -334,7 +334,7 @@ the actual question can dissolve among findings, and a condition the user named
 (country, budget, deadline, what the user already knows or ruled out) can drop out with no
 check noticing.
 
-**Input:** `plan.md` §0 «Запрос дословно» (the user's own words; never the paraphrase),
+**Input:** `plan.md` §0 "Request verbatim" (the user's own words; never the paraphrase),
 Decision Spec forks from `plan.md`, and the texts under check. The verifier does not
 read `sources/`: whether the answer is true is Layers 2-3's question.
 
@@ -342,19 +342,19 @@ read `sources/`: whether the answer is true is Layers 2-3's question.
 
 1. **Decompose the request** into items, from the quoted words only:
    - `question` — every question the user asked or decision the user named, including
-     secondary ones («и сколько это стоит», «а что с поддержкой»);
+     secondary ones («и сколько это стоит» — "and how much does it cost", «а что с поддержкой» — "and what about support");
    - `constraint` — every condition the user set on the answer: country or
      jurisdiction, budget, deadline, scale, what was already tried or excluded, the
      format or audience named.
    Do not add items from the plan that are not in the quote: an item the user never
    said is the paraphrase speaking.
-2. **Check each item in each location:** `F1` (TL;DR / «Ответ» of the technical
+2. **Check each item in each location:** `F1` (TL;DR / "Answer" of the technical
    report), `memo.md`; then, after Phase 6.9, `readout.md`. Verdicts:
-   - question: `ANSWERED` (a direct answer, or an explicit «данных на ответ нет» with
+   - question: `ANSWERED` (a direct answer, or an explicit «данных на ответ нет» ("there is no data to answer") with
      why) · `PARTIAL` (answered with a hedge that the evidence does not require, or only
      part of a compound question) · `MISSING` (not answered) · `REFRAMED` (a different
-     or broader question answered in its place, e.g. «какие есть варианты» instead of
-     «стоит ли нам X»);
+     or broader question answered in its place, e.g. «какие есть варианты» ("what options are there") instead of
+     «стоит ли нам X» ("should we do X"));
    - constraint: `RESPECTED` · `IGNORED` (the answer assumes another country, budget,
      scale, or recommends what the user excluded).
 3. **Act:** `MISSING`, `REFRAMED` or `IGNORED` in any location blocks finish. The text is
@@ -375,8 +375,8 @@ read `sources/`: whether the answer is true is Layers 2-3's question.
    ```
    After Phase 6.9 append the `readout.md` results to the same file. The gate fails if
    `readout.md` exists and no result has `location: readout.md`: the human page is the
-   last retelling and the one most likely to drift, and humanizer-ru edits it after
-   every other check has run.
+   last retelling and the one most likely to drift, and the plain-language pass edits
+   it after every other check has run.
 
 **Why a separate layer and not the red team.** The red team reads the draft against
 the sources and argues with its content. It sees the plan, but nothing makes it hold
@@ -385,10 +385,10 @@ after it.
 
 ## Block F10 — Verification header
 
-**Шаблон блока живёт в `references/blocks/frame.md` § F10.** Здесь — только семантика:
-что каждая цифра означает и откуда берётся. Дублировать шаблон обратно не надо; он
-жил тут как «add to frame.md» и долго туда не переезжал (история — `NOTES_dated.md`),
-из-за чего блок числился в `INDEX.md`, но не существовал.
+**The block template lives in `references/blocks/frame.md` § F10.** Here — only the semantics:
+what each figure means and where it comes from. There is no need to duplicate the template back; it
+used to live here as "add to frame.md" and was long not moved there (history — `NOTES_dated.md`),
+which is why the block was listed in `INDEX.md` but did not exist.
 
 Rendered at the very top of the final report. **Carries ALL FOUR axes** (liveness ×
 faithfulness × qualifiers × constructs) — the chain is source → claim → report, and a
@@ -399,23 +399,23 @@ break anywhere in it means the statement is not verified.
 The three axes above answer "did the source say this, and does the report still say
 what the ledger said". They say nothing about **who the sources are and whether their
 agreement is real**. That is a separate line, computed from `.verify/authority.json`,
-`claims.csv` и заметки раундов в `plan.md` §15 — и никогда не пересчитывается руками.
+`claims.csv` and the round notes in `plan.md` §15 — and is never recomputed by hand.
 
 Read each figure as a failure signal, not a score:
 
 | Figure | Source | What a bad value means |
 |---|---|---|
-| `authority N/M qualified` | `.verify/authority.json` | несущие пары, прошедшие чек-лист; низкая доля = выводы стоят на источниках, чьё право утверждать не подтверждено |
-| `quarantined` | там же | `unknown`-вердикты; каждый обязан иметь второй источник под claim |
-| `numbers N/N dated` | `claims.csv` `as_of` | числа без даты замера; неполнота = fail-closed, число не идёт в memo |
-| `overlap` | `plan.md` §15, `overlap_rate` | > 0.3 = агенты искали одинаково, разнообразие источников фиктивное |
-| `circulation flags` | `check_number_provenance.py` | одно значение при разных корнях = ложная независимость или неверный `root` |
-| `contested claims` | `claims.csv` status | claim, где меньшинство не погашено; **ноль в спорной теме подозрителен**, а не хорош |
+| `authority N/M qualified` | `.verify/authority.json` | load-bearing pairs that passed the checklist; a low share = the conclusions rest on sources whose right to claim this is not confirmed |
+| `quarantined` | same | `unknown` verdicts; each must have a second source under the claim |
+| `numbers N/N dated` | `claims.csv` `as_of` | numbers without a measurement date; incompleteness = fail-closed, the number does not go into the memo |
+| `overlap` | `plan.md` §15, `overlap_rate` | > 0.3 = the agents searched alike, the diversity of sources is fictitious |
+| `circulation flags` | `check_number_provenance.py` | one value under different roots = false independence or a wrong `root` |
+| `contested claims` | `claims.csv` status | a claim where the minority is not extinguished; **zero in a disputed topic is suspicious**, not good |
 
-Последняя строка таблицы — важнейшая: отчёт без единого `contested` по конфликтной
-теме обычно означает не согласие источников, а то, что несогласных не искали.
-Метрика, которую можно улучшить, перестав делать работу, — не метрика; поэтому
-`contested` читается в паре с покрытием, а не как «чем меньше, тем лучше».
+The last row of the table is the most important: a report without a single `contested` on a conflict
+topic usually means not that the sources agree but that nobody looked for the dissenters.
+A metric that can be improved by stopping doing the work is not a metric; so
+`contested` is read together with coverage, not as "the fewer the better".
 
 ## I/O contract — who writes, who reads (no circular reference)
 
@@ -475,20 +475,20 @@ in the same run is something no closed product offers.
 
 ## SKILL.md insert
 
-Add to the "Workflow — 11 фаз" list, after Phase 6:
+Add to the "Workflow — 11 phases" list, after Phase 6:
 
 ```
-6.5. **Verify** [`sub: explore-haiku`, effort medium] — две оси: (1) **liveness** — `eval/check_citations.py` (URL жив?),
-     (2) **faithfulness** — entailment claim ⊨ цитата (пары берутся из `evidence/CN.md` Фазы 5.5;
-     источник реально подтверждает тезис?). Вердикты → `.verify/faithfulness.json` (I/O-контракт),
-     verification-header F10 несёт ОБЕ оси. Флаги: re-search / demote claim / смягчить overclaim.
-     medium: integrity < 0.70 ИЛИ UNSUPPORTED на гипотезе блокирует finish; deep: ноль red flags
-     и ноль UNSUPPORTED. См. `references/runtime_verification.md`.
+6.5. **Verify** [`sub: explore-haiku`, effort medium] — two axes: (1) **liveness** — `eval/check_citations.py` (is the URL alive?),
+     (2) **faithfulness** — entailment claim ⊨ quote (the pairs are taken from `evidence/CN.md` of Phase 5.5;
+     does the source really confirm the thesis?). Verdicts → `.verify/faithfulness.json` (I/O contract),
+     the verification-header F10 carries BOTH axes. Flags: re-search / demote claim / soften the overclaim.
+     medium: integrity < 0.70 OR UNSUPPORTED on a hypothesis blocks finish; deep: zero red flags
+     and zero UNSUPPORTED. See `references/runtime_verification.md`.
 ```
 
-And to "Что НЕ делать":
+And to "What NOT to do":
 
 ```
-- Не финишировать medium/deep без verification-прохода — висящая мёртвая OPEN-ссылка
-  это либо галлюцинация, либо протухший источник; чини или понижай тезис.
+- Do not finish medium/deep without a verification pass — a dangling dead OPEN link
+  is either a hallucination or a stale source; fix it or demote the thesis.
 ```

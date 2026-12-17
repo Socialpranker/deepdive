@@ -5,7 +5,7 @@
 ### WTO Trade Statistics
 **URL:** wto.org/statistics
 **Access:** OPEN
-**См.** core/gov_macro.md
+**See:** core/gov_macro.md
 
 ### Drewry
 **URL:** drewry.co.uk
@@ -23,7 +23,7 @@
 ### MarineTraffic
 **URL:** marinetraffic.com
 **Access:** OPEN basic
-**См.** core/transport_travel.md
+**See:** core/transport_travel.md
 
 ## Tier 2
 
@@ -62,7 +62,7 @@
 **When:** air cargo research
 
 ### Bureau of Transportation Statistics (US)
-**См.** core/transport_travel.md
+**See:** core/transport_travel.md
 
 ## Specific
 

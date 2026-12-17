@@ -1,6 +1,6 @@
 # Consulting & industry reports
 
-Big consulting firms (McKinsey/BCG/Bain etc), analyst houses (Gartner/Forrester/IDC), и trade associations.
+Big consulting firms (McKinsey/BCG/Bain etc), analyst houses (Gartner/Forrester/IDC), and trade associations.
 
 ## Big 4 + MBB Consulting (open insights)
 
@@ -58,7 +58,7 @@ Similar structure to McKinsey. All have:
 - Accenture: `accenture.com/us-en/insights` — OPEN
 - Capgemini: `capgemini.com/insights` — OPEN
 
-**Approach:** ищи multiple consulting firms на одну тему, отмечай consensus vs disagreement.
+**Approach:** look for multiple consulting firms on one topic, note consensus vs disagreement.
 
 ---
 
@@ -68,7 +68,7 @@ Similar structure to McKinsey. All have:
 
 **URL:** https://www.gartner.com/en/research
 **Type:** Analyst
-**Access:** PAYWALL (full reports), OPEN (press releases с key figures)
+**Access:** PAYWALL (full reports), OPEN (press releases with key figures)
 
 **What's inside:**
 - Magic Quadrant (vendor evaluations)
@@ -77,7 +77,7 @@ Similar structure to McKinsey. All have:
 - Industry research
 
 **When to use:**
-- Vendor evaluation в enterprise tech
+- Vendor evaluation in enterprise tech
 - Tech adoption maturity (Hype Cycle)
 
 **How to use:**
@@ -88,7 +88,7 @@ Similar structure to McKinsey. All have:
 **Data quality:**
 - Credibility: B
 - Bias: 3-4 (paid vendors influence positioning)
-- Historical accuracy на forecasts mixed
+- Historical accuracy on forecasts mixed
 
 **Limitations:**
 - Magic Quadrant has vendor selection bias
@@ -129,10 +129,10 @@ Similar structure to McKinsey. All have:
 - Vertical industry tech research
 
 **How to use:**
-- Press releases с specific market shares и forecasts
+- Press releases with specific market shares and forecasts
 - Search pattern: `IDC <market> <year>`
 
-**Strength:** Often the source-of-truth для tech device market shares.
+**Strength:** Often the source-of-truth for tech device market shares.
 
 ---
 
@@ -145,7 +145,7 @@ Similar structure to McKinsey. All have:
 **What's inside:**
 - 1M+ statistics aggregated from various sources
 - Forecasts, market sizes
-- Useful as starting point — найти и потом track к original source
+- Useful as a starting point — find it and then track to the original source
 
 **How to use:**
 - Search by topic
@@ -154,7 +154,7 @@ Similar structure to McKinsey. All have:
 
 **Data quality:**
 - Credibility: B (aggregator — quality depends on sources)
-- **Always trace к primary source** for citation
+- **Always trace to the primary source** for citation
 
 **Limitations:**
 - Aggregator — secondary source
@@ -171,15 +171,15 @@ Similar structure to McKinsey. All have:
 - **ResearchAndMarkets** (`researchandmarkets.com`) — aggregator
 - **Fortune Business Insights** (`fortunebusinessinsights.com`) — PARTIAL
 
-**Approach:** ищи "press releases" / "summaries" с key numbers и forecasts. Полные отчёты дороги, но executive summary часто содержит main numbers.
+**Approach:** look for "press releases" / "summaries" with key numbers and forecasts. Full reports are expensive, but the executive summary often contains the main numbers.
 
 ---
 
 ### Euromonitor, Nielsen, Kantar, Mintel
 
-**Access:** Mostly PAYWALL, occasional press releases с key data.
+**Access:** Mostly PAYWALL, occasional press releases with key data.
 
-**Approach:** `<topic> "Nielsen"` or `<topic> "Euromonitor"` — find articles citing these reports. Key numbers often leak в press.
+**Approach:** `<topic> "Nielsen"` or `<topic> "Euromonitor"` — find articles citing these reports. Key numbers often leak into the press.
 
 ---
 
@@ -198,7 +198,7 @@ Similar structure to McKinsey. All have:
 
 **When to use:**
 - Developer tool/language adoption
-- Salary benchmarks по language/role
+- Salary benchmarks by language/role
 - Developer trends
 
 **Data quality:**
@@ -217,7 +217,7 @@ Similar structure to McKinsey. All have:
 - Annual dev survey (~20-30k respondents)
 - Programming languages, IDEs, tools
 
-**Combine with:** Stack Overflow для cross-check.
+**Combine with:** Stack Overflow for cross-check.
 
 ---
 
@@ -241,13 +241,13 @@ Similar structure to McKinsey. All have:
 ## Tech-specific reports
 
 ### State of AI Reports
-**URL:** stateof.ai — OPEN. Annual comprehensive AI report (Nathan Benaich). One of best sources для AI landscape.
+**URL:** stateof.ai — OPEN. Annual comprehensive AI report (Nathan Benaich). One of the best sources for the AI landscape.
 
 ### State of the Cloud (Bessemer)
 **URL:** bvp.com/insights/state-of-the-cloud — OPEN. SaaS benchmarks.
 
 ### State of the Cloud (Andreessen Horowitz)
-**URL:** a16z.com — OPEN. Various theses на cloud, AI, fintech etc.
+**URL:** a16z.com — OPEN. Various theses on cloud, AI, fintech etc.
 
 ### State of JS / State of CSS / State of Frontend
 **URL:** stateofjs.com, stateofcss.com — OPEN. Developer surveys for JS/CSS.
@@ -256,14 +256,14 @@ Similar structure to McKinsey. All have:
 
 ## Trade associations (cross-industry overview)
 
-Detail для конкретной industry — в `industries/<industry>.md`. Здесь overview подхода.
+Detail for a specific industry — in `industries/<industry>.md`. Here is an overview of the approach.
 
-**Pattern:** Каждая industry имеет ≥1 ассоциацию. Pattern для поиска:
+**Pattern:** Every industry has ≥1 association. Pattern for search:
 - `"<industry> association" stats`
 - `"<industry> federation" report`
 - `<industry> council research`
 
-**Examples (briefs, full в industries/):**
+**Examples (briefs, full in industries/):**
 - **Software:** BSA, SIIA
 - **Auto:** OICA (global), ACEA (EU), NADA (US)
 - **Aviation:** IATA (`iata.org/en/iata-repository/publications`)
@@ -287,7 +287,7 @@ Detail для конкретной industry — в `industries/<industry>.md`. �
 
 ## Quick reference
 
-| Что ищем | Источник |
+| What we are looking for | Source |
 |---|---|
 | Industry overview executive level | McKinsey / BCG / Bain insights |
 | Vendor evaluation enterprise tech | Gartner Magic Quadrant + Forrester Wave |
@@ -299,18 +299,18 @@ Detail для конкретной industry — в `industries/<industry>.md`. �
 | SaaS benchmarks | OpenView + Bessemer + Latka |
 | Industry-specific KPI | Trade association → `industries/<industry>.md` |
 
-## Critical mindset для consulting/analyst data
+## Critical mindset for consulting/analyst data
 
 1. **Always discount headline numbers** by 20-30% (sell-side optimism).
-2. **Triangulate** — найди ≥2 firms с close numbers перед citing as fact.
-3. **Look for methodology** — если не указано, treat as guideline only.
-4. **Check incentive** — кто заплатил за исследование?
+2. **Triangulate** — find ≥2 firms with close numbers before citing as fact.
+3. **Look for methodology** — if not stated, treat as guideline only.
+4. **Check incentive** — who paid for the study?
 5. **Cite multiple firms** — different firms disagree, this is information.
 
 ## Combining patterns
 
 **Market sizing claim:**
-McKinsey/BCG/Bain (executive narrative) + IDC/Gartner (specific market shares) + Statista (aggregate) + government sources (если есть) + trade association → triangulate.
+McKinsey/BCG/Bain (executive narrative) + IDC/Gartner (specific market shares) + Statista (aggregate) + government sources (if any) + trade association → triangulate.
 
 **Vendor selection enterprise:**
 Gartner Magic Quadrant + Forrester Wave + G2/Capterra reviews + customer references + product trial.

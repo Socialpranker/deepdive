@@ -11,7 +11,7 @@
 
 ## What it returns
 
-JSON или XML — time series по indicator × country.
+JSON or XML — time series by indicator × country.
 
 ```json
 [{"page": 1, "pages": 1, "per_page": 50, "total": 30},
@@ -29,7 +29,7 @@ JSON или XML — time series по indicator × country.
 GET /country/US/indicator/NY.GDP.MKTP.CD?format=json&date=2000:2024
 ```
 
-`NY.GDP.MKTP.CD` = GDP в текущих $. Indicator IDs: https://data.worldbank.org/indicator
+`NY.GDP.MKTP.CD` = GDP in current $. Indicator IDs: https://data.worldbank.org/indicator
 
 ### Multiple countries
 
@@ -64,17 +64,17 @@ GET /country/RU/indicator/NY.GDP.MKTP.CD;FP.CPI.TOTL.ZG;SL.UEM.TOTL.ZS?format=js
 
 ## Limitations
 
-- 1-2 year lag для большинства indicators
-- Coverage слабая для small/developing countries
-- Не real-time
+- 1-2 year lag for most indicators
+- Coverage is weak for small/developing countries
+- Not real-time
 
 ## Combine with
 
-- **FRED** — для US детали (быстрее обновляется)
-- **OECD** — для developed countries
-- **IMF API** — для finance/balance of payments
+- **FRED** — for US details (updates faster)
+- **OECD** — for developed countries
+- **IMF API** — for finance/balance of payments
 
 ## Fallback
 
 - HTML scrape data.worldbank.org
-- OWID (`ourworldindata.org`) — curated subset с visualizations
+- OWID (`ourworldindata.org`) — curated subset with visualizations

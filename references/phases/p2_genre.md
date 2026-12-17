@@ -1,39 +1,39 @@
-## Фаза 2. Genre & block selection
+## Phase 2. Genre & block selection
 
 **Model:** `sonnet` / `medium`.
 
-После reframing, до plan'а — определяем какой тип отчёта собираем.
+After reframing, before the plan — we determine which type of report we are building.
 
-**Шаги:**
+**Steps:**
 
-1. Прочитай `genres.md` — там эвристика выбора жанра по сигналам в вопросе.
-2. Применяй эвристику:
-   - «как устроен» → explainer
-   - «что выбрать X или Y» → decision
-   - «карта», «кто делает» → landscape
-   - «правда ли», «работает ли» → validation
-   - открытый, серия вопросов → qa
-   - «по показателям», смесь, нестандартное → custom
+1. Read `genres.md` — it has the heuristic for choosing the genre from signals in the question.
+2. Apply the heuristic:
+   - "how it works" → explainer
+   - "which to choose, X or Y" → decision
+   - "map", "who makes it" → landscape
+   - "is it true", "does it work" → validation
+   - open-ended, a series of questions → qa
+   - "by indicators", a mix, non-standard → custom
 
-3. Для standard жанра — возьми пресет блоков из `genres.md`.
+3. For a standard genre — take the block preset from `genres.md`.
 
-4. Для custom — собери список блоков:
-   - Базовая обвязка: `tldr`, `scope` (если границы важны), `counter-arguments`, `open-questions`, `next-research`, `map-of-sources`, `metadata`.
-   - Эвристика по сигналам в вопросе (см. `genres.md` таблицу «Эвристика подбора блоков»).
-   - Если вопрос гибридный (e.g. «как устроен + что выбрать») — комбинируй блоки из обоих жанров.
+4. For custom — assemble the list of blocks:
+   - Base scaffolding: `tldr`, `scope` (if boundaries matter), `counter-arguments`, `open-questions`, `next-research`, `map-of-sources`, `metadata`.
+   - A heuristic by signals in the question (see the `genres.md` table "Block selection heuristic").
+   - If the question is hybrid (e.g. "how it works + which to choose") — combine blocks from both genres.
 
-5. Объяви пользователю ОДНОЙ строкой:
+5. Announce to the user in ONE line:
    ```
-   "Жанр: <genre>. Блоки: <list>. Ок?"
+   "Genre: <genre>. Blocks: <list>. OK?"
    ```
-   Например:
+   For example:
    ```
-   "Жанр: custom (конкуренты по показателям). Блоки: tldr, scope, data-table,
-    profile-card×N, trends, counter-args, open-q, next-research, sources, metadata. Ок?"
+   "Genre: custom (competitors by indicators). Blocks: tldr, scope, data-table,
+    profile-card×N, trends, counter-args, open-q, next-research, sources, metadata. OK?"
    ```
 
-6. Если пользователь правит — обнови набор.
+6. If the user edits — update the set.
 
-7. Зафиксируй финальный набор в `plan.md` (см. Фаза 3).
+7. Record the final set in `plan.md` (see Phase 3).
 
-**Не загружай все категорийные файлы `blocks/*.md` сразу.** Только те что нужны для выбранных блоков — после фазы plan.
+**Do not load all the category files `blocks/*.md` at once.** Only those needed for the chosen blocks — after the plan phase.

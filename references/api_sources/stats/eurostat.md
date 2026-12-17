@@ -6,7 +6,7 @@
 - **Auth:** None
 - **Free tier:** Unlimited
 - **Docs:** https://wikis.ec.europa.eu/display/EUROSTATHELP/API+-+Getting+started
-- **Coverage:** Все EU statistics — demographics, economy, environment, etc.
+- **Coverage:** All EU statistics — demographics, economy, environment, etc.
 
 ## Query patterns
 
@@ -34,11 +34,11 @@ Find dataset codes: https://ec.europa.eu/eurostat/data/database
 
 ## Limitations
 
-- JSON-stat format awkward для агента (требует parsing dimensions)
-- 1-2 month lag на most indicators
+- The JSON-stat format is awkward for an agent (requires parsing dimensions)
+- 1-2 month lag on most indicators
 
 ## Combine with
 
-- **ECB** — для finance specifics
-- **World Bank** — для broader context
-- **FRED** — для US comparison
+- **ECB** — for finance specifics
+- **World Bank** — for broader context
+- **FRED** — for US comparison

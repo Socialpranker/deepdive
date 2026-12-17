@@ -5,7 +5,7 @@
 - **Endpoint base:** `https://newsapi.org/v2/`
 - **Auth:** API key
 - **Free tier:** 100 req/day, articles from last month only
-- **Paid:** $449/mo для unlimited + full archive
+- **Paid:** $449/mo for unlimited + full archive
 - **Docs:** https://newsapi.org/docs
 - **Coverage:** 150k+ sources, 50+ countries
 
@@ -37,14 +37,14 @@ GET /sources?category=technology&language=en&country=us&apiKey={key}
 ## Use cases
 
 - Current events lookup
-- Recent news context для landscape research
+- Recent news context for landscape research
 - Track narrative over time
 
 ## Limitations
 
-- Free tier — только последний месяц
-- 100 req/day мало для активного use
-- Coverage не uniform — некоторые sources обновляются медленно
+- Free tier — only the last month
+- 100 req/day is little for active use
+- Coverage is not uniform — some sources update slowly
 
 ## Combine with
 

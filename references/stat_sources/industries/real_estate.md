@@ -113,7 +113,7 @@ Zillow + Redfin (current) + Case-Shiller (rigorous methodology) + NAR (industry)
 CBRE + Cushman & Wakefield + JLL (triangulate three big brokers) + Knight Frank (luxury) + MSCI/NCREIF (institutional returns)
 
 **Hospitality:**
-STR (hotels) + CBRE Hotels + AirDNA (STR) + UNWTO context (см. transport_travel.md)
+STR (hotels) + CBRE Hotels + AirDNA (STR) + UNWTO context (see transport_travel.md)
 
 **City housing affordability:**
 Numbeo + local statistics + Zillow (US) + Knight Frank Global Residential Report

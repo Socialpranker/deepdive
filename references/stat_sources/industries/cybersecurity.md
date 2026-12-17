@@ -80,7 +80,7 @@
 **When:** annual threat trends
 
 ### Cisco / Palo Alto / Other Vendor Reports
-Generally OPEN reports — bias toward marketing vendor's own products. Use для signal not as proof.
+Generally OPEN reports — bias toward marketing the vendor's own products. Use for signal, not as proof.
 
 ### Verizon MSI (Mobile Security Index)
 Annual mobile security report.

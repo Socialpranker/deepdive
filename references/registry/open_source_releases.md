@@ -1,14 +1,14 @@
-# Реестр источников — Релизы open source
+# Source registry — Open source releases
 
-Поток релизов библиотек. Полезен для «что вышло/изменилось в X», бесполезен для остального — отдельный файл, чтобы не грузить зря.
+A stream of library releases. Useful for "what was released/changed in X", useless for anything else — a separate file so it is not loaded needlessly.
 
-**Проверено:** 2026-08-05 — каждый адрес отвечал живым запросом на момент разведки. Отобраны только источники ценности 5 из 5.
-**Адреса конечные, после редиректов** — исходная проверка шла без `curl -L`, иначе мёртвый адрес красится зелёным ответом с редиректа.
-**Записей:** 526.
+**Verified:** 2026-08-05 — each address answered a live request at the time of scouting. Only sources of value 5 out of 5 were selected.
+**Addresses are final, after redirects** — the original check ran without `curl -L`, otherwise a dead address gets painted green by the redirect's response.
+**Entries:** 526.
 
-Реестр отвечает на «где смотреть по этому сигналу», а не «насколько источник надёжен»: колонка достоверности — оценка разведки, а не результат Фазы 5. Провенанс числа всё равно проверяется по `source_scoring.md`. Срок годности такого списка — месяцы; мёртвый адрес не баг реестра, а сигнал перепроверить.
+The registry answers "where to look for this signal", not "how reliable the source is": the credibility column is the scouting's estimate, not a Phase 5 result. A number's provenance is still checked against `source_scoring.md`. The shelf life of such a list is months; a dead address is not a registry bug but a signal to recheck.
 
-| Источник | Адрес | Сигнал | Доступ | Достоверность |
+| Source | Address | Signal | Access | Credibility |
 |---|---|---|---|---|
 | Redpanda (Kafka-Compatible Streaming Platform) — GitHub Releases (Atom) | <https://github.com/redpanda-data/redpanda/releases.atom> | benchmark-shift | free | high |
 | APSIM (ApsimX) — Agricultural Systems Model GitHub Releases (Atom) | <https://github.com/APSIMInitiative/ApsimX/releases.atom> | dependency-ecosystem-signal | free | high |
@@ -265,7 +265,7 @@
 | OpenNyAI (OpenNyAI/Opennyai) — Releases Atom | <https://github.com/OpenNyAI/Opennyai/releases.atom> | dependency-ecosystem-signal | free | medium |
 | OpenROAD — GitHub Releases Atom | <https://github.com/The-OpenROAD-Project/OpenROAD/releases.atom> | dependency-ecosystem-signal | free | high |
 | OpenSSL — Releases Atom | <https://github.com/openssl/openssl/releases.atom> | dependency-ecosystem-signal | free | high |
-| OpenSecurity (opengovern/opensecurity, ранее OpenComply) — Releases Atom | <https://github.com/opengovern/opensecurity/releases.atom> | dependency-ecosystem-signal | free | medium |
+| OpenSecurity (opengovern/opensecurity, formerly OpenComply) — Releases Atom | <https://github.com/opengovern/opensecurity/releases.atom> | dependency-ecosystem-signal | free | medium |
 | OpenSky Network — Live ADS-B Flight States API | <https://opensky-network.org/api/states/all> | dependency-ecosystem-signal | free | high |
 | OpenTofu — Releases Atom | <https://github.com/opentofu/opentofu/releases.atom> | dependency-ecosystem-signal | free | high |
 | OpenVINO Toolkit — GitHub Releases Atom | <https://github.com/openvinotoolkit/openvino/releases.atom> | dependency-ecosystem-signal | free | high |
@@ -274,7 +274,7 @@
 | OpenWMS.org (Open Warehouse Management System) — GitHub Releases Atom | <https://github.com/openwms/org.openwms/releases.atom> | dependency-ecosystem-signal | free | high |
 | OpenWrt — GitHub Releases Atom | <https://github.com/openwrt/openwrt/releases.atom> | dependency-ecosystem-signal | free | high |
 | Opentrons Releases (GitHub Atom) | <https://github.com/opentrons/opentrons/releases.atom> | dependency-ecosystem-signal | free | high |
-| Opik (Comet — LLM observability/evaluation) — Releases Atom (замена comet-ml/comet-examples) | <https://github.com/comet-ml/opik/releases.atom> | dependency-ecosystem-signal | free | high |
+| Opik (Comet — LLM observability/evaluation) — Releases Atom (replacement for comet-ml/comet-examples) | <https://github.com/comet-ml/opik/releases.atom> | dependency-ecosystem-signal | free | high |
 | OptBinning — Credit Scorecard Modelling Engine — Releases Atom | <https://github.com/guillermo-navas-palencia/optbinning/releases.atom> | dependency-ecosystem-signal | free | high |
 | OptiKey — GitHub Releases (open-source eye-tracking on-screen keyboard) | <https://github.com/OptiKey/OptiKey/releases.atom> | dependency-ecosystem-signal | free | high |
 | Optimism (OP Stack) — Releases Atom | <https://github.com/ethereum-optimism/optimism/releases.atom> | dependency-ecosystem-signal | free | high |
@@ -334,7 +334,7 @@
 | RasterFrames (LocationTech) — Geospatial Raster Analytics on Spark — GitHub Releases (Atom) | <https://github.com/locationtech/rasterframes/releases.atom> | dependency-ecosystem-signal | free | high |
 | Ray — GitHub Releases Atom | <https://github.com/ray-project/ray/releases.atom> | dependency-ecosystem-signal | free | high |
 | React Native — GitHub Releases Atom | <https://github.com/react/react-native/releases.atom> | dependency-ecosystem-signal | free | high |
-| RealEstateCore/rec — открытая онтология для smart buildings (GitHub Releases) | <https://github.com/RealEstateCore/rec/releases.atom> | dependency-ecosystem-signal | free | high |
+| RealEstateCore/rec — open ontology for smart buildings (GitHub Releases) | <https://github.com/RealEstateCore/rec/releases.atom> | dependency-ecosystem-signal | free | high |
 | Realm Swift (MongoDB Realm SDK) — Releases Atom | <https://github.com/realm/realm-swift/releases.atom> | dependency-ecosystem-signal | free | high |
 | Redash — GitHub Releases Atom | <https://github.com/getredash/redash/releases.atom> | dependency-ecosystem-signal | free | high |
 | RetroArch — Releases Atom | <https://github.com/libretro/RetroArch/releases.atom> | dependency-ecosystem-signal | free | high |
@@ -534,5 +534,5 @@
 | OpenKIM API (openkim/kim-api) — Releases Atom | <https://github.com/openkim/kim-api/releases.atom> | research-frontier | free | high |
 | PyPSA — Python for Power System Analysis GitHub Releases (Atom) | <https://github.com/PyPSA/PyPSA/releases.atom> | research-frontier | free | high |
 | PySTAC — Python Library for SpatioTemporal Asset Catalog GitHub Releases (Atom) | <https://github.com/stac-utils/pystac/releases.atom> | research-frontier | free | high |
-| REopt API (бывш. NREL) — Techno-Economic Energy Optimization GitHub Releases (Atom) | <https://github.com/NatLabRockies/REopt_API/releases.atom> | research-frontier | free | high |
+| REopt API (formerly NREL) — Techno-Economic Energy Optimization GitHub Releases (Atom) | <https://github.com/NatLabRockies/REopt_API/releases.atom> | research-frontier | free | high |
 | pvlib-python — Photovoltaic System Modelling GitHub Releases (Atom) | <https://github.com/pvlib/pvlib-python/releases.atom> | research-frontier | free | high |

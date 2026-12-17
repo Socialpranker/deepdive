@@ -12,7 +12,7 @@
 
 ## What it returns
 
-Atom XML с paper metadata + abstract + PDF URL. Не JSON — нужен парсинг XML.
+Atom XML with paper metadata + abstract + PDF URL. Not JSON — XML parsing is needed.
 
 ```xml
 <entry>
@@ -29,19 +29,19 @@ Atom XML с paper metadata + abstract + PDF URL. Не JSON — нужен пар
 
 ## When to use
 
-- Поиск **preprints** в CS, physics, math, q-fin, econ
-- Cutting-edge research (papers до peer-review публикации)
-- Free full-text PDFs гарантированно
+- Search for **preprints** in CS, physics, math, q-fin, econ
+- Cutting-edge research (papers before peer-review publication)
+- Free full-text PDFs guaranteed
 
 ## When not to use
 
-- Не-STEM области — biology лучше через bioRxiv, social sciences через SSRN
-- Финал-версии papers после journal publication — есть DOI, ищи через CrossRef
-- Если нужна JSON — используй Semantic Scholar (имеет arXiv coverage)
+- Non-STEM fields — biology is better through bioRxiv, social sciences through SSRN
+- Final versions of papers after journal publication — they have a DOI, search through CrossRef
+- If JSON is needed — use Semantic Scholar (it has arXiv coverage)
 
 ## Auth setup
 
-Не нужен. Politeness — задержка 3 сек между запросами.
+Not needed. Politeness — a 3 sec delay between requests.
 
 ## Query patterns
 
@@ -86,7 +86,7 @@ GET /api/query?id_list=2401.12345
 - `econ.*` — Economics
 - `eess.*` — Electrical Engineering and Systems Science
 
-## Example queries для deepdive
+## Example queries for deepdive
 
 **Phase 4 — find recent ML papers:**
 
@@ -109,22 +109,22 @@ GET /api/query?search_query=au:Vaswani+AND+ti:attention&max_results=5
 
 ## Limitations
 
-- XML format — нужен парсинг (используй `xml.etree.ElementTree` в Python)
-- No citation count — arXiv не tracks citations
-- No semantic search — только keyword
-- Не peer-reviewed — preprints могут иметь errors
+- XML format — parsing is needed (use `xml.etree.ElementTree` in Python)
+- No citation count — arXiv does not track citations
+- No semantic search — keyword only
+- Not peer-reviewed — preprints may have errors
 
 ## Combine with
 
-- **Semantic Scholar** — для citations + concepts arXiv papers
-- **OpenAlex** — для citation graph
-- **CrossRef** — для DOI после journal publication
+- **Semantic Scholar** — for citations + concepts of arXiv papers
+- **OpenAlex** — for the citation graph
+- **CrossRef** — for the DOI after journal publication
 
 ## Fallback if API down or rate-limited
 
-1. Semantic Scholar (имеет arXiv subset)
-2. Google Scholar через SerpAPI с `site:arxiv.org`
-3. Direct https://arxiv.org/abs/{id} через WebFetch
+1. Semantic Scholar (has an arXiv subset)
+2. Google Scholar through SerpAPI with `site:arxiv.org`
+3. Direct https://arxiv.org/abs/{id} through WebFetch
 
 ## XML parsing tip
 
@@ -141,7 +141,7 @@ for entry in root.findall('atom:entry', ns):
 
 ## Notes
 
-- arXiv API один из самых стабильных в академическом мире
-- Free, no auth, no rate limit нытьё
-- XML response — единственный подвох
-- Идеален для discovery новых CS/ML/finance papers до того как journal review закончен
+- The arXiv API is one of the most stable in the academic world
+- Free, no auth, no rate-limit whining
+- XML response — the only catch
+- Ideal for discovering new CS/ML/finance papers before the journal review is finished

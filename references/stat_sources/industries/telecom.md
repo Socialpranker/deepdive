@@ -27,7 +27,7 @@
 **Access:** OPEN
 **What:** Internet traffic patterns, popular domains, outages
 **When:** macro internet trends
-**См.** core/consumer_digital.md
+**See:** core/consumer_digital.md
 
 ## Tier 2
 

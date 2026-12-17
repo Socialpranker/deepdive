@@ -8,10 +8,10 @@
 **What:** US (+ global subset) energy data — production, consumption, prices, fuel mix, electricity, oil, gas, renewables
 **When:** US energy claims, oil/gas markets, electricity sector
 **Quality:** A (US gov)
-**How:** Browse by topic; `eia.gov/totalenergy` для time series; API free
+**How:** Browse by topic; `eia.gov/totalenergy` for time series; API free
 **Key reports:** STEO (Short-Term Energy Outlook), AEO (Annual Energy Outlook), International Energy Outlook
 **Limitations:** US-focused; international data subset only
-**Combine with:** IEA для global
+**Combine with:** IEA for global
 
 ### IEA (International Energy Agency)
 **URL:** iea.org/data-and-statistics
@@ -56,7 +56,7 @@
 **URL:** woodmac.com
 **Access:** PAYWALL with press releases
 **What:** Energy market analysis
-**When:** через published reports/press
+**When:** via published reports/press
 
 ### Ember (electricity, climate)
 **URL:** ember-energy.org

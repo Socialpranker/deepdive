@@ -1,6 +1,6 @@
 # Public companies — financial data
 
-Источники для public companies: SEC filings, financial data, stock data, financial APIs.
+Sources for public companies: SEC filings, financial data, stock data, financial APIs.
 
 ## United States
 
@@ -18,7 +18,7 @@
 
 **When to use:**
 - Due diligence US public company
-- Validation financial claims о US public co
+- Validation of financial claims about a US public company
 - Insider transactions / 13F holdings analysis
 - IPO research (S-1)
 - Materially-important events (8-K)
@@ -40,8 +40,8 @@
 - Foreign companies file 20-F instead (different format)
 
 **Combine with:**
-- Stock Analysis / Macrotrends для parsed/clean version того же data
-- News articles о filing events
+- Stock Analysis / Macrotrends for a parsed/clean version of the same data
+- News articles about filing events
 
 **Fallback if blocked:**
 - Stock Analysis (`stockanalysis.com`) has filings linked clean
@@ -62,7 +62,7 @@
 - Per-share metrics
 
 **When to use:**
-- Quick clean access к financials когда EDGAR filings overwhelming
+- Quick clean access to financials when EDGAR filings are overwhelming
 - Cross-check parsed numbers
 
 **How to use:**
@@ -72,7 +72,7 @@
 
 **Data quality:**
 - Credibility: B (third-party parser, not source)
-- Cross-check с SEC EDGAR для critical claims
+- Cross-check with SEC EDGAR for critical claims
 
 **Combine with:**
 - SEC EDGAR (primary source)
@@ -87,7 +87,7 @@
 **Access:** OPEN
 
 **What's inside:**
-- 10-20+ year historical financials для US public
+- 10-20+ years of historical financials for US public companies
 - Margins, ratios, multiples historical
 - Stock price history
 - Annual + quarterly views
@@ -187,16 +187,16 @@
 
 **How to use:**
 - Search by company name or number
-- API доступен (free with key)
+- API available (free with key)
 - Search pattern: `site:find-and-update.company-information.service.gov.uk <company>`
 
 **Data quality:**
 - Credibility: A
-- Freshness: filings обычно annual
+- Freshness: filings are usually annual
 
 **Combine with:**
-- LSE для listed companies
-- News для context
+- LSE for listed companies
+- News for context
 
 ---
 
@@ -326,7 +326,7 @@
 
 **When to use:**
 - ETF research, holdings analysis
-- Sector exposure через ETFs
+- Sector exposure via ETFs
 
 ---
 
@@ -454,7 +454,7 @@
 ### Refinitiv / Mergermarket / Capital IQ
 
 **Access:** PAYWALL (these are pro tools)
-**Workaround:** Search для press releases citing these — `"Mergermarket" <industry> M&A <year>`
+**Workaround:** Search for press releases citing these — `"Mergermarket" <industry> M&A <year>`
 
 ---
 
@@ -472,16 +472,16 @@
 
 ## Quick reference
 
-| Что ищем | Источник |
+| What we look for | Source |
 |---|---|
 | US 10-K | SEC EDGAR |
-| US public company parsed financials | Stock Analysis или Macrotrends |
+| US public company parsed financials | Stock Analysis or Macrotrends |
 | UK private company accounts | Companies House (unique — UK requires private filings) |
 | German company accounts | Bundesanzeiger |
-| Insider buying/selling | SEC EDGAR Form 4 или OpenInsider |
-| 13F institutional holdings | SEC EDGAR или WhaleWisdom |
+| Insider buying/selling | SEC EDGAR Form 4 or OpenInsider |
+| 13F institutional holdings | SEC EDGAR or WhaleWisdom |
 | ETF holdings | ETF.com |
-| Earnings calls | Seeking Alpha (partial) или company IR |
+| Earnings calls | Seeking Alpha (partial) or company IR |
 | Real-time stock price | Yahoo Finance / Finviz |
 | Historical financials 10+ years | Macrotrends |
 
@@ -491,10 +491,10 @@
 SEC EDGAR (10-K, 10-Q, 8-K) + Stock Analysis (parsed) + Macrotrends (history) + Yahoo Finance (recent) + Seeking Alpha (transcripts)
 
 **Due diligence UK private company:**
-Companies House (annual accounts) + news search + LinkedIn (для headcount, hiring)
+Companies House (annual accounts) + news search + LinkedIn (for headcount, hiring)
 
 **M&A analysis:**
-Reuters/Bloomberg articles + SEC 8-K (для US public acquirer) + Crunchbase (для deal context)
+Reuters/Bloomberg articles + SEC 8-K (for US public acquirer) + Crunchbase (for deal context)
 
 **Insider/Institutional signal:**
-SEC EDGAR Form 4 + OpenInsider + WhaleWisdom для 13F
+SEC EDGAR Form 4 + OpenInsider + WhaleWisdom for 13F

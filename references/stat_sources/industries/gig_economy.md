@@ -51,7 +51,7 @@
 ### Mary Meeker Internet Trends (legacy)
 **URL:** various mirrors
 **Access:** OPEN
-**What:** Historical Internet Trends reports (2019 был last)
+**What:** Historical Internet Trends reports (2019 was the last)
 **When:** historical context
 
 ## Combining patterns

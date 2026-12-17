@@ -1,81 +1,81 @@
-# Question Reframing — Фаза 1 deepdive
+# Question Reframing — Phase 1 of deepdive
 
-Цель: до любого поиска убедиться, что мы ищем правильное. Большая часть плохих ресёрчей — это плохо поставленные вопросы, а не плохой поиск.
+Goal: before any search, make sure we are looking for the right thing. Most bad research is badly posed questions, not bad search.
 
-## Что делает фаза
+## What the phase does
 
-1. **Перепиши вопрос своими словами.** Начни с «Я понимаю задачу так: …». Это не вежливость, это проверка: ты видишь то же самое, что сказал пользователь?
+1. **Rewrite the question in your own words.** Start with "I understand the task like this: …". This is not politeness, it is a check: do you see the same thing the user said?
 
-2. **Собери Decision Spec — структурный контракт вместо строчки «решение».** Мотив: главный провал ресёрчей — не плохой поиск, а отчёт, который никуда не ведёт, потому что автор сам не знает, что сделает с ответом. Три обязательных поля (уходят в `plan.md` §0, показываются в гейте 3.7, исполняются в Фазе 8):
-   - **Решение/действие**: глагол + объект + срок («выбрать платёжного провайдера до 15.08»). Не «понять тему».
-   - **Потребитель и его следующий шаг**: кто читает отчёт и что физически делает после (сам коммитит выбор / инвестор читает 1 страницу / коллега встраивает в свой документ).
-   - **If-then вилки** (≥1, опровергаемая): «если ресёрч покажет X — делаю A; если Y — делаю B».
+2. **Assemble the Decision Spec — a structural contract instead of a one-line "decision".** Motive: the main failure of research is not bad search but a report that leads nowhere, because the author does not know what they will do with the answer. Three mandatory fields (they go into `plan.md` §0, are shown at gate 3.7, are executed in Phase 8):
+   - **Decision/action**: verb + object + deadline ("choose a payment provider by 15.08"). Not "understand the topic".
+   - **Consumer and their next step**: who reads the report and what they physically do afterwards (commits the choice themselves / an investor reads 1 page / a colleague embeds it in their document).
+   - **If-then forks** (≥1, refutable): "if the research shows X — I do A; if Y — I do B".
 
-   **Тест на вилку — жёсткий.** Нет ни одной if-then вилки ⇒ ресёрч ничего не изменит ⇒ честный даунгрейд в shallow-режим «любопытство» с явной пометкой в plan.md — без тяжёлого пайплайна. Это не наказание, а экономия: deep-бюджет не тратится на док, который никуда не ведёт. Расплывчатый ответ (нет глагола/артефакта/срока) → один push-back, дальше допущение с пометкой «применение — гипотеза агента, пользователем не подтверждено».
+   **The fork test is strict.** No if-then fork at all ⇒ the research will change nothing ⇒ an honest downgrade to shallow "curiosity" mode with an explicit note in plan.md — without the heavy pipeline. This is not a punishment but a saving: the deep budget is not spent on a doc that leads nowhere. A vague answer (no verb/artifact/deadline) → one push-back, then an assumption marked "application is the agent's hypothesis, not confirmed by the user".
 
-   **Ledger-проверка.** Если существует `~/.claude/research/applications_ledger.csv` — прочитай последние строки перед reframing. ≥2 непримененных прогона подряд (status `unused`/`deferred`) → покажи паттерн пользователю: «последние N ресёрчей не привели к решению — вот их несформулированные спеки; чем этот отличается?»
+   **Ledger check.** If `~/.claude/research/applications_ledger.csv` exists — read the last rows before reframing. ≥2 unapplied runs in a row (status `unused`/`deferred`) → show the pattern to the user: "the last N researches did not lead to a decision — here are their unformulated specs; how is this one different?"
 
-3. **Сформулируй гипотезы.** 2–4 штуки. Гипотеза — это утверждение, которое можно опровергнуть данными. Не «изучить тему» (это не гипотеза), а «X лучше Y по критерию Z» (можно опровергнуть).
+3. **Formulate hypotheses.** 2–4 of them. A hypothesis is a statement that data can refute. Not "study the topic" (that is not a hypothesis), but "X is better than Y by criterion Z" (can be refuted).
 
-3.5. **Multi-perspective декомпозиция (STORM) — для охвата.** Помимо гипотез, сгенерируй N перспектив-персон; каждая смотрит на тему под своим углом и даёт свой набор подвопросов. Разные перспективы → разные вопросы → шире охват ДО поиска. Это *проактивный* охват: дополняет post-hoc gap-hunter (R3 из Фазы 6), не дублирует его. Гейт: shallow — пропустить; medium — 2–3 персоны; deep — 3–5. Примеры персон: практик-внедренец / скептик-критик / экономист (стоимость) / историк области (как пришли к текущему состоянию) / носитель противоположной школы. Подвопросы персон уходят в Фазу 3 (plan → subtopic↔blocks) и Фазу 4 (поиск). Анти-паттерн: персоны-клоны, задающие один и тот же вопрос — если перспективы не дают РАЗНЫХ подвопросов, их меньше, чем кажется.
+3.5. **Multi-perspective decomposition (STORM) — for coverage.** Besides hypotheses, generate N perspective personas; each looks at the topic from its own angle and gives its own set of sub-questions. Different perspectives → different questions → wider coverage BEFORE the search. This is *proactive* coverage: it complements the post-hoc gap-hunter (R3 from Phase 6), does not duplicate it. Gate: shallow — skip; medium — 2–3 personas; deep — 3–5. Example personas: practitioner-adopter / skeptic-critic / economist (cost) / historian of the field (how we got to the current state) / bearer of the opposing school. The personas' sub-questions go to Phase 3 (plan → subtopic↔blocks) and Phase 4 (search). Anti-pattern: clone personas asking the same question — if the perspectives do not give DIFFERENT sub-questions, there are fewer of them than it seems.
 
-3.6. **Router по профилю вопроса — классифицируй тип, он направляет декомпозицию.** Не выбирай метод разбиения «по ощущению» — сначала определи, к какому типу тяготеет вопрос, потому что тип диктует и форму декомпозиции, и приоритетные каналы. Это эвристика, не жёсткое дерево: вопрос может смешивать типы — тогда бери доминирующий и помечай примесь.
+3.6. **Router by question profile — classify the type, it steers the decomposition.** Do not choose the splitting method "by feel" — first determine which type the question leans toward, because the type dictates both the form of the decomposition and the priority channels. This is a heuristic, not a rigid tree: a question can mix types — then take the dominant one and mark the admixture.
 
-   | Тип вопроса | Сигнал | Декомпозиция | Каналы-акцент |
+   | Question type | Signal | Decomposition | Channel emphasis |
    |---|---|---|---|
-   | **Фактологический** | «сколько / когда / что такое X» — точечный факт | Плоско: 1–3 независимых подвопроса, параллельно. Least-to-most НЕ нужен | primary + academic |
-   | **Многошаговый** | «как X повлияет на Y, **учитывая** Z» / «что следует из A для B» — ответ раннего звена нужен позднему | **Least-to-most (F6)**: уровни L1→L2 с накоплением carried context. НЕ плоский параллельный список | зависит от звеньев |
-   | **Реляционный** | «как связаны X и Y», «кто на кого влияет», сети/иерархии/зависимости | Подвопросы вокруг *связей*, не сущностей; ищи явные графы/таблицы отношений | code-github, industry-reports, primary |
-   | **Сравнительный** | «X vs Y», «что выбрать», «лучший из N» | Подвопросы = оси сравнения (одинаковые для всех кандидатов) → матрица C1/C7; обязательны opposition-queries на каждого | competitive-signals + independent reviews |
-   | **Landscape/картирование** | «карта области X», «кто игроки», «как устроен рынок» | Подвопросы = сегменты/измерения области; профили M1-M12 | broad multi-channel, discovery patterns |
+   | **Factual** | "how many / when / what is X" — a point fact | Flat: 1–3 independent sub-questions, in parallel. Least-to-most NOT needed | primary + academic |
+   | **Multi-step** | "how will X affect Y, **given** Z" / "what follows from A for B" — the answer of an early link is needed by a later one | **Least-to-most (F6)**: levels L1→L2 with accumulated carried context. NOT a flat parallel list | depends on the links |
+   | **Relational** | "how are X and Y connected", "who influences whom", networks/hierarchies/dependencies | Sub-questions around *links*, not entities; look for explicit graphs/relation tables | code-github, industry-reports, primary |
+   | **Comparative** | "X vs Y", "which to choose", "best of N" | Sub-questions = comparison axes (the same for all candidates) → matrix C1/C7; opposition-queries on each are mandatory | competitive-signals + independent reviews |
+   | **Landscape/mapping** | "map of the field X", "who the players are", "how the market works" | Sub-questions = segments/dimensions of the field; profiles M1-M12 | broad multi-channel, discovery patterns |
 
-   Объяви выбранный тип одной строкой в reframing («вопрос многошаговый → least-to-most L1→L2»). Тип также подсказывает **режим глубины**: чистый фактологический тяготеет к shallow, многошаговый/сравнительный high-stakes — к deep. Router НЕ заменяет `source_dispatch.md` (Фаза 4.0, матчит тему подвопроса на каналы) — router выбирает *метод разбиения* ДО того, как подвопросы существуют; dispatch раскидывает уже готовые подвопросы по каналам.
+   Announce the chosen type in one line in the reframing ("the question is multi-step → least-to-most L1→L2"). The type also suggests the **depth mode**: a pure factual question leans toward shallow, a multi-step/comparative high-stakes one toward deep. The router does NOT replace `source_dispatch.md` (Phase 4.0, matches the sub-question topic to channels) — the router chooses the *splitting method* BEFORE the sub-questions exist; dispatch distributes the finished sub-questions across channels.
 
-4. **Сформулируй критерии остановки.** Что считается «достаточным ответом». Без них ресёрч уходит в бесконечность.
+4. **Formulate stopping criteria.** What counts as a "sufficient answer". Without them the research goes on to infinity.
 
-5. **Clarification-триаж — реши, нужны ли вопросы, по критериям (не «всегда спроси»).** Это первый шаг Plan-review gate (Фаза 3.7, см. `plan_gate.md`). Задавай 1–3 вопроса ТОЛЬКО если: не выводится решение-которое-поддерживает; ключевой термин многозначен и меняет scope; неясны рамки (время/гео/аудитория/отрасль) и это меняет поиск; просят «сравнить/выбрать» без критерия. Иначе — скажи «scope ясен, приступаю» и не задавай вопросов: лишний вопрос на однозначном запросе — трение. Если пользователь говорит «не знаю» — двигайся дальше с явным допущением: «Тогда исхожу из того, что …». Максимум 3 вопроса, дальше — допущение.
+5. **Clarification triage — decide whether questions are needed, by criteria (not "always ask").** This is the first step of the Plan-review gate (Phase 3.7, see `plan_gate.md`). Ask 1–3 questions ONLY if: the decision this supports cannot be derived; a key term is ambiguous and changes the scope; the frame (time/geo/audience/industry) is unclear and this changes the search; they ask to "compare/choose" without a criterion. Otherwise say "scope is clear, starting" and ask no questions: an extra question on an unambiguous request is friction. If the user says "don't know" — move on with an explicit assumption: "Then I assume that …". At most 3 questions, then an assumption.
 
-   **Пятый критерий — обязательный и независимый от четырёх выше:** если из запроса и контекста не выводится ни одна if-then вилка Decision Spec (п.2) — спроси «Что ты сделаешь иначе в зависимости от ответа?» даже когда остальные критерии молчат. Можно пройти все четыре (решение вроде выводится, термин однозначен) и всё равно не понимать, как результат подключится к действию — ровно так рождаются неприменимые отчёты. Этот вопрос не считается «лишним трением»: без вилки ресёрч по определению ничего не меняет.
+   **The fifth criterion is mandatory and independent of the four above:** if no if-then fork of the Decision Spec (item 2) can be derived from the request and context — ask "What will you do differently depending on the answer?" even when the other criteria are silent. You can pass all four (the decision seems derivable, the term is unambiguous) and still not understand how the result connects to action — this is exactly how inapplicable reports are born. This question does not count as "extra friction": without a fork, research by definition changes nothing.
 
-## Шаблоны переформулировки
+## Reformulation templates
 
-**Плохо:** «Расскажи про data warehouse решения.»
-**Хорошо:** «Я понимаю задачу так: ты хочешь сравнить 4–5 ведущих data warehouse платформ, чтобы выбрать стек для нового аналитического проекта. Гипотезы: (1) у Snowflake главное преимущество — separation of compute/storage, (2) у BigQuery — serverless и интеграция с GCP, (3) у ClickHouse — стоимость на больших объёмах. Критерий остановки: 3 независимых подтверждения по каждой гипотезе. Решение, которое это поддерживает: какую платформу взять как baseline.»
+**Bad:** "Расскажи про data warehouse решения." (Tell me about data warehouse solutions.)
+**Good:** "I understand the task like this: you want to compare 4–5 leading data warehouse platforms in order to choose the stack for a new analytics project. Hypotheses: (1) Snowflake's main advantage is the separation of compute/storage, (2) BigQuery's is serverless and GCP integration, (3) ClickHouse's is cost at large volumes. Stopping criterion: 3 independent confirmations per hypothesis. The decision this supports: which platform to take as the baseline."
 
-**Плохо:** «Что там с edge computing?»
-**Хорошо:** «Я понимаю как: ты хочешь карту индустрии edge computing — кто игроки, какие use cases доминируют, где граница с cloud. Гипотезы: (1) ниша «AI inference at edge» консолидируется у трёх вендоров, (2) IoT-сегмент фрагментирован по вертикалям, (3) telecom 5G driver важнее industrial. Решение: где имеет смысл строить продукт.»
+**Bad:** "Что там с edge computing?" (What's up with edge computing?)
+**Good:** "I understand it like this: you want a map of the edge computing industry — who the players are, which use cases dominate, where the boundary with cloud lies. Hypotheses: (1) the niche "AI inference at edge" is consolidating around three vendors, (2) the IoT segment is fragmented by verticals, (3) the telecom 5G driver matters more than industrial. Decision: where it makes sense to build a product."
 
-## Push back-сценарии
+## Push back scenarios
 
-Если пользователь дал слишком общий запрос без явного решения — НЕ начинай ресёрч сразу. Ответь так:
+If the user gave a request that is too general with no explicit decision — do NOT start the research right away. Answer like this:
 
-> Перед тем как копать — два вопроса (или сразу три, если нужно).
+> Before digging in — two questions (or three, if needed).
 >
-> 1. Какое решение должен поддержать этот ресёрч? (Если просто любопытство — скажи, я сделаю shallow за 15 минут.)
-> 2. Есть ли уже гипотеза, которую мы тестируем? Или ты хочешь карту области без приоритета?
-> 3. (Если применимо) Какой проектный контекст — это для конкретного проекта/решения, или отдельная тема?
+> 1. What decision should this research support? (If it is just curiosity — say so, I will do a shallow one in 15 minutes.)
+> 2. Is there already a hypothesis we are testing? Or do you want a map of the field with no priority?
+> 3. (If applicable) What is the project context — is it for a specific project/decision, or a standalone topic?
 
-Если пользователь не отвечает — не зацикливайся. Двигайся дальше с явным допущением и пометкой «допущение принято в одностороннем порядке, может быть пересмотрено».
+If the user does not answer — do not get stuck. Move on with an explicit assumption and the note "assumption accepted unilaterally, may be revised".
 
-## Антипаттерны
+## Anti-patterns
 
-- ❌ Молча начать гуглить, потому что «и так понятно».
-- ❌ Задать 6+ уточняющих вопросов и ждать. Пользователь не будет всё это заполнять.
-- ❌ Сформулировать гипотезы «положительно» («X хороший, потому что …») — это не гипотеза, это вывод. Гипотеза должна быть опровергаемой.
-- ❌ Не зафиксировать критерий остановки. Тогда ресёрч идёт пока модель не устанет.
-- ❌ Принять расплывчатое «пойму лучше / приму решение» как Decision Spec. Без глагола+объекта+срока и хотя бы одной if-then вилки это не решение, а отговорка — push-back один раз, дальше явное допущение.
-- ❌ Запустить medium/deep без единой if-then вилки «из уважения к запросу». Нет вилки — нет применения; честный shallow дешевле мёртвого deep-отчёта.
+- ❌ Silently start googling because "it's clear anyway".
+- ❌ Ask 6+ clarifying questions and wait. The user will not fill all of that in.
+- ❌ Formulate hypotheses "positively" ("X is good because …") — that is not a hypothesis, it is a conclusion. A hypothesis must be refutable.
+- ❌ Not fix a stopping criterion. Then the research goes on until the model gets tired.
+- ❌ Accept a vague "I'll understand better / I'll make a decision" as a Decision Spec. Without verb+object+deadline and at least one if-then fork it is not a decision but an excuse — push back once, then an explicit assumption.
+- ❌ Launch medium/deep without a single if-then fork "out of respect for the request". No fork — no application; an honest shallow is cheaper than a dead deep report.
 
-## Чек-лист фазы 1
+## Phase 1 checklist
 
-- [ ] Переписал вопрос своими словами
-- [ ] Собрал Decision Spec: решение (глагол+объект+срок) + потребитель и его следующий шаг + ≥1 if-then вилка — ИЛИ явный даунгрейд в shallow «любопытство»
-- [ ] Проверил applications_ledger.csv (если есть) на паттерн непримененных прогонов
-- [ ] Сформулировал 2–4 опровергаемые гипотезы
-- [ ] (medium/deep) Сгенерировал 2–5 перспектив-персон и их подвопросы для охвата
-- [ ] Определил критерии остановки
-- [ ] Clarification-триаж: задал ≤ 3 уточнения ИЛИ явно решил «scope ясен, не спрашиваю»
-- [ ] Собрал user context (кто, зачем, какой baseline knowledge — для секции 0 plan.md)
-- [ ] Готов перейти в фазу 2 (genre selection — выбор жанра отчёта)
+- [ ] Rewrote the question in my own words
+- [ ] Assembled the Decision Spec: decision (verb+object+deadline) + consumer and their next step + ≥1 if-then fork — OR an explicit downgrade to shallow "curiosity"
+- [ ] Checked applications_ledger.csv (if present) for a pattern of unapplied runs
+- [ ] Formulated 2–4 refutable hypotheses
+- [ ] (medium/deep) Generated 2–5 perspective personas and their sub-questions for coverage
+- [ ] Defined stopping criteria
+- [ ] Clarification triage: asked ≤ 3 clarifications OR explicitly decided "scope is clear, not asking"
+- [ ] Collected user context (who, why, what baseline knowledge — for section 0 of plan.md)
+- [ ] Ready to move to phase 2 (genre selection — choosing the report genre)
 
-После фазы 2 — фаза 3 (план), куда переносим всё собранное здесь + жанр + blocks. Всё собранное здесь (reframing + гипотезы + персоны + стоп-критерий) — это то, что покажет пользователю **Plan-review gate (Фаза 3.7, `plan_gate.md`)** перед запуском поиска.
+After phase 2 comes phase 3 (the plan), into which we carry everything collected here + the genre + blocks. Everything collected here (reframing + hypotheses + personas + stop criterion) is what the **Plan-review gate (Phase 3.7, `plan_gate.md`)** will show the user before the search starts.
