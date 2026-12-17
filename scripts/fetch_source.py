@@ -24,6 +24,8 @@ Tiers (tried in order, stops at the first that yields real content):
 
 Every address either tier contacts, redirect hops and page resources included,
 must resolve to public IPs only; anything else is refused before the request.
+Both tiers connect through a local proxy that resolves each name once and dials
+exactly the addresses it checked, so a name cannot answer differently later.
 
 Deliberately NOT implemented — these are out of scope, not "not yet":
     * Cloudflare / CAPTCHA challenge solving (StealthyFetcher solve_cloudflare)
@@ -47,12 +49,17 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import ipaddress
 import json
+import select
+import socket
 import sys
+import threading
+import urllib.request
 from datetime import date, timezone, datetime
 from pathlib import Path
 from typing import NamedTuple
-from urllib.parse import urljoin, urlparse, urlsplit, urlunparse
+from urllib.parse import urljoin, urlparse, urlsplit, urlunparse, urlunsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import oa_resolve  # noqa: E402
@@ -195,18 +202,146 @@ class FetchRefused(Exception):
     pass
 
 
-def host_is_public(url: str) -> bool:
-    import ipaddress
-    import socket
+def public_addresses(host: str, port: int) -> list[str]:
+    try:
+        infos = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+    except (OSError, UnicodeError):
+        return []
+    addresses = list(dict.fromkeys(i[4][0].split("%")[0] for i in infos))
+    if not addresses or not all(ipaddress.ip_address(a).is_global for a in addresses):
+        return []
+    return addresses
 
+
+def host_is_public(url: str) -> bool:
     parts = urlsplit(url)
     if parts.scheme not in ("http", "https") or not parts.hostname:
         return False
     try:
-        infos = socket.getaddrinfo(parts.hostname, None)
-    except OSError:
+        port = parts.port or (443 if parts.scheme == "https" else 80)
+    except ValueError:
         return False
-    return all(ipaddress.ip_address(i[4][0].split("%")[0]).is_global for i in infos)
+    return bool(public_addresses(parts.hostname, port))
+
+
+PROXY_REFUSED = b"HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+PROXY_UNREACHABLE = b"HTTP/1.1 502 Bad Gateway\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+HOP_BY_HOP = frozenset({b"connection", b"keep-alive", b"proxy-connection", b"proxy-authorization"})
+MAX_REQUEST_HEAD = 64 * 1024
+
+
+class PinningProxy:
+    """Local HTTP proxy that dials only the public addresses it resolved itself.
+
+    WHY: checking a name and then letting curl or Chromium look it up again
+    leaves a gap: a DNS server can answer a public address to the check and
+    127.0.0.1 to the connection (DNS rebinding). Behind this proxy the client
+    never resolves the target, and the proxy connects to the very addresses it
+    checked. curl's CURLOPT_RESOLVE was rejected: when its entry does not match
+    the name curl looks up (IDN, a trailing dot), curl silently resolves anew.
+    """
+
+    def __init__(self, timeout: int):
+        self.timeout = timeout
+        self._server = socket.create_server(("127.0.0.1", 0))
+        self.url = f"http://127.0.0.1:{self._server.getsockname()[1]}"
+        threading.Thread(target=self._serve, daemon=True).start()
+
+    def __enter__(self) -> PinningProxy:
+        return self
+
+    def __exit__(self, *exc) -> None:
+        self._server.close()
+
+    def _serve(self) -> None:
+        while True:
+            try:
+                client, _ = self._server.accept()
+            except OSError:
+                return
+            threading.Thread(target=self._handle, args=(client,), daemon=True).start()
+
+    def _handle(self, client: socket.socket) -> None:
+        with client:
+            client.settimeout(self.timeout)
+            try:
+                head, rest = _read_request_head(client)
+                lines = head.split(b"\r\n")
+                method, target, version = lines[0].decode("latin-1").split(" ", 2)
+                tunnel = method == "CONNECT"
+                parts = urlsplit(("//" + target) if tunnel else target)
+                default_port = None if tunnel else 80
+                port = parts.port or default_port
+            except (OSError, ValueError):
+                return
+            if not parts.hostname or not port or (not tunnel and parts.scheme != "http"):
+                client.sendall(PROXY_REFUSED)
+                return
+            addresses = public_addresses(parts.hostname, port)
+            if not addresses:
+                client.sendall(PROXY_REFUSED)
+                return
+            upstream = _dial(addresses, port, self.timeout)
+            if upstream is None:
+                client.sendall(PROXY_UNREACHABLE)
+                return
+            with upstream:
+                if tunnel:
+                    client.sendall(b"HTTP/1.1 200 Connection Established\r\n\r\n")
+                    first = rest
+                else:
+                    path = urlunsplit(("", "", parts.path or "/", parts.query, ""))
+                    kept = [
+                        line
+                        for line in lines[1:]
+                        if line and line.split(b":", 1)[0].strip().lower() not in HOP_BY_HOP
+                    ]
+                    first = (
+                        f"{method} {path} {version}\r\n".encode("latin-1")
+                        + b"\r\n".join([*kept, b"Connection: close"])
+                        + b"\r\n\r\n"
+                        + rest
+                    )
+                try:
+                    if first:
+                        upstream.sendall(first)
+                    _pipe(client, upstream, self.timeout)
+                except OSError:
+                    return
+
+
+def _read_request_head(client: socket.socket) -> tuple[bytes, bytes]:
+    buf = b""
+    while b"\r\n\r\n" not in buf:
+        if len(buf) > MAX_REQUEST_HEAD:
+            raise ValueError("request head too large")
+        chunk = client.recv(65536)
+        if not chunk:
+            raise ValueError("connection closed before the request head")
+        buf += chunk
+    head, _, rest = buf.partition(b"\r\n\r\n")
+    return head, rest
+
+
+def _dial(addresses: list[str], port: int, timeout: int) -> socket.socket | None:
+    for address in addresses:
+        try:
+            return socket.create_connection((address, port), timeout=timeout)
+        except OSError:
+            continue
+    return None
+
+
+def _pipe(a: socket.socket, b: socket.socket, timeout: int) -> None:
+    while True:
+        readable, _, _ = select.select([a, b], [], [], timeout)
+        if not readable:
+            return
+        for sock in readable:
+            data = sock.recv(65536)
+            if not data:
+                return
+            (b if sock is a else a).sendall(data)
 
 
 def _header(resp, name: str) -> str:
@@ -236,13 +371,29 @@ def follow_public_redirects(url: str, send):
 def guarded_get(url: str, timeout: int, **kwargs):
     from scrapling.fetchers import FetcherSession
 
+    env_proxies = urllib.request.getproxies_environment()
+
     # WHY: one session for the whole chain keeps cookies a site sets on a
     # redirect hop, as curl did when it followed redirects itself.
-    with FetcherSession() as session:
-        return follow_public_redirects(
-            url,
-            lambda hop: session.get(hop, timeout=timeout, follow_redirects=False, **kwargs),
-        )
+    with FetcherSession() as session, PinningProxy(timeout) as pinning:
+        # WHY: with trust_env on, libcurl reads no_proxy itself even when a
+        # proxy is passed, and sends a matching name straight out with its own
+        # DNS lookup. Off, curl_cffi empties NOPROXY and every hop goes through
+        # the proxy named below. scrapling exposes its curl session only as
+        # this private attribute; if it is renamed, the tier fails loudly.
+        session._curl_session.trust_env = False
+
+        def send(hop: str):
+            # WHY: a proxy from the environment (an agent sandbox, a VPN) stays
+            # in use and resolves names itself, so there pinning is impossible;
+            # deepdive-fetch runs with a clean environment, where it applies.
+            scheme = urlsplit(hop).scheme
+            proxy = env_proxies.get(scheme) or env_proxies.get("all") or pinning.url
+            return session.get(
+                hop, timeout=timeout, follow_redirects=False, proxy=proxy, **kwargs
+            )
+
+        return follow_public_redirects(url, send)
 
 
 NO_SHARED_WORKERS = "--disable-blink-features=SharedWorker"
@@ -526,15 +677,17 @@ def tier_browser(url: str, timeout: int) -> FetchOutcome:
 
     installed: list = []
     try:
-        resp = DynamicFetcher.fetch(
-            url,
-            headless=True,
-            network_idle=True,
-            timeout=timeout * 1000,
-            disable_resources=False,
-            page_setup=lambda page: block_non_public_requests(page, installed),
-            extra_flags=[NO_SHARED_WORKERS],
-        )
+        with PinningProxy(timeout) as proxy:
+            resp = DynamicFetcher.fetch(
+                url,
+                headless=True,
+                network_idle=True,
+                timeout=timeout * 1000,
+                disable_resources=False,
+                page_setup=lambda page: block_non_public_requests(page, installed),
+                extra_flags=[NO_SHARED_WORKERS],
+                proxy=proxy.url,
+            )
     except Exception as exc:  # noqa: BLE001
         return FetchOutcome(
             "browser", None, "", "error", f"{type(exc).__name__}: {exc}"
