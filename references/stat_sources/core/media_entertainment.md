@@ -49,7 +49,7 @@ Film, TV, music, gaming stats.
 **URL:** flixpatrol.com
 **Access:** OPEN
 **What:** Streaming top 10 by country (Netflix, Disney+, Prime, HBO Max, Apple TV+)
-**When:** streaming popularity, по странам
+**When:** streaming popularity, by country
 **Quality:** B (derived from platform top 10 lists)
 
 ### Parrot Analytics
@@ -109,7 +109,7 @@ Film, TV, music, gaming stats.
 **What:** Concert setlist database (community)
 **When:** tour data, setlist research
 
-### YouTube Music (через Social Blade)
+### YouTube Music (via Social Blade)
 **URL:** socialblade.com/youtube
 **Access:** OPEN
 **What:** YouTube channel stats for music
@@ -152,7 +152,7 @@ Film, TV, music, gaming stats.
 **URL:** twitchtracker.com
 **Access:** OPEN
 **What:** Twitch streamer + game stats (already in consumer_digital)
-**When:** game popularity на Twitch
+**When:** game popularity on Twitch
 
 ### Roblox / GitHyp
 **URL:** rolimon's.com (Roblox), githyp.com
@@ -163,12 +163,12 @@ Film, TV, music, gaming stats.
 ### OpenCritic
 **URL:** opencritic.com
 **Access:** OPEN
-**What:** Game review aggregator (alternative к Metacritic)
+**What:** Game review aggregator (alternative to Metacritic)
 **When:** game critic reception
 
 ## Quick reference
 
-| Что ищем | Источник |
+| What we look for | Source |
 |---|---|
 | Film box office | Box Office Mojo + The Numbers |
 | Film/TV rating | IMDb + Rotten Tomatoes + Metacritic |
@@ -187,7 +187,7 @@ Film, TV, music, gaming stats.
 
 **Film success analysis:** Box Office Mojo + The Numbers + IMDb + Metacritic + RT + Letterboxd (cinephile reception)
 
-**Music artist analysis:** Spotify Charts + Last.fm + Chartmetric + RIAA/BPI certifications + YouTube Social Blade + setlist.fm для touring
+**Music artist analysis:** Spotify Charts + Last.fm + Chartmetric + RIAA/BPI certifications + YouTube Social Blade + setlist.fm for touring
 
 **Steam game launch analysis:** Steam DB + Steam Charts + OpenCritic + Twitch (streaming reception) + Reddit community sentiment
 

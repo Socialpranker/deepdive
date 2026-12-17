@@ -44,28 +44,32 @@ from check_quotes import find_report  # noqa: E402
 
 SPACES = "    "
 NUM = rf"\d{{1,3}}(?:[{SPACES}]\d{{3}})+(?!\d)|\d+(?:[.,]\d+)*"
-SUFFIX = (r"x|×|%|п\.\s?п\.|[kKMGT]i?B|[КМГТ]Б|ms|мс|млн|тыс|M|K|k"
-          r"|раз[а]?(?!\w)|-?кратн\w*")
-NUM_RE = re.compile(rf"(?<![\w.,])({NUM})(?:\s?({SUFFIX}))?(?![\wа-яА-ЯёЁ])")
-SCALE = {"k": 1e3, "K": 1e3, "тыс": 1e3, "M": 1e6, "млн": 1e6}
+SUFFIX = (r"x|×|%|п\.\s?п\.|百分点|[kKMGT]i?B|[КМГТ]Б|ms|мс|毫秒|млн|тыс|百万|万|亿|M|K|k"
+          r"|раз[а]?(?!\w)|-?кратн\w*|倍")
+# WHY: Han characters are \w, and Chinese writes digits flush against them
+# (增长30%、3家公司), so a plain \w guard would drop nearly every Chinese number.
+NOT_WORD_BEFORE = r"(?<![.,])(?<!(?![\u3400-\u9fff])\w)"
+NOT_WORD_AFTER = r"(?!(?![\u3400-\u9fff])\w)"
+NUM_RE = re.compile(rf"{NOT_WORD_BEFORE}({NUM})(?:\s?({SUFFIX}))?{NOT_WORD_AFTER}")
+SCALE = {"k": 1e3, "K": 1e3, "тыс": 1e3, "M": 1e6, "млн": 1e6, "万": 1e4, "百万": 1e6, "亿": 1e8}
 
 
 def unit_kind(suffix: str | None) -> str | None:
     if not suffix or suffix in SCALE:
         return None
-    if suffix == "%" or suffix.startswith("п"):
+    if suffix in ("%", "百分点") or suffix.startswith("п"):
         return "pct"
-    if suffix in ("x", "×") or "раз" in suffix or "кратн" in suffix:
+    if suffix in ("x", "×", "倍") or "раз" in suffix or "кратн" in suffix:
         return "times"
-    if suffix in ("ms", "мс"):
+    if suffix in ("ms", "мс", "毫秒"):
         return "time"
     return "bytes"
 
 REF = r"(?:s\d{2,3}|N\d+)"
 CITE_GROUP_RE = re.compile(rf"\[({REF}(?:\s*[,;]\s*{REF})*)\]")
 # Evidence only: «about twice as fast» backs a report's «~2x».
-TIMES_WORDS = re.compile(r"\b(twice|thrice|вдвое|втрое)\b", re.IGNORECASE)
-TIMES_VALUE = {"twice": 2.0, "thrice": 3.0, "вдвое": 2.0, "втрое": 3.0}
+TIMES_WORDS = re.compile(r"\b(twice|thrice|вдвое|втрое)\b|(翻倍|翻番)", re.IGNORECASE)
+TIMES_VALUE = {"twice": 2.0, "thrice": 3.0, "вдвое": 2.0, "втрое": 3.0, "翻倍": 2.0, "翻番": 2.0}
 STRIP_RES = [
     re.compile(r"https?://\S+"),
     re.compile(r"`[^`]*`"),
@@ -74,8 +78,9 @@ STRIP_RES = [
     re.compile(r"\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}\.\d{1,2}\.\d{4}\b"),
     re.compile(r"^\s*(?:[-*]\s+)?\d+[.)]\s"),  # list markers
 ]
-APPROX_BEFORE = re.compile(r"(?:[~≈]|около|примерно|порядка|about|around|roughly)\s?$", re.IGNORECASE)
-SENTENCE_SPLIT =re.compile(r"(?<=[.!?…])\s+(?=[«\"“(\[]?[A-ZА-ЯЁ0-9])")
+APPROX_BEFORE = re.compile(r"(?:[~≈]|около|примерно|порядка|about|around|roughly|约|大约|将近|近)\s?$",
+                           re.IGNORECASE)
+SENTENCE_SPLIT = re.compile(r"(?<=[.!?…])\s+(?=[«\"“(\[]?[A-ZА-ЯЁ0-9])|(?<=[。！？；])\s*")
 
 
 def parse_number(raw: str, suffix: str | None) -> dict | None:
@@ -171,7 +176,7 @@ def load_ncsv(research_dir: Path) -> dict[str, dict]:
 
 
 def evidence_numbers(text: str) -> list[dict]:
-    words = [{"raw": m.group(0), "suffix": "x", "values": {TIMES_VALUE[m.group(1).lower()]},
+    words = [{"raw": m.group(0), "suffix": "x", "values": {TIMES_VALUE[m.group(0).lower()]},
               "decimals": 0, "sig": 1} for m in TIMES_WORDS.finditer(text)]
     return numbers_in(text) + words
 
@@ -192,7 +197,7 @@ def cites_in(text: str) -> list[str]:
     return [ref for group in CITE_GROUP_RE.findall(text) for ref in re.findall(REF, group)]
 
 
-TASK_HEADING_RE = re.compile(r"^#+\s.*(context|контекст|вопрос|question|decision spec)", re.IGNORECASE)
+TASK_HEADING_RE = re.compile(r"^#+\s.*(context|контекст|вопрос|question|decision spec|背景|问题|决策)", re.IGNORECASE)
 
 
 def task_numbers(research_dir: Path) -> list[dict]:

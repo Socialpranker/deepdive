@@ -69,21 +69,21 @@
 ## Specific sectors
 
 ### Water
-**См.** core/climate_env.md (AQUASTAT, WRI Aqueduct)
+**See:** core/climate_env.md (AQUASTAT, WRI Aqueduct)
 
 ### Energy infrastructure
-**См.** industries/energy.md (EIA, IEA)
+**See:** industries/energy.md (EIA, IEA)
 
 ### Transport infrastructure
-**См.** core/transport_travel.md + industries/logistics.md
+**See:** core/transport_travel.md + industries/logistics.md
 
 ### Digital infrastructure
-**См.** industries/telecom.md
+**See:** industries/telecom.md
 
 ## Combining patterns
 
 **Country infrastructure gap analysis:**
-G20 Global Infrastructure Hub + World Bank + OECD Infrastructure + national assessment (ASCE для US) + sector-specific data
+G20 Global Infrastructure Hub + World Bank + OECD Infrastructure + national assessment (ASCE for US) + sector-specific data
 
 **Project finance / PPP:**
 IJ Global + PPP Knowledge Lab + EPEC (EU) + ADB project database + EIB projects + national infrastructure ministries

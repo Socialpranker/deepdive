@@ -6,11 +6,11 @@
 - **Auth:** None
 - **Free tier:** Unlimited
 - **Docs:** https://blog.gdeltproject.org/gdelt-2-0-our-global-world-in-realtime/
-- **Coverage:** Глобальные news events, real-time, с 1979
+- **Coverage:** Global news events, real-time, since 1979
 
 ## What it returns
 
-JSON или CSV — события из 100+ стран, в 65 языках, на любую тему. Включает sentiment scoring, location entities, mentioned organizations/people.
+JSON or CSV — events from 100+ countries, in 65 languages, on any topic. Includes sentiment scoring, location entities, mentioned organizations/people.
 
 ## Query patterns
 
@@ -48,7 +48,7 @@ GET /doc/doc?query={query}&mode=TimelineSourceCountry&timespan=1y&format=json
 - `WordCloudImageWebTags` — image tag cloud
 - `PointData` — geographic points
 
-## Example queries для deepdive
+## Example queries for deepdive
 
 **Phase 4 — global narrative tracking:**
 
@@ -56,7 +56,7 @@ GET /doc/doc?query={query}&mode=TimelineSourceCountry&timespan=1y&format=json
 GET /doc/doc?query=remote+work&mode=TimelineVol&timespan=2y&format=json
 ```
 
-**Phase 4 — sentiment по странам:**
+**Phase 4 — sentiment by country:**
 
 ```
 GET /doc/doc?query=energy+transition&mode=TimelineTone&timespan=1y&format=json
@@ -67,21 +67,21 @@ GET /doc/doc?query=energy+transition&mode=TimelineTone&timespan=1y&format=json
 - Macro narrative tracking (volume of coverage over time)
 - Sentiment shifts
 - Geographic spread of stories
-- Multi-language news (полезно для не-English research)
+- Multi-language news (useful for non-English research)
 
 ## Limitations
 
-- Volume может быть noisy (включает aggregators)
-- Sentiment scoring approximate, не perfect
-- Не возвращает full article — только metadata + URLs
+- Volume can be noisy (includes aggregators)
+- Sentiment scoring is approximate, not perfect
+- Does not return the full article — only metadata + URLs
 
 ## Combine with
 
-- **NewsAPI** — для full text recent
+- **NewsAPI** — for recent full text
 - **Direct RSS feeds**
-- **Brave Search news mode** — для targeted queries
+- **Brave Search news mode** — for targeted queries
 
 ## Notes
 
-- GDELT — это **research-grade** инфраструктура (universities, journalists, governments используют)
-- Лучший free news API для macro/longitudinal analysis
+- GDELT is **research-grade** infrastructure (used by universities, journalists, governments)
+- The best free news API for macro/longitudinal analysis

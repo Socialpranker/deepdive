@@ -3,7 +3,7 @@
 ## Overview
 
 - **Endpoint base:** `https://api.semanticscholar.org/graph/v1`
-- **Auth:** None required (optional API key для higher rate limits)
+- **Auth:** None required (optional API key for higher rate limits)
 - **Free tier:** Unlimited, rate-limited to ~100 req/min unauthenticated
 - **With key:** Higher limits (request at https://www.semanticscholar.org/product/api)
 - **Docs:** https://api.semanticscholar.org
@@ -11,7 +11,7 @@
 
 ## What it returns
 
-JSON с paper metadata, abstracts, citations, references, fields of study, embeddings.
+JSON with paper metadata, abstracts, citations, references, fields of study, embeddings.
 
 ```json
 {
@@ -31,21 +31,21 @@ JSON с paper metadata, abstracts, citations, references, fields of study, embed
 ## When to use
 
 - **Academic search** — primary tool for scholarly research
-- Citation graph — найти что цитировало paper X
-- Reference list — найти что paper X цитирует
-- Field-of-study filter — найти papers только в economics, ML, etc.
+- Citation graph — find what cited paper X
+- Reference list — find what paper X cites
+- Field-of-study filter — find papers only in economics, ML, etc.
 
 ## When not to use
 
-- Не-академические темы (новости, blogs, products)
-- Нужны только preprints без peer-review (используй arXiv напрямую)
+- Non-academic topics (news, blogs, products)
+- Only preprints without peer review are needed (use arXiv directly)
 
 ## Auth setup
 
-Без ключа работает. Если нужны высокие rate limits:
+Works without a key. If high rate limits are needed:
 
 1. https://www.semanticscholar.org/product/api → request key
-2. В env: `export SEMANTIC_SCHOLAR_API_KEY="..."`
+2. In env: `export SEMANTIC_SCHOLAR_API_KEY="..."`
 3. Header: `x-api-key: {key}`
 
 ## Query patterns
@@ -90,7 +90,7 @@ POST /paper/batch
 }
 ```
 
-## Example queries для deepdive
+## Example queries for deepdive
 
 **Phase 4 — literature scan:**
 
@@ -112,26 +112,26 @@ GET /paper/{recent-paper-id}/references?limit=100&fields=title,authors,year
 
 ## Limitations
 
-- Coverage слабее в social sciences и humanities чем в CS/biology
-- Abstract не всегда доступен для старых papers
-- `openAccessPdf` не всегда есть (paywalled)
+- Coverage is weaker in social sciences and humanities than in CS/biology
+- Abstract is not always available for old papers
+- `openAccessPdf` is not always present (paywalled)
 
 ## Combine with
 
-- **OpenAlex** — для citation network analysis (более полный граф)
-- **arXiv** — для recent CS/physics preprints без paywall
-- **CrossRef** — для DOI lookup
-- **PubMed** — для биомедицины
+- **OpenAlex** — for citation network analysis (a more complete graph)
+- **arXiv** — for recent CS/physics preprints without a paywall
+- **CrossRef** — for DOI lookup
+- **PubMed** — for biomedicine
 
 ## Fallback if API down or rate-limited
 
 1. OpenAlex (similar coverage, free, no key)
-2. CrossRef для DOI metadata
-3. Google Scholar через SerpAPI
-4. Direct arXiv API для CS/math/physics
+2. CrossRef for DOI metadata
+3. Google Scholar through SerpAPI
+4. Direct arXiv API for CS/math/physics
 
 ## Notes
 
-- Самый удобный академический API — структурированный, free, no key
-- Поле `openAccessPdf` критично — даёт ссылки на free full-text копии (часто preprint versions paywalled статей)
-- Idiomatic для deepdive workflow
+- The most convenient academic API — structured, free, no key
+- The `openAccessPdf` field is critical — it gives links to free full-text copies (often preprint versions of paywalled articles)
+- Idiomatic for the deepdive workflow

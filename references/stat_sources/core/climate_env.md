@@ -1,6 +1,6 @@
 # Climate & environment
 
-Climate, emissions, environmental data. ESG sustainability — см. `industries/esg_sustainability.md`.
+Climate, emissions, environmental data. ESG sustainability — see `industries/esg_sustainability.md`.
 
 ## Emissions / Climate
 
@@ -9,8 +9,8 @@ Climate, emissions, environmental data. ESG sustainability — см. `industries
 **Access:** OPEN
 **What:** Curated CO2/GHG emissions by country, sector, time series. Per capita, cumulative
 **When:** emission claims, country comparison
-**Quality:** A (gateway к primary sources, e.g., Global Carbon Project)
-**Combine with:** Climate TRACE для independent verification
+**Quality:** A (gateway to primary sources, e.g., Global Carbon Project)
+**Combine with:** Climate TRACE for independent verification
 
 ### Climate TRACE
 **URL:** climatetrace.org
@@ -18,14 +18,14 @@ Climate, emissions, environmental data. ESG sustainability — см. `industries
 **What:** Independent emissions tracking via satellite — facility-level
 **When:** validation of self-reported emissions, granular data
 **Quality:** A (independent methodology)
-**Unique:** не зависит от country self-reports
+**Unique:** does not depend on country self-reports
 
 ### Global Carbon Project
 **URL:** globalcarbonproject.org
 **Access:** OPEN
 **What:** Annual global carbon budget — emissions, sinks, fluxes
 **When:** macro climate analysis
-**Quality:** A — научный consortium
+**Quality:** A — scientific consortium
 
 ### EDGAR (Emissions Database for Global Atmospheric Research)
 **URL:** edgar.jrc.ec.europa.eu
@@ -46,7 +46,7 @@ Climate, emissions, environmental data. ESG sustainability — см. `industries
 **URL:** berkeleyearth.org/data
 **Access:** OPEN
 **What:** Independent temperature records, methodology transparent
-**When:** alternative to NOAA/NASA для cross-validation
+**When:** alternative to NOAA/NASA for cross-validation
 
 ### NASA GISS
 **URL:** data.giss.nasa.gov/gistemp
@@ -126,7 +126,7 @@ Climate, emissions, environmental data. ESG sustainability — см. `industries
 **Access:** OPEN
 **What:** US energy detailed
 **When:** US energy research
-**См. также:** industries/energy.md
+**See also:** industries/energy.md
 
 ## Water
 
@@ -178,7 +178,7 @@ Climate, emissions, environmental data. ESG sustainability — см. `industries
 
 ## Quick reference
 
-| Что ищем | Источник |
+| What we look for | Source |
 |---|---|
 | CO2 emissions by country | OWID + Global Carbon Project |
 | Independent emission verification | Climate TRACE (satellite) |
@@ -194,8 +194,8 @@ Climate, emissions, environmental data. ESG sustainability — см. `industries
 ## Critical reminders
 
 - **Methodology matters.** Climate data — different agencies use different methodologies, may differ by ±0.1°C / 5% emissions. Cite multiple.
-- **Self-reported emissions** unreliable. Climate TRACE satellite > national inventory для verification.
-- **Climate skeptics' arguments** — большинство debunked. Strong consensus + lots of evidence. Apply standard validation (см. validate.md blocks).
+- **Self-reported emissions** unreliable. Climate TRACE satellite > national inventory for verification.
+- **Climate skeptics' arguments** — mostly debunked. Strong consensus + lots of evidence. Apply standard validation (see validate.md blocks).
 
 ## Combining patterns
 
@@ -206,4 +206,4 @@ OWID (gateway) + Global Carbon Project (raw) + Climate TRACE (satellite verifica
 IPCC reports (consensus) + NOAA + Berkeley Earth + NASA GISS (multiple temperature records) + Copernicus (reanalysis)
 
 **Corporate climate claims:**
-SBTi (validated targets) + CDP (disclosure) + company sustainability report + independent ratings (Sustainalytics — partial) + Climate TRACE (facility emissions если applicable)
+SBTi (validated targets) + CDP (disclosure) + company sustainability report + independent ratings (Sustainalytics — partial) + Climate TRACE (facility emissions if applicable)

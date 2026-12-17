@@ -1,52 +1,52 @@
 # Stat sources catalog — README
 
-Как пользоваться и расширять stat_sources каталог.
+How to use and extend the stat_sources catalog.
 
-## Чтение
+## Reading
 
-1. Главный поток или агент сначала читает `INDEX.md` для навигации.
-2. Решает какие core/* и industries/* файлы релевантны.
-3. Загружает только эти файлы (progressive loading — не весь каталог).
-4. Использует записи в `plan.md` Information sourcing strategy.
+1. The main thread or an agent first reads `INDEX.md` for navigation.
+2. Decides which core/* and industries/* files are relevant.
+3. Loads only those files (progressive loading — not the whole catalog).
+4. Uses the entries in `plan.md` Information sourcing strategy.
 
-## Запись каждой entry
+## Writing each entry
 
-Каждая запись имеет одинаковую структуру — это template. Не отклоняйся, иначе теряется compose-ability:
+Every entry has the same structure — this is a template. Do not deviate, otherwise compose-ability is lost:
 
-- `URL` — точная посадочная страница (не главная сайта, если возможно)
-- `Type` — что за тип организации (нужно для bias assessment)
-- `Access` — есть ли paywall, есть ли preview
-- `What's inside` — конкретно какие данные
-- `When to use` — use cases (минимум 2)
-- `How to use` — как навигировать; обязательно search pattern
+- `URL` — the exact landing page (not the site's home page, if possible)
+- `Type` — what type of organization it is (needed for bias assessment)
+- `Access` — whether there is a paywall, whether there is a preview
+- `What's inside` — which data specifically
+- `When to use` — use cases (at least 2)
+- `How to use` — how to navigate; a search pattern is mandatory
 - `Data quality` — credibility / freshness / lag / methodology
-- `Limitations` — что НЕТ; известные biases
-- `Combine with` — какие источники комплементарны
-- `Fallback if blocked` — альтернатива если URL не работает
+- `Limitations` — what is NOT there; known biases
+- `Combine with` — which sources are complementary
+- `Fallback if blocked` — an alternative if the URL does not work
 
-## Когда update'ить
+## When to update
 
-- Источник изменил URL → update немедленно
-- Изменился access (был open, стал paywalled, или наоборот) → update
-- Появился значимо лучший alternative → добавь + пометь старый как "see also"
-- Записан bias revealed → add note в Limitations
+- The source changed its URL → update immediately
+- Access changed (was open, became paywalled, or vice versa) → update
+- A significantly better alternative appeared → add it + mark the old one as "see also"
+- A bias was revealed → add a note in Limitations
 
-## Когда добавлять новую entry
+## When to add a new entry
 
-Только если:
-- Источник будет использован в ≥2 будущих ресёрчах
-- Закрывает gap (нет похожего)
-- Имеет stable URL
+Only if:
+- The source will be used in ≥2 future researches
+- It closes a gap (there is no similar one)
+- It has a stable URL
 
-Не добавляй one-off источники из конкретного ресёрча. Они живут в `sources/NN.md` того ресёрча.
+Do not add one-off sources from a specific research. They live in that research's `sources/NN.md`.
 
-## Категорийная структура
+## Category structure
 
-**core/** — cross-industry источники.
+**core/** — cross-industry sources.
 
-**industries/** — industry-specific. Один файл на industry.
+**industries/** — industry-specific. One file per industry.
 
-Если источник служит нескольким industries (типа BLS — US labor across industries) — он в `core/gov_macro.md`, не в industries/. Industries/ только для **industry-specific** источников.
+If a source serves several industries (like BLS — US labor across industries) — it goes in `core/gov_macro.md`, not in industries/. Industries/ is only for **industry-specific** sources.
 
 ## Quality grades
 
@@ -54,25 +54,25 @@
 - **B (Credibility 3-4):** industry-recognized, has methodology, transparent
 - **C (Credibility 1-2):** self-reported, no methodology, marketing
 
-## Лицензии и legal
+## Licenses and legal
 
-При добавлении нового источника записывай:
-- Лицензия / terms of use (особенно для bulk downloads)
-- Если scraping — что говорит robots.txt
-- Если данные commercial — что говорит license
-- Если данные personal — privacy considerations
+When adding a new source, record:
+- License / terms of use (especially for bulk downloads)
+- If scraping — what robots.txt says
+- If the data is commercial — what the license says
+- If the data is personal — privacy considerations
 
 ## Forbidden sources
 
-НЕ добавлять в каталог:
-- Pirate sites (Sci-Hub, LibGen, Z-Library) — не использовать, в том числе как fallback
-- Sources с stolen data / leaked credentials
+DO NOT add to the catalog:
+- Pirate sites (Sci-Hub, LibGen, Z-Library) — do not use, including as a fallback
+- Sources with stolen data / leaked credentials
 - Sources requiring obfuscation / impersonation
 
 ## Maintenance
 
 Quarterly review:
-- Проверить все URLs (link rot)
-- Обновить freshness/lag для каждого источника
-- Добавить новые источники по обнаруженным gaps
-- Архивировать устаревшие
+- Check all URLs (link rot)
+- Update freshness/lag for each source
+- Add new sources for discovered gaps
+- Archive outdated ones

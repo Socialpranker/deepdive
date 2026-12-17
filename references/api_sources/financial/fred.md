@@ -11,7 +11,7 @@
 
 ## What it returns
 
-JSON с time series data — GDP, CPI, unemployment, interest rates, money supply, commodity prices, exchange rates.
+JSON with time series data — GDP, CPI, unemployment, interest rates, money supply, commodity prices, exchange rates.
 
 ```json
 {
@@ -26,7 +26,7 @@ JSON с time series data — GDP, CPI, unemployment, interest rates, money suppl
 ## Auth setup
 
 1. https://fred.stlouisfed.org/docs/api/api_key.html → request key (instant approval)
-2. В env: `export FRED_API_KEY="..."`
+2. In env: `export FRED_API_KEY="..."`
 
 ## Query patterns
 
@@ -55,7 +55,7 @@ GET /series/observations?series_id=UNRATE&api_key={FRED_API_KEY}&file_type=json
 GET /series/search?search_text={query}&api_key={FRED_API_KEY}&file_type=json
 ```
 
-## Example queries для deepdive
+## Example queries for deepdive
 
 **Phase 4 — macro context:**
 
@@ -65,7 +65,7 @@ GET /series/observations?series_id=UNRATE&observation_start=2020-01-01&observati
 
 ## Limitations
 
-- US-centric (international есть, но менее покрыто)
+- US-centric (international is there, but less covered)
 - Some series have lag (e.g., GDP quarterly)
 
 ## Combine with
@@ -77,4 +77,4 @@ GET /series/observations?series_id=UNRATE&observation_start=2020-01-01&observati
 ## Fallback if API blocked
 
 - WebFetch fred.stlouisfed.org directly
-- HTML версия в `stat_sources/core/gov_macro.md`
+- HTML version in `stat_sources/core/gov_macro.md`

@@ -41,7 +41,10 @@ MIN_PART_WORDS = 3
 QUOTE_ID_RE = re.compile(r"^\[(q\d+)\]\s*")
 QUOTED_RE = re.compile(r"«([^»]+)»|“([^”]+)”|„([^“”]+)[“”]")
 STRAIGHT_QUOTED_RE = re.compile(r'"([^"]+)"')
-ATTRIBUTION_RE = re.compile(r"^(Источник|Source|Раздел|Section|Page|Стр\.?|Перевод|Translation)\s*:", re.IGNORECASE)
+ATTRIBUTION_RE = re.compile(
+    r"^(Источник|Source|Раздел|Section|Page|Стр\.?|Перевод|Translation|来源|出处|章节|页|翻译|译文)\s*[:：]",
+    re.IGNORECASE,
+)
 ELLIPSIS_RE = re.compile(r"\.\.\.|…|\[\s*\.\.\.\s*\]")
 MD_LINK_RE = re.compile(r"!?\[([^\]]*)\]\([^)]*\)")
 TAG_RE = re.compile(r"<[^>]+>")

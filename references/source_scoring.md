@@ -1,321 +1,321 @@
-# Source Scoring — система оценки источников
+# Source Scoring — source rating system
 
-## Содержание
+## Contents
 
-- Шкала Credibility (достоверность)
-- Шкала Recency (актуальность)
-- Шкала Bias (нейтральность)
-- Total и фильтр
-- Скепсис на входе — vendor / self-reported / disputed (до claims-ledger)
-- Provenance — поле `root:` (анти-circular-reporting)
-- Provenance числа — `origin_kind` / `origin_url` / `data_as_of` / `chain_len`
-- Арифметика числа — `numbers.csv`
-- Триангуляция
+- Credibility scale (trustworthiness)
+- Recency scale (timeliness)
+- Bias scale (neutrality)
+- Total and filter
+- Entry skepticism — vendor / self-reported / disputed (before claims-ledger)
+- Provenance — the `root:` field (anti-circular-reporting)
+- Provenance of a number — `origin_kind` / `origin_url` / `data_as_of` / `chain_len`
+- Arithmetic of a number — `numbers.csv`
+- Triangulation
 - Claims-ledger — `claims.csv`
-- Файл sources/NN_slug.md — шаблон
-- Шаблон записи в sources.csv
-- Антипаттерны
+- File sources/NN_slug.md — template
+- Template for an entry in sources.csv
+- Anti-patterns
 
-Каждый собранный источник оценивается по трём осям 1–5. Сумма (max 15) определяет, попадает ли источник в основу выводов.
+Every collected source is rated on three axes, 1–5. The sum (max 15) decides whether the source goes into the basis of the conclusions.
 
-## Шкала Credibility (достоверность)
+## Credibility scale (trustworthiness)
 
-- **5** — Первичный источник: официальный документ музея/института, peer-reviewed статья, оригинальное исследование с открытыми данными, выступление автора-практика.
-- **4** — Авторитетная отраслевая медиа с проверкой фактов: ICOM, Museum-iD, профильные академические журналы без peer-review, доклады ассоциаций.
-- **3** — Общая качественная пресса: Guardian, NYTimes, Коммерсант, РБК — с рабочей редакцией. Книги от издательств с репутацией.
-- **2** — Личный блог эксперта с именем, но без рецензирования. Кейс-стади с маркетинговым уклоном. Неавторизованные пресс-релизы.
-- **1** — Форум, агрегатор слухов, анонимный пост, AI-генерированный контент, страницы с явной прокси-целью (продать, вернуть трафик).
+- **5** — Primary source: an official document of a museum/institute, a peer-reviewed article, an original study with open data, a talk by a practitioner-author.
+- **4** — Authoritative trade media with fact-checking: ICOM, Museum-iD, specialised academic journals without peer review, association reports.
+- **3** — General quality press: Guardian, NYTimes, Kommersant, RBC — with a working editorial office. Books from reputable publishers.
+- **2** — An expert's personal blog, named but not peer-reviewed. Case studies with a marketing slant. Unauthorised press releases.
+- **1** — A forum, a rumour aggregator, an anonymous post, AI-generated content, pages with an obvious proxy goal (sell something, win back traffic).
 
-## Шкала Recency (актуальность)
+## Recency scale (timeliness)
 
-Применяется по умолчанию. Если тема историческая — фиксируй это в плане и пропусти эту шкалу или адаптируй.
+Applied by default. If the topic is historical, record that in the plan and skip this scale or adapt it.
 
-- **5** — Опубликовано <1 года назад
-- **4** — 1–3 года
-- **3** — 3–5 лет
-- **2** — 5–10 лет
-- **1** — >10 лет (если тема актуальная)
+- **5** — Published <1 year ago
+- **4** — 1–3 years
+- **3** — 3–5 years
+- **2** — 5–10 years
+- **1** — >10 years (if the topic is current)
 
-## Шкала Bias (нейтральность)
+## Bias scale (neutrality)
 
-- **5** — Научный/независимый. Раскрывает методологию, источники, ограничения. Готов признать обратное.
-- **4** — Отраслевая нейтральная пресса. Имеет редакционную политику, но видит несколько сторон.
-- **3** — Мейнстрим с известным уклоном. Пишет в своей рамке, но факты проверяет.
-- **2** — Лоббистская позиция. Заявляет цель «отстоять интересы X» открыто или нет.
-- **1** — Явная пропаганда / мошеннический интерес. Игнорирует противоположные данные. Цель — манипуляция.
+- **5** — Scientific/independent. Discloses methodology, sources, limitations. Ready to admit the opposite.
+- **4** — Neutral trade press. Has an editorial policy but sees several sides.
+- **3** — Mainstream with a known slant. Writes within its own frame but checks facts.
+- **2** — A lobbying position. States the goal "defend the interests of X", openly or not.
+- **1** — Open propaganda / fraudulent interest. Ignores opposing data. The goal is manipulation.
 
-## Total и фильтр
+## Total and filter
 
-**Total = Credibility + Recency + Bias** (от 3 до 15). Считает `scripts/build_sources_csv.py`
-по трём осям; `total:` во frontmatter, расходящийся с суммой, перезаписывается в `sources.csv`.
+**Total = Credibility + Recency + Bias** (from 3 to 15). Computed by `scripts/build_sources_csv.py`
+from the three axes; a `total:` in frontmatter that differs from the sum is overwritten in `sources.csv`.
 
-- **12–15** — основа выводов. Цитируй прямо.
-- **8–11** — поддерживающие источники. Используй как подкрепление, но не как единственное основание тезиса.
-- **7 и ниже** — дополнительные материалы. НЕ выводи отсюда. Можешь упомянуть как «также встречается мнение …». `score_claims.py` не считает такой источник плечом триангуляции.
+- **12–15** — basis of the conclusions. Cite directly.
+- **8–11** — supporting sources. Use as reinforcement, but not as the only basis for a thesis.
+- **7 and below** — supplementary material. Do NOT draw conclusions from it. You may mention it as "an opinion is also found that …". `score_claims.py` does not count such a source as a triangulation arm.
 
-## Скепсис на входе — vendor / self-reported / disputed (до claims-ledger)
+## Entry skepticism — vendor / self-reported / disputed (before claims-ledger)
 
-Bias-шкала выше ловит общий уклон, но НЕ специфичную ловушку количественных выводов:
-**источник, который меряет собственный продукт, публикует self-reported бенчмарк, или
-чью цифру прямо оспаривает другой источник.** Red team на Фазе 6 ловит это поздно —
-когда тезис уже в выводах. Пометь на входе, при скоринге каждого источника, ДО того
-как он попадёт в `claims.csv`.
+The Bias scale above catches a general slant, but NOT the specific trap of quantitative conclusions:
+**a source that measures its own product, publishes a self-reported benchmark, or
+whose figure is directly disputed by another source.** The red team in Phase 6 catches this late —
+when the thesis is already in the conclusions. Mark it at entry, while scoring each source, BEFORE
+it gets into `claims.csv`.
 
-**`caveat:` — строгий enum, ровно одно из:** `-` · `vendor` · `self-reported` ·
-`disputed:sNN` (NN — номер оспаривающего источника). **Никакого свободного текста в
-поле** — пояснение («почему vendor», «что именно оспорено») пиши в ТЕЛО файла
-(секция «Контекст автора» или «Что источник даёт»), не в значение поля. Свободный
-текст в `caveat:` ломает машинную обработку (нельзя грепнуть по enum, `eval/validate_structure.py`
-предупредит) и рвёт CSV запятыми. Устаревший источник — это НЕ caveat (для этого есть
-шкала Recency); caveat — только про vendor-конфликт / self-report / спор.
+**`caveat:` is a strict enum, exactly one of:** `-` · `vendor` · `self-reported` ·
+`disputed:sNN` (NN is the number of the disputing source). **No free text in the
+field** — write the explanation ("why vendor", "what exactly is disputed") in the BODY of the file
+(the "Author context" or "What the source gives" section), not in the field value. Free
+text in `caveat:` breaks machine processing (you cannot grep by enum, `eval/validate_structure.py`
+will warn) and breaks the CSV with commas. An outdated source is NOT a caveat (the Recency
+scale exists for that); a caveat is only about a vendor conflict / self-report / dispute.
 
-- **`vendor`** — источник продаёт то, что измеряет (vendor-бенчмарк «наш продукт vs
-  конкурент», кейс с маркетинговым уклоном). Не запрещён — но его **величина** (не
-  направление) недостоверна. Триангулируй направление независимым источником.
-- **`self-reported`** — цифра из собственного замера автора без независимой репликации
-  (заявленный SOTA на своём бенчмарке, «мы достигли X%»).
-- **`disputed:sNN`** — другой собранный источник (sNN) прямо оспаривает эту цифру/вывод.
-  Расхождение само по себе — находка: не выбирай молча «правильную» сторону, покажи спор.
+- **`vendor`** — the source sells what it measures (a vendor benchmark "our product vs
+  a competitor", a case study with a marketing slant). Not forbidden, but its **magnitude** (not
+  the direction) is unreliable. Triangulate the direction with an independent source.
+- **`self-reported`** — a figure from the author's own measurement without independent replication
+  (a claimed SOTA on their own benchmark, "we reached X%").
+- **`disputed:sNN`** — another collected source (sNN) directly disputes this figure/conclusion.
+  The discrepancy is a finding in itself: do not silently pick the "right" side, show the dispute.
 
-Пиши маркер в поле `caveat:` frontmatter источника (`sources/NN.md`) и переноси в
-claims-ledger (см. ниже). Правило симметрично primary-first: **тезис, чей ключевой
-количественный якорь помечен `vendor`/`self-reported`/`disputed`, не получает
-`confidence: high`** — потолок `medium`, а `disputed` без независимого арбитра →
-`low` + явная оговорка в отчёте. Это дешёвый фильтр на входе, НЕ полный adversarial
-проход (тот остаётся на Фазе 6) — цель: чтобы синтез с самого начала знал, какой
-цифре не доверять как единственному основанию.
+Write the marker in the `caveat:` field of the source's frontmatter (`sources/NN.md`) and carry it into the
+claims-ledger (see below). The rule is symmetric to primary-first: **a thesis whose key
+quantitative anchor is marked `vendor`/`self-reported`/`disputed` does not get
+`confidence: high`** — the ceiling is `medium`, and `disputed` without an independent arbiter →
+`low` + an explicit caveat in the report. This is a cheap filter at entry, NOT a full adversarial
+pass (that stays in Phase 6) — the goal is for the synthesis to know from the start which
+figure not to trust as the only basis.
 
-## Provenance — поле `root:` (анти-circular-reporting)
+## Provenance — the `root:` field (anti-circular-reporting)
 
-Десять URL, пересказывающих один пресс-релиз, — это один голос, не десять. Поле
-`root:` во frontmatter заполняет fetch-агент **в момент чтения источника** (тот же
-H7-принцип, что и скоринг: маркирует тот, кто читал):
+Ten URLs retelling one press release are one voice, not ten. The `root:` field
+in frontmatter is filled by the fetch agent **at the moment of reading the source** (the same
+H7 principle as scoring: whoever read it marks it):
 
-- **`own`** — источник сам произвёл материал: собственное исследование, репортаж с
-  собственными интервью, официальный filing, датасет.
-- **`<id корня>`** — источник пересказывает/цитирует чужой материал: короткий стабильный
-  идентификатор корня (`press-release-acme-2026-03`, `study-smith-2024`,
-  `gartner-mq-2025`). Один и тот же корень у разных источников — **одинаковая строка**,
-  иначе дедуп корней не сработает.
+- **`own`** — the source produced the material itself: its own study, reporting with
+  its own interviews, an official filing, a dataset.
+- **`<root id>`** — the source retells/quotes someone else's material: a short stable
+  identifier of the root (`press-release-acme-2026-03`, `study-smith-2024`,
+  `gartner-mq-2025`). The same root in different sources is the **same string**,
+  otherwise root deduplication does not work.
 
-Правило заполнения: если ключевые факты источника прослеживаются к одному внешнему
-материалу — это его root. Если источник компилирует из многих мест с собственным
-анализом — `own`. Не оставлять пустым: непонятно откуда данные — тоже сигнал, пиши
-`unclear` и снижай credibility.
+Filling rule: if the source's key facts trace back to one external
+material, that is its root. If the source compiles from many places with its own
+analysis, `own`. Do not leave it empty: not knowing where the data comes from is also a signal, write
+`unclear` and lower credibility.
 
-**`own` — класс, а не идентификатор.** Два независимых исследования оба честно
-получают `own`, и при подсчёте корней это ДВА разных корня, не один. Поэтому при
-сравнении корней `own` у разных источников считается различными корнями — если
-только это не один и тот же материал (см. правило собственных замеров ниже).
-`unclear` при подсчёте не засчитывается за корень вовсе: неизвестное происхождение
-не подтверждает независимость.
+**`own` is a class, not an identifier.** Two independent studies both honestly
+get `own`, and when counting roots they are TWO different roots, not one. So when
+comparing roots, `own` in different sources counts as different roots — unless
+it is the same material (see the rule on own measurements below).
+`unclear` is not counted as a root at all when counting: unknown origin
+does not confirm independence.
 
-**Собственные замеры: один эксперимент = один корень.** Результаты собственного
-стенда, прогона или эксперимента получают общий root вида `own-lab-<slug>` —
-**одинаковую строку для всех файлов одного эксперимента**, на сколько бы файлов
-ни были разложены результаты (латентность, инъекции, извлечение — это один
-стенд, не три источника). Правило симметрично правилу про пересказ пресс-релиза:
-три среза одного прогона — один голос, не три.
+**Own measurements: one experiment = one root.** Results of your own test bench, run or
+experiment get a common root of the form `own-lab-<slug>` —
+**the same string for all files of one experiment**, however many files
+the results are spread over (latency, injections, extraction — that is one
+bench, not three sources). The rule is symmetric to the rule about retelling a press release:
+three slices of one run are one voice, not three.
 
-Следствие, которое надо применять сознательно: **собственный замер не может дать
-`triangulated` в одиночку** — сколько бы файлов он ни занял, корень один, и
-строка получает `single-root` (потолок confidence `medium`) до появления
-внешнего подтверждения. Замер, вошедший в выводы без внешнего корня, обязан
-нести `caveat: self-reported` (см. «Скепсис на входе» выше).
+A consequence to apply deliberately: **an own measurement cannot give
+`triangulated` alone** — however many files it takes up, the root is one, and the
+row gets `single-root` (confidence ceiling `medium`) until
+external confirmation appears. A measurement that went into the conclusions without an external root must
+carry `caveat: self-reported` (see "Entry skepticism" above).
 
-Поле уходит в `sources.csv` (колонка `root`) и работает в правиле триангуляции Фазы 5:
-статус `triangulated` требует **≥2 различных корней** среди подтверждающих источников
-(см. `phases/p5_claims.md`). Иначе — `single-root`: формально источников много, фактически
-голос один.
+The field goes into `sources.csv` (column `root`) and works in the Phase 5 triangulation rule:
+status `triangulated` requires **≥2 different roots** among the confirming sources
+(see `phases/p5_claims.md`). Otherwise `single-root`: formally there are many sources, in fact
+one voice.
 
-## Provenance числа — `origin_kind` / `origin_url` / `data_as_of` / `chain_len`
+## Provenance of a number — `origin_kind` / `origin_url` / `data_as_of` / `chain_len`
 
-`root` отвечает на вопрос «чей это материал». Для **чисел** этого мало: скилл
-проверяет, что источник процитирован верно (Фаза 6.5 faithfulness), но нигде не
-проверяет, **откуда источник взял цифру и вправе ли он её называть**. Мусорный сайт
-с дословной цитатой проходит faithfulness идеально. Отсюда четыре поля, обязательные
-для любого источника, чьё число ты собираешься использовать:
+`root` answers the question "whose material is this". For **numbers** that is not enough: the skill
+checks that the source is quoted correctly (Phase 6.5 faithfulness), but nowhere
+checks **where the source got the figure and whether it has the right to state it**. A junk site
+with a verbatim quote passes faithfulness perfectly. Hence four fields, mandatory
+for any source whose number you intend to use:
 
-| Поле | Что значит | Как ошибаются |
+| Field | What it means | How people get it wrong |
 |---|---|---|
-| `origin_kind` | КАКОЙ акт произвёл число | пересказ отчёта помечают `measurement` |
-| `origin_url` | документ-производитель | ставят URL страницы, где прочитали |
-| `data_as_of` | дата ДАННЫХ | ставят дату публикации статьи |
-| `chain_len` | длина цепочки пересказов | ставят 0 «по умолчанию» |
+| `origin_kind` | WHICH act produced the number | a retelling of a report is marked `measurement` |
+| `origin_url` | the producing document | they put the URL of the page where they read it |
+| `data_as_of` | the date of the DATA | they put the article's publication date |
+| `chain_len` | length of the retelling chain | they put 0 "by default" |
 
-**Fail-closed правило.** `origin_kind: unknown` **или** `chain_len ≥ 2` **или**
-`data_as_of: unknown` ⇒ число **не входит** в `memo.md`, TL;DR (F1) и блок F9, и
-тезис на нём не получает `confidence: high`. Не «модель решит» — проверяется
-скриптом `scripts/check_number_provenance.py` по `claims.csv` и `sources/`.
+**Fail-closed rule.** `origin_kind: unknown` **or** `chain_len ≥ 2` **or**
+`data_as_of: unknown` ⇒ the number is **not included** in `memo.md`, the TL;DR (F1) and block F9, and
+a thesis resting on it does not get `confidence: high`. Not "the model will decide" — it is checked
+by the script `scripts/check_number_provenance.py` over `claims.csv` and `sources/`.
 
-Неизвестное происхождение — это карантин, а не пропуск. Симметрично правилу
-primary-first: скилл уже отказывается давать `high` без первичного источника; здесь
-он отказывается давать трибуну числу без прослеживаемого производителя.
+Unknown origin is a quarantine, not a pass. Symmetric to the primary-first rule: the skill already refuses to give `high`
+without a primary source; here
+it refuses to give a number a platform without a traceable producer.
 
-Это бьёт по классу, который не ловят ни `recency`, ни `bias`: **цифра-зомби** —
-число, которое годами ходит по сети, а первоисточник мёртв или не существовал. У
-перепечатки 2026 года честная `recency: 5`, честный `bias: 4` и содержательная
-цитата; единственное, что её выдаёт, — невозможность назвать документ, который это
-число произвёл, и дату замера.
+This hits the class that neither `recency` nor `bias` catches: the **zombie figure** —
+a number that has circulated online for years while the original source is dead or never existed. A
+2026 reprint has an honest `recency: 5`, an honest `bias: 4` and a substantive
+quote; the only thing that gives it away is the inability to name the document that produced the
+number and the date of the measurement.
 
-**Не ходи за числами в веб, если есть реестр.** Если метрика покрыта каталогом
-(`stat_sources/`, `api_sources/`), веб-статья с этой цифрой не может быть корнем —
-она указатель на корень. Правило исполняется на Фазе 4.0 (`source_dispatch.md`):
-количественный подвопрос → primary-канал обязан быть registry/API. Дешевле не
-фильтровать мусор на выходе, чем порождать его на входе.
+**Do not go to the web for numbers if there is a registry.** If a metric is covered by a catalogue
+(`stat_sources/`, `api_sources/`), a web article with that figure cannot be a root —
+it is a pointer to the root. The rule is enforced in Phase 4.0 (`source_dispatch.md`):
+quantitative sub-question → the primary channel must be a registry/API. It is cheaper not to
+filter junk at the output than to produce it at the input.
 
-## Арифметика числа — `numbers.csv`
+## Arithmetic of a number — `numbers.csv`
 
-Провенанс отвечает «откуда число». Он не отвечает **«сходится ли оно»**. Процент,
-доля, рост, отношение — это результат вычисления, а вычисление, сделанное прозой,
-никто не повторяет: отчёт печатает `34.2%`, а все последующие слои проверяют, верно
-ли процитирован ИСТОЧНИК, а не верно ли поделено. Транспонированные цифры
-(`34.2` → `43.2`), доли, не дающие 100%, и рост, посчитанный от не той базы,
-проходят liveness, faithfulness и qualifier preservation насквозь.
+Provenance answers "where the number comes from". It does not answer **"does it add up"**. A percentage,
+share, growth, ratio is the result of a calculation, and a calculation done in prose
+is repeated by no one: the report prints `34.2%`, and all later layers check whether the
+SOURCE is quoted correctly, not whether the division is correct. Transposed digits
+(`34.2` → `43.2`), shares that do not sum to 100%, and growth computed from the wrong base
+pass liveness, faithfulness and qualifier preservation straight through.
 
-Поэтому все числа, на которые встаёт отчёт, объявляются машиночитаемо, а
-производные — **пересчитываются скриптом**: `scripts/check_number_arithmetic.py`.
+So all numbers the report stands on are declared in machine-readable form, and
+derived ones are **recomputed by a script**: `scripts/check_number_arithmetic.py`.
 
-**Схема `numbers.csv`** (корень прогона, рядом с `claims.csv`; medium/deep —
-обязателен, shallow — если в memo есть хоть одно производное число):
+**Schema of `numbers.csv`** (run root, next to `claims.csv`; medium/deep —
+mandatory, shallow — if the memo has at least one derived number):
 
-| Поле | Значение |
+| Field | Meaning |
 |---|---|
-| `num_id` | `N1`, `N2`, ... сквозная нумерация |
-| `value` | число как оно напечатано в отчёте (`34.2`) |
+| `num_id` | `N1`, `N2`, ... continuous numbering |
+| `value` | the number as printed in the report (`34.2`) |
 | `unit` | `%`, `$B`, `ms`, `x`, `-` |
-| `kind` | СТРОГИЙ enum: `verbatim` (источник называет это число сам) \| `derived` (мы его вычислили) \| `share` (доля внутри группы, обязан быть `%`) |
-| `formula` | арифметика по именам из `inputs` (`a/b*100`, `(b-a)/a*100`); `-` для `verbatim`/`share`. Только `+ - * / **` и скобки |
-| `inputs` | `a=1710[s03]; b=5000[s03]` — имя=значение[источник]; каждое входное число несёт свой `[sNN]` |
-| `group` | для `kind: share` — имя группы, по которой суммируются доли (`browsers`); иначе `-` |
-| `claim_id` | строка `claims.csv`, которую это число несёт, или `-` |
-| `sources` | id источников через `;` |
-| `as_of` | дата ДАННЫХ (та же семантика, что в `claims.csv`) |
+| `kind` | STRICT enum: `verbatim` (the source states this number itself) \| `derived` (we computed it) \| `share` (a share within a group, must be `%`) |
+| `formula` | arithmetic over the names from `inputs` (`a/b*100`, `(b-a)/a*100`); `-` for `verbatim`/`share`. Only `+ - * / **` and parentheses |
+| `inputs` | `a=1710[s03]; b=5000[s03]` — name=value[source]; each input number carries its own `[sNN]` |
+| `group` | for `kind: share` — the name of the group over which shares are summed (`browsers`); otherwise `-` |
+| `claim_id` | the `claims.csv` row this number carries, or `-` |
+| `sources` | source ids separated by `;` |
+| `as_of` | date of the DATA (same semantics as in `claims.csv`) |
 
-**Что проверяет скрипт:**
+**What the script checks:**
 
-1. `derived` — пересчитывает `formula` по `inputs` и сверяет с `value`. Допуск: 1%
-   относительный или 0.05 абсолютный (округление до целого — не дефект,
-   перестановка цифр — дефект).
-2. `share` — доли одной `group` обязаны давать 100 ± 0.5.
-3. **Fail-closed:** число производной ФОРМЫ (`%`, `×`, `п.п.`, «в N раз») в
-   `memo.md`, у которого нет строки в `numbers.csv`, — ошибка. Незарегистрированное
-   производное число не пересчитал никто.
-4. Гигиена: `kind` из enum, `num_id` уникален, `sources` непусто, `claim_id`
-   разрешается в `claims.csv`, у `derived` есть и `formula`, и `inputs`.
+1. `derived` — recomputes `formula` over `inputs` and compares with `value`. Tolerance: 1%
+   relative or 0.05 absolute (rounding to an integer is not a defect,
+   transposing digits is a defect).
+2. `share` — shares of one `group` must give 100 ± 0.5.
+3. **Fail-closed:** a number of a derived FORM (`%`, `×`, `pp`, "N times") in
+   `memo.md` that has no row in `numbers.csv` is an error. Nobody has recomputed an unregistered
+   derived number.
+4. Hygiene: `kind` from the enum, `num_id` unique, `sources` non-empty, `claim_id`
+   resolves in `claims.csv`, a `derived` row has both `formula` and `inputs`.
 
-**Число, взятое дословно, тоже регистрируется** — как `verbatim`. Иначе правило 3
-не отличает «источник так и сказал» от «мы посчитали и не проверили», и fail-closed
-пришлось бы ослабить до warning. Требование симметрично уже существующему в
-`memo.md`: три ключевых числа с `[sNN]` и `as_of`.
+**A number taken verbatim is also registered** — as `verbatim`. Otherwise rule 3
+cannot tell "the source said so" from "we computed it and did not check", and fail-closed
+would have to be weakened to a warning. The requirement is symmetric to the one already in
+`memo.md`: three key numbers with `[sNN]` and `as_of`.
 
-Это НЕ дубль провенанса: `check_number_provenance.py` судит **происхождение**
-(`origin_kind`, `chain_len`, циркуляция значения по разным корням),
-`check_number_arithmetic.py` — **вычисление**. Число может иметь безупречный
-провенанс и при этом не сходиться.
+This is NOT a duplicate of provenance: `check_number_provenance.py` judges **origin**
+(`origin_kind`, `chain_len`, circulation of the value across different roots),
+`check_number_arithmetic.py` judges the **calculation**. A number can have flawless
+provenance and still not add up.
 
-## Триангуляция
+## Triangulation
 
-Каждое утверждение в финальных выводах должно быть подтверждено **минимум 3 независимыми источниками разного типа И минимум 2 различными первоисточниками (`root:`)**. Например, нельзя обосновать тезис тремя статьями одного автора в одном издании — это один голос, не три. Ровно так же нельзя тремя изданиями, пересказывающими один пресс-релиз, — считай корни, не URL.
+Every statement in the final conclusions must be confirmed by **at least 3 independent sources of different types AND at least 2 different primary sources (`root:`)**. For example, you cannot support a thesis with three articles by one author in one publication — that is one voice, not three. Likewise you cannot with three publications retelling one press release — count roots, not URLs.
 
-Если есть ≥ 3 источников, но все одного типа (например, только медиа) — пометить «требует подтверждения первичным источником».
+If there are ≥ 3 sources but all of one type (for example, only media), mark it "needs confirmation by a primary source".
 
-Если совсем нет противников позиции в источниках — это сигнал. Возможно:
-- Тема плохо исследована (тогда честно: «литературы по теме мало, выводы предварительные»).
-- Эхокамера / мы плохо ищем (тогда отдельный поиск с противоположным запросом).
+If there are no opponents of the position at all among the sources, that is a signal. Possibly:
+- The topic is poorly researched (then say so honestly: "there is little literature on the topic, conclusions are preliminary").
+- An echo chamber / we are searching badly (then a separate search with the opposite query).
 
 ## Claims-ledger — `claims.csv`
 
-С этой версии триангуляция трекается не только «в уме» при синтезе, а отдельным
-артефактом-ledger рядом с `sources.csv`. Заполняется в Фазе 5 (см. `phases/p5_claims.md`)
-из index-строк и claim-кандидатов, которые вернули fetch sub-agents (см.
-`subagents_v2.md`) — каждый агент сам замечает, какой тезис подтверждает его
-подтема, и передаёт кандидат-строку, а не оставляет это на «вспомнить в конце».
+Starting with this version, triangulation is tracked not only "in the head" during synthesis but in a separate
+ledger artifact next to `sources.csv`. It is filled in Phase 5 (see `phases/p5_claims.md`)
+from index rows and claim candidates returned by the fetch sub-agents (see
+`subagents_v2.md`) — each agent itself notices which thesis its
+sub-topic confirms and passes a candidate row, rather than leaving it to "remember at the end".
 
-**Схема:**
+**Schema:**
 
-| Поле | Значение |
+| Field | Meaning |
 |---|---|
-| `claim_id` | `CL1`, `CL2`, ... сквозная нумерация |
-| `claim` | тезис одной строкой |
-| `hypothesis` | `H1`-`H4` или `-` если тезис не привязан к гипотезе плана |
-| `sources` | id источников через `;` (`s01;s07;s12`) |
-| `source_types` | типы через `;`, тот же порядок что `sources` (`primary;academic;industry`) |
-| `roots` | корни через `;`, тот же порядок что `sources` (`own;study-smith-2024;own`) — берутся из `root:` во frontmatter каждого источника; нужны для третьего условия триангуляции |
-| `paths` | пути обнаружения через `;`, тот же порядок что `sources` — берутся из `discovery_path:`; нужны для четвёртого условия |
+| `claim_id` | `CL1`, `CL2`, ... continuous numbering |
+| `claim` | the thesis in one line |
+| `hypothesis` | `H1`-`H4` or `-` if the thesis is not tied to a hypothesis of the plan |
+| `sources` | source ids separated by `;` (`s01;s07;s12`) |
+| `source_types` | types separated by `;`, same order as `sources` (`primary;academic;industry`) |
+| `roots` | roots separated by `;`, same order as `sources` (`own;study-smith-2024;own`) — taken from `root:` in each source's frontmatter; needed for the third triangulation condition |
+| `paths` | discovery paths separated by `;`, same order as `sources` — taken from `discovery_path:`; needed for the fourth condition |
 | `status` | `triangulated` \| `contested` \| `weak` \| `single-type` \| `single-root` \| `single-path` \| `contradicted` \| `data-insufficient` |
 | `confidence` | `high` \| `medium` \| `low` |
-| `primary_source` | `Y` \| `N` — есть ли среди sources хотя бы один Credibility=5 первичный |
-| `source_caveat` | `-` \| `vendor` \| `self-reported` \| `disputed:sNN` — маркер скепсиса на входе (см. выше); не-`-` понижает потолок confidence |
-| `dissent` | id источников, ПРОТИВОРЕЧАЩИХ этому тезису, через `;` (`s12;s19`), или `-`. Заполняется из `dissent`/`contradictions` в JSON суб-агентов |
-| `as_of` | дата ДАННЫХ ключевого числа тезиса (`2025-Q3`), `unknown` если число есть, а даты нет, `-` если тезис не количественный |
+| `primary_source` | `Y` \| `N` — whether the sources include at least one Credibility=5 primary |
+| `source_caveat` | `-` \| `vendor` \| `self-reported` \| `disputed:sNN` — the entry-skepticism marker (see above); anything other than `-` lowers the confidence ceiling |
+| `dissent` | ids of sources CONTRADICTING this thesis, separated by `;` (`s12;s19`), or `-`. Filled from `dissent`/`contradictions` in the sub-agents' JSON |
+| `as_of` | date of the DATA of the thesis's key number (`2025-Q3`), `unknown` if there is a number but no date, `-` if the thesis is not quantitative |
 
-**Контракт заголовка.** Колонки выше — ровно в этом порядке; после них разрешены только `claim_class`, `evidence_kind`, `plain`, `detail`. У `numbers.csv` — колонки из его схемы в том порядке, плюс опциональный `label`. Иначе `validate_phases.py` красный на любой глубине: аудит нашёл 26 вариантов заголовка `numbers.csv`, и правило, не нашедшее свою колонку, молча не срабатывало.
+**Header contract.** The columns above are in exactly this order; after them only `claim_class`, `evidence_kind`, `plain`, `detail` are allowed. `numbers.csv` has the columns from its schema in that order, plus the optional `label`. Otherwise `validate_phases.py` is red at any depth: the audit found 26 variants of the `numbers.csv` header, and a rule that did not find its column silently did not fire.
 
-**`claim_class`** — `empirical` (по умолчанию) | `documentary`. Documentary — тезис о содержании документа («152-ФЗ требует согласия родителя», «тариф Pro стоит $20»): high на одном первичном источнике законен, сам документ — доказательство. На вторичном пересказе документа — потолок medium, как у всех. Эмпирический тезис о мире (рост, эффект, доля) documentary не бывает, даже если взят из отчёта.
+**`claim_class`** — `empirical` (default) | `documentary`. Documentary is a thesis about the content of a document ("152-FZ requires parental consent", "the Pro plan costs $20"): high on one primary source is legitimate, the document itself is the evidence. On a secondary retelling of the document the ceiling is medium, as for everything. An empirical thesis about the world (growth, effect, share) is never documentary, even if taken from a report.
 
-**Считает скрипт.** `status`, `confidence` (как потолок), `source_types`, `roots`, `paths`, `primary_source` заполняет `scripts/score_claims.py --write` по `sources.csv`; модель их не выставляет. Плечо триангуляции — уникальный нормализованный URL (без `www`, фрагмента и utm-меток), не тонкий источник и не `total < 8`. `root: own` у разных источников — разные корни, `unclear` — не корень. Пустой `root:`/`discovery_path:` считается одним общим «неизвестно»: независимость, которую никто не записал, — не независимость. Одна строка — одно утверждение: `;` или два предложения в `claim` — составной тезис, finish красный.
+**The script computes.** `status`, `confidence` (as a ceiling), `source_types`, `roots`, `paths`, `primary_source` are filled by `scripts/score_claims.py --write` from `sources.csv`; the model does not set them. A triangulation arm is a unique normalised URL (without `www`, fragment and utm tags), not a thin source and not `total < 8`. `root: own` in different sources are different roots, `unclear` is not a root. An empty `root:`/`discovery_path:` counts as one shared "unknown": independence that nobody recorded is not independence. One row is one statement: `;` or two sentences in `claim` is a compound thesis, finish is red.
 
-**Механическая триангуляция:** `status: triangulated` ⟺ ≥3 источника **И** ≥2 разных
-типа **И** ≥2 различных корня (`root:`) **И** ≥2 различных пути обнаружения
-(`discovery_path:`). Это проверяется подсчётом полей `sources`/`source_types`/`roots`/`paths`,
-не повторным чтением содержания — поэтому его считает `score_claims.py --write`, а не модель (`model_routing.md`, Phase 5).
+**Mechanical triangulation:** `status: triangulated` ⟺ ≥3 sources **AND** ≥2 different
+types **AND** ≥2 different roots (`root:`) **AND** ≥2 different discovery paths
+(`discovery_path:`). This is checked by counting the fields `sources`/`source_types`/`roots`/`paths`,
+not by re-reading the content — so it is counted by `score_claims.py --write`, not by the model (`model_routing.md`, Phase 5).
 
-**Тонкий источник — не плечо триангуляции.** Файл с меньше чем 2 дословными
-цитатами или с `access:` PARTIAL/closed/paywalled/abstract-only в подсчёт четырёх
-условий не входит: перефетчить лестницей (`scripts/fetch_source.py`) либо понизить
-статус тезиса. `validate_phases.py` даёт error, если `triangulated` стоит только на
-таких источниках.
+**A thin source is not a triangulation arm.** A file with fewer than 2 verbatim
+quotes or with `access:` PARTIAL/closed/paywalled/abstract-only does not enter the count of the four
+conditions: re-fetch with the ladder (`scripts/fetch_source.py`) or lower the status
+of the thesis. `validate_phases.py` gives an error if `triangulated` rests only on
+such sources.
 
-Третье условие (корни) — не факультативное: без него десять URL, пересказывающих один
-пресс-релиз, проходят как десять голосов.
+The third condition (roots) is not optional: without it ten URLs retelling one
+press release pass as ten votes.
 
-**Четвёртое условие (пути обнаружения) — против конформизма поиска.** Первые три
-считают, насколько различны сами источники; ни одно не смотрит, насколько различно
-их *искали*. Суб-агенты получают один шаблон промпта, одну модель и один поисковый
-индекс — их траектории коррелированы по конструкции (Anthropic Frontier Red Team,
-13.08.2026: агенты «низкодисперсны», при совпадении контекста/скаффолда/модели
-совпадают и действия — 18 из 30 выбрали одинаковое имя ветки). Три источника разных
-типов и корней, вытащенные одной формулировкой из одного канала, — это одна выборка
-из одного распределения, а не три голоса. Все источники с одним `discovery_path` ⇒
-`single-path`, потолок confidence `medium`.
+**The fourth condition (discovery paths) is against search conformism.** The first three
+count how different the sources themselves are; none looks at how different
+the ways they were *searched for* are. Sub-agents get one prompt template, one model and one search
+index — their trajectories are correlated by construction (Anthropic Frontier Red Team,
+13.08.2026: agents are "low-variance", and when context/scaffold/model coincide
+the actions coincide — 18 of 30 picked the same branch name). Three sources of different
+types and roots, pulled out with one wording from one channel, are one sample
+from one distribution, not three votes. All sources with one `discovery_path` ⇒
+`single-path`, confidence ceiling `medium`.
 
-Полный разбор статусов при невыполнении условий — `phases/p5_claims.md` «Triangulation rule»;
-здесь и там формулировка обязана совпадать дословно по всем четырём условиям.
+The full breakdown of statuses when conditions are not met is in `phases/p5_claims.md` "Triangulation rule";
+here and there the wording must match verbatim on all four conditions.
 
-**Правило dissent (защита меньшинства).** Триангуляция по построению — правило
-большинства: три источника бьют один. В ресёрче это часто неверно — одинокий
-regulatory filing прав против трёх пересказов отраслевой прессы. Второй
-эпистемический сбой ровно противоположен первому: доверчивость наказывается
-триангуляцией, а вот **скрытый профиль** (решающая информация есть только у
-одного участника, а группа сходится на общем знании) триангуляцией *создаётся*.
-Один регулятор скептицизма не чинит оба — нужен явный носитель несогласия:
+**Dissent rule (protection of the minority).** Triangulation is by construction a
+majority rule: three sources beat one. In research that is often wrong — a lone
+regulatory filing is right against three retellings in the trade press. The second
+epistemic failure is exactly the opposite of the first: credulity is punished by
+triangulation, but a **hidden profile** (the decisive information is held by only
+one participant while the group converges on shared knowledge) is *created* by triangulation.
+One skepticism regulator does not fix both — an explicit carrier of disagreement is needed:
 
-- `dissent` ≠ `-` и среди противоречащих есть источник с `type: Primary` **или**
-  `credibility ≥ 4` ⇒ статус **`contested`**, а не `triangulated`, каким бы ни было
-  большинство. Потолок confidence — `medium`.
-- `contested` обязан попасть в отчёт **обеими** позициями, с явным основанием
-  выбора («принята позиция A, потому что s07 — первичный filing, а s03/s11/s14
-  сводятся к пресс-релизу s02»), а не усредниться в одну формулировку.
-- Погасить dissent можно только содержательно: показать методологическую ошибку
-  несогласного источника или найти независимое подтверждение большинства
-  (другой корень И другой путь). Понизить `credibility` несогласному, чтобы
-  правило не срабатывало, — подгонка ledger'а под желаемый вывод.
-- Пустой `dissent` у claim в спорной теме — сам по себе подозрителен: значит
-  оппозицию не искали. Это вход в gap-волну, а не признак прочности.
+- `dissent` ≠ `-` and among the contradicting ones there is a source with `type: Primary` **or**
+  `credibility ≥ 4` ⇒ status **`contested`**, not `triangulated`, whatever the
+  majority. The confidence ceiling is `medium`.
+- `contested` must get into the report with **both** positions, with an explicit basis
+  for the choice ("position A accepted because s07 is a primary filing, and s03/s11/s14
+  reduce to press release s02"), and not be averaged into one wording.
+- Dissent can be dismissed only on the merits: show a methodological error
+  in the dissenting source or find independent confirmation of the majority
+  (another root AND another path). Lowering the `credibility` of the dissenter so that the
+  rule does not fire is fitting the ledger to the desired conclusion.
+- An empty `dissent` on a claim in a contested topic is suspicious in itself: it means
+  the opposition was not searched for. It is an input to the gap wave, not a sign of strength.
 
-**Primary-first правило:** `confidence: high` разрешён ТОЛЬКО если `primary_source: Y`.
-Без первичного источника — потолок `medium`, даже если формально triangulated по
-количеству и разнотипности. Причина: три вторичных пересказа одного и того же
-первичного факта легко создают иллюзию независимого подтверждения.
+**Primary-first rule:** `confidence: high` is allowed ONLY if `primary_source: Y`.
+Without a primary source the ceiling is `medium`, even if formally triangulated by
+count and variety of types. Reason: three secondary retellings of the same
+primary fact easily create an illusion of independent confirmation.
 
-**Caveat-правило (симметрично primary-first):** если `source_caveat` ≠ `-`, потолок
-confidence — `medium` (для `vendor`/`self-reported`), а `disputed:sNN` без независимого
-арбитра → `low` + оговорка в отчёте. Ключевой количественный якорь тезиса на
-vendor/self-reported/оспоренной цифре недостоверен по величине — синтез должен об этом
-знать до выводов, а не узнать от red team.
+**Caveat rule (symmetric to primary-first):** if `source_caveat` ≠ `-`, the confidence
+ceiling is `medium` (for `vendor`/`self-reported`), and `disputed:sNN` without an independent
+arbiter → `low` + a caveat in the report. A thesis's key quantitative anchor
+on a vendor/self-reported/disputed figure is unreliable in magnitude — the synthesis must know this
+before the conclusions, not learn it from the red team.
 
-**Пример:**
+**Example:**
 
 ```csv
 claim_id,claim,hypothesis,sources,source_types,roots,paths,status,confidence,primary_source,source_caveat,dissent,as_of
@@ -324,37 +324,37 @@ CL2,"CDC tooling adds >200ms p99 latency at scale",H2,s09;s14,industry;industry,
 CL3,"Vendor X claims zero-downtime migration",-,s22,industry,own,web-general|vendor X migration|en,weak,low,N,vendor,-,-
 CL4,"Product Z beats competitors 3.4x on benchmark",H3,s31,industry,own,web-general|product Z benchmark|en,weak,low,N,disputed:s33,s33,2025-Q4
 CL5,"Adoption of X doubled year over year",H1,s18;s19;s27,industry;general-media;industry,press-release-acme-2026-03;press-release-acme-2026-03;press-release-acme-2026-03,web-general|X adoption growth|en;news-current|X adoption|en;web-general|X adoption growth|en,single-root,medium,N,-,-,2026-Q1
-CL6,"Регулятор допускает практику Y без ограничений",H2,s41;s44;s52,industry;general-media;industry,assoc-brief-2026;assoc-brief-2026;own,web-general|Y regulation|ru;news-current|Y разрешено|ru;web-general|Y практика|ru,contested,medium,N,-,s60,2026-Q2
+CL6,"The regulator permits practice Y without restrictions",H2,s41;s44;s52,industry;general-media;industry,assoc-brief-2026;assoc-brief-2026;own,web-general|Y regulation|en;news-current|Y permitted|en;web-general|Y practice|en,contested,medium,N,-,s60,2026-Q2
 ```
 
-`CL6` — работа правила dissent: три источника, два типа, формально почти
-triangulated, но `s60` (первичный документ регулятора) им противоречит ⇒
-`contested`, обе позиции в отчёт. `CL2` — все источники найдены одним запросом в
-одном канале: `paths` совпадают, независимость мнимая.
+`CL6` shows the dissent rule at work: three sources, two types, formally almost
+triangulated, but `s60` (the regulator's primary document) contradicts them ⇒
+`contested`, both positions go into the report. In `CL2` all sources were found with one query in
+one channel: the `paths` coincide, the independence is imaginary.
 
-**Три колонки для человеческой версии** (дописываются в конец строки; старые прогоны без них собираются, но с предупреждением):
+**Three columns for the human version** (appended to the end of the row; old runs without them still assemble, but with a warning):
 
-| Колонка | Что | Пример |
+| Column | What | Example |
 |---|---|---|
-| `evidence_kind` | тип материала: `fact` (факт, событие) · `study` (исследование) · `position` (позиция, мнение — кто говорит и его интерес) · `product` (продукт, цена, предложение) · `case` (кейс, инцидент) · `norm` (норма, правило) · `absence` (искали — не нашли) | `product` |
-| `plain` | тот же тезис для человека без контекста: одна фраза, без кодов и жаргона скилла | «Непрерывная проверка с публичным значком уже продаётся — минимум 4 продукта за $9–50 в месяц» |
-| `detail` | строка, которой требует тип: для `study` — метод, выборка, слабое место; для `position` — кто и его интерес; для `product` — кто, для кого, когда проверено; для `absence` — где искали | «VibeLegit, VibeSafely и др. Проверяют безопасность, не бизнес-правила» |
+| `evidence_kind` | type of material: `fact` (fact, event) · `study` (research) · `position` (position, opinion — who speaks and their interest) · `product` (product, price, offer) · `case` (case, incident) · `norm` (norm, rule) · `absence` (searched — not found) | `product` |
+| `plain` | the same thesis for a person without context: one phrase, no codes and no skill jargon | "Continuous checking with a public badge is already on sale — at least 4 products for $9–50 a month" |
+| `detail` | the line required by the type: for `study` — method, sample, weak spot; for `position` — who and their interest; for `product` — who, for whom, when checked; for `absence` — where searched | "VibeLegit, VibeSafely and others. They check security, not business rules" |
 
-Цифры типа не получают — они уже в `numbers.csv`; там же опциональная колонка `label` — что это за число, словами.
+Numbers get no kind — they are already in `numbers.csv`; there is also an optional column `label` — what the number is, in words.
 
-**Дыры (status ≠ triangulated) → gap-волна.** См. `phases/p5_claims.md` «Gap-волна»: точечный
-`deepdive-fetcher` на конкретную дыру, максимум 2 круга, иначе честно
+**Holes (status ≠ triangulated) → gap wave.** See `phases/p5_claims.md` "Gap wave": a targeted
+`deepdive-fetcher` on the specific hole, at most 2 rounds, otherwise honestly
 `status: data-insufficient`.
 
-## Файл sources/NN_slug.md — шаблон
+## File sources/NN_slug.md — template
 
-Каждый источник = отдельный файл. Это долгосрочная память исследования — через месяц возвращаешься и видишь цитаты с метаданными без перечитывания отчёта.
+Each source = a separate file. This is the research's long-term memory — a month later you come back and see quotes with metadata without rereading the report.
 
-Нумерация сквозная (`01`, `02`, ...). Slug в имени файла — короткий, по теме источника.
+Numbering is continuous (`01`, `02`, ...). The slug in the file name is short, on the topic of the source.
 
-Поля заголовка делятся на две группы. Поля загрузки (`access`, `fetched`, `fetch_tier`, `fetch_note`, `content_kind`, `content_sha256`, `snapshot`, `text`) пишет `scripts/stamp_sources.py` из `.fetch/*.json`, который сохраняет `fetch_source.py --meta`; руками их не переписывать. Модель заполняет только поля суждения: тип, оценки, корень, путь находки, связь с гипотезами. Сумму оценок (`total`) не писать: её считает `build_sources_csv.py` из трёх осей.
+The header fields fall into two groups. The fetch fields (`access`, `fetched`, `fetch_tier`, `fetch_note`, `content_kind`, `content_sha256`, `snapshot`, `text`) are written by `scripts/stamp_sources.py` from `.fetch/*.json`, which `fetch_source.py --meta` saves; do not rewrite them by hand. The model fills in only the judgement fields: type, scores, root, discovery path, link to hypotheses. Do not write the sum of scores (`total`): `build_sources_csv.py` computes it from the three axes.
 
-Поле `text:` обязательно. Это путь к сохранённому тексту страницы (`.fetch/sNN.md` для HTML, `.fetch/sNN.txt` для PDF с текстовым слоем), и по нему `check_source_quotes.py` проверяет, что каждая цитата есть в тексте дословно. Если текст не сохранён (страница взята через WebFetch, который отдаёт пересказ, или PDF оказался сканом), пиши `text: -`: цитаты такого источника проверить нельзя, и он считается тонким, то есть не идёт плечом триангуляции.
+The `text:` field is mandatory. It is the path to the saved page text (`.fetch/sNN.md` for HTML, `.fetch/sNN.txt` for a PDF with a text layer), and `check_source_quotes.py` uses it to check that each quote is in the text verbatim. If the text is not saved (the page was taken through WebFetch, which returns a retelling, or the PDF turned out to be a scan), write `text: -`: the quotes of such a source cannot be checked, and it counts as thin, that is, it is not a triangulation arm.
 
 ```markdown
 ---
@@ -364,88 +364,88 @@ title: <Title>
 author: <Author Name>
 date: 2024-03-15
 language: en
-type: Primary                    # СТРОГИЙ enum: Primary | Academic | Industry-media | General-media | Expert-blog | Forum | Other
-channel: web-general             # из channels.md (web-general | academic | preprint-servers | code-github | forum-discussion | ...)
+type: Primary                    # STRICT enum: Primary | Academic | Industry-media | General-media | Expert-blog | Forum | Other
+channel: web-general             # from channels.md (web-general | academic | preprint-servers | code-github | forum-discussion | ...)
 credibility: 5
 recency: 4
-bias: 4                          # шкала нейтральности: 5 = независимый/научный, 1 = пропаганда
-caveat: -                        # СТРОГИЙ enum: - | vendor | self-reported | disputed:sNN. Пояснение в теле файла
-root: own                        # own | короткий id первоисточника ("study-smith-2024")
-discovery_path: web-general|EU vertical farming yield 2025|en   # <канал>|<точный запрос>|<язык>
-origin_kind: -                   # для источников с числами: measurement | registry | filing | survey | model-estimate | secondary | unknown | -
-origin_url: -                    # URL документа, произвёдшего число; `-`, если не нашёл
-data_as_of: -                    # дата данных (2025-Q3), не публикации; unknown | -
-chain_len: 0                     # 0 сам произвёл число, 1 пересказ первички, 2+ пересказ пересказа
-used: Y                          # Y в основе выводов, N только контекст
+bias: 4                          # neutrality scale: 5 = independent/scientific, 1 = propaganda
+caveat: -                        # STRICT enum: - | vendor | self-reported | disputed:sNN. Explanation goes in the body of the file
+root: own                        # own | short id of the original source ("study-smith-2024")
+discovery_path: web-general|EU vertical farming yield 2025|en   # <channel>|<exact query>|<language>
+origin_kind: -                   # for sources with numbers: measurement | registry | filing | survey | model-estimate | secondary | unknown | -
+origin_url: -                    # URL of the document that produced the number; `-` if not found
+data_as_of: -                    # date of the data (2025-Q3), not of publication; unknown | -
+chain_len: 0                     # 0 produced the number itself, 1 retelling of the primary, 2+ retelling of a retelling
+used: Y                          # Y basis of the conclusions, N context only
 hypothesis_evidence:
-  H1: supports                   # supports | contradicts | partial | neutral, причина одной фразой в «Разборе»
+  H1: supports                   # supports | contradicts | partial | neutral, reason in one phrase in the "Analysis"
   H2: contradicts
-# ниже пишет stamp_sources.py
+# written below by stamp_sources.py
 access: OPEN                     # OPEN | PARTIAL | PAYWALLED | paywalled-abstract-only | closed | archive-restored | GRAY-AREA-SOURCE
 fetched: 2026-05-21
 fetch_tier: http                 # http | browser | browser-pane | webfetch
-fetch_note: -                    # - | open copy via <маршрут>: <url> | AI-исключение в robots | robots-disallowed, operator-overridden
+fetch_note: -                    # - | open copy via <route>: <url> | AI exception in robots | robots-disallowed, operator-overridden
 content_kind: html               # html | pdf | feed | text
 content_sha256: <hash>
 snapshot: <run>/.fetch/s03.snapshot.bin
-text: <run>/.fetch/s03.md        # `-`, если текст страницы не сохранён
+text: <run>/.fetch/s03.md        # `-` if the page text is not saved
 ---
 
 # <Title>
 
 ## Summary
-2–4 предложения своими словами: что источник говорит по теме.
+2–4 sentences in your own words: what the source says on the topic.
 
 ## Key quotes
 
-> [q1] «Прямая цитата — дословно, как в сохранённом тексте.»
-> *— Раздел 2, страница 34*
+> [q1] "Direct quote — verbatim, as in the saved text."
+> *— Section 2, page 34*
 
-> [q2] «Вторая цитата. Пропуск внутри обозначай … и бери с каждой стороны не меньше трёх слов.»
+> [q2] "Second quote. Mark an omission inside with … and take at least three words on each side."
 > *— Section "Methodology"*
 
-## Разбор
+## Analysis
 
-- **Гипотезы:** H1 supports, потому что q1 прямо утверждает X; H2 contradicts, автор утверждает обратное (q2).
-- **Тип утверждения:** измерение | мнение | маркетинг, по тезису, на который мы опираемся.
-- **Метод и данные:** как получено (замер, выборка N, опрос, кейс одной компании, «по нашему опыту»); нет метода, так и написать.
-- **Где применимо:** версия, масштаб, отрасль, год; где вывод уже не работает.
-- **Модальность дословно:** «may», «typically», «in our tests», как в оригинале, без усиления.
-- **Ограничения и интерес автора:** кто автор, что продаёт, чего источник не проверял.
+- **Hypotheses:** H1 supports, because q1 directly states X; H2 contradicts, the author states the opposite (q2).
+- **Claim type:** measurement | opinion | marketing, for the thesis we rely on.
+- **Method and data:** how it was obtained (measurement, sample N, survey, a single company's case, "in our experience"); if there is no method, say so.
+- **Where applicable:** version, scale, industry, year; where the conclusion no longer works.
+- **Modality verbatim:** "may", "typically", "in our tests", as in the original, without strengthening.
+- **Limitations and the author's interest:** who the author is, what they sell, what the source did not check.
 
-## Связанные источники
+## Related sources
 
-- s07 — тот же автор, другая публикация (риск двойного счёта при триангуляции)
-- s12 — противоположная позиция
+- s07 — same author, another publication (risk of double counting in triangulation)
+- s12 — opposing position
 ```
 
-Цитату копируй из сохранённого текста, не из памяти и не из пересказа: `check_source_quotes.py` сравнивает её с текстом без учёта регистра, пунктуации и переносов, но слова должны совпасть. Номер `[qN]` нужен, чтобы отчёт о проверке называл конкретную цитату. Контекст ±1 предложение бери, когда без него теряются модальность или условия.
+Copy the quote from the saved text, not from memory and not from a retelling: `check_source_quotes.py` compares it with the text ignoring case, punctuation and line breaks, but the words must match. The `[qN]` number is needed so that the check report names a specific quote. Take ±1 sentence of context when without it modality or conditions are lost.
 
-Карточку пишет `sonnet` батчами по 5–8 файлов после fetch (`phases/p4_search.md` 4.1); fetcher на `haiku` её не заполняет. Разделы «Поддерживает гипотезы» и «Противоречит» убраны 16.12.2026: они дублировали `hypothesis_evidence`.
+The card is written by `sonnet` in batches of 5–8 files after fetch (`phases/p4_search.md` 4.1); the fetcher on `haiku` does not fill it in. The sections "Supports hypotheses" and "Contradicts" were removed on 16.12.2026: they duplicated `hypothesis_evidence`.
 
-## Шаблон записи в sources.csv
+## Template for an entry in sources.csv
 
-Индекс всех источников, обновляется по мере добавления.
+An index of all sources, updated as they are added.
 
 ```csv
 №,URL,Title,Type,Channel,Access,Author,Date,Credibility,Recency,Bias,Total,Used,File,Note
-1,https://vam.ac.uk/...,V&A Open Storage,Primary,web-general,OPEN,V&A Curator,2023-11,5,4,4,13,Y,sources/01_vam-open-storage.md,Прямой источник
-2,https://museum-id.com/...,Museum-iD article,Industry-media,industry-reports,OPEN,J. Smith,2024-02,4,5,4,13,Y,sources/02_museum-id.md,Поддержка H1
-3,https://reddit.com/...,Reddit thread,Forum,forum-discussion,OPEN,anon,2024-09,1,5,3,9,N,sources/03_reddit.md,Только публичная реакция
+1,https://vam.ac.uk/...,V&A Open Storage,Primary,web-general,OPEN,V&A Curator,2023-11,5,4,4,13,Y,sources/01_vam-open-storage.md,Direct source
+2,https://museum-id.com/...,Museum-iD article,Industry-media,industry-reports,OPEN,J. Smith,2024-02,4,5,4,13,Y,sources/02_museum-id.md,Supports H1
+3,https://reddit.com/...,Reddit thread,Forum,forum-discussion,OPEN,anon,2024-09,1,5,3,9,N,sources/03_reddit.md,Public reaction only
 ```
 
 `Type`: Primary / Academic / Industry-media / General-media / Expert-blog / Forum / Other.
-`Channel`: значение из channels.md (web-general / academic / preprint-servers / code-github / etc).
+`Channel`: a value from channels.md (web-general / academic / preprint-servers / code-github / etc).
 `Access`: OPEN / PARTIAL / paywalled-abstract-only / closed / archive-restored.
 
-## Антипаттерны
+## Anti-patterns
 
-- ❌ Принимать первый найденный источник без оценки.
-- ❌ Использовать форум-цитаты как доказательство тезиса.
-- ❌ Брать новость 5-10 лет давности про быстро меняющуюся тему.
-- ❌ Одного автора цитировать как «независимое подтверждение» в нескольких разных публикациях — это один голос.
-- ❌ Помечать источник «total 12+» без пересчёта — пересчитывай явно.
-- ❌ Парафразить цитаты в `sources/NN.md` — только дословные.
-- ❌ Сжимать все источники в один файл — теряется поиск, переиспользование, ссылка из отчёта.
-- ❌ Ставить `confidence: high` в `claims.csv` без primary-источника — нарушает primary-first правило, даже если формально 3+ источника разного типа.
-- ❌ Оставлять строку `claims.csv` без статуса после первого прохода — прогони gap-волну (Фаза 4.5), максимум 2 круга, потом честно `data-insufficient`.
+- ❌ Accepting the first source found without rating it.
+- ❌ Using forum quotes as proof of a thesis.
+- ❌ Taking a 5-10-year-old news item on a fast-changing topic.
+- ❌ Citing one author as "independent confirmation" in several different publications — that is one voice.
+- ❌ Marking a source "total 12+" without recounting — recount explicitly.
+- ❌ Paraphrasing quotes in `sources/NN.md` — verbatim only.
+- ❌ Compressing all sources into one file — you lose search, reuse, and the link from the report.
+- ❌ Setting `confidence: high` in `claims.csv` without a primary source — violates the primary-first rule, even if formally there are 3+ sources of different types.
+- ❌ Leaving a `claims.csv` row without a status after the first pass — run the gap wave (Phase 4.5), at most 2 rounds, then honestly `data-insufficient`.

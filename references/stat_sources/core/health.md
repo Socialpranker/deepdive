@@ -1,6 +1,6 @@
 # Health / Medical / Public health
 
-Medical data, public health, clinical trials. Для pharma industry-specific смотри `industries/pharma.md`.
+Medical data, public health, clinical trials. For the pharma industry-specific, see `industries/pharma.md`.
 
 ## Public health agencies
 
@@ -36,7 +36,7 @@ Medical data, public health, clinical trials. Для pharma industry-specific с
 **URL:** ourworldindata.org/health
 **Access:** OPEN
 **What:** Curated visualizations of global health data (uses WHO/IHME)
-**When:** quick gateway к primary sources
+**When:** quick gateway to primary sources
 
 ### KFF (Kaiser Family Foundation)
 **URL:** kff.org/research-data
@@ -56,7 +56,7 @@ Medical data, public health, clinical trials. Для pharma industry-specific с
 **URL:** clinicaltrials.gov
 **Access:** OPEN
 **What:** US + global clinical trial registry
-**When:** finding trials for specific condition/intervention, validation научных claims о trials
+**When:** finding trials for a specific condition/intervention, validation of scientific claims about trials
 **Quality:** A — required by law to register
 **Search pattern:** `clinicaltrials.gov/search?cond=<condition>&intr=<intervention>`
 
@@ -106,7 +106,7 @@ Medical data, public health, clinical trials. Для pharma industry-specific с
 **What:** 36M+ biomedical literature citations + abstracts
 **When:** medical literature search
 **Quality:** A — peer-reviewed
-**See also:** academic channel в channels.md
+**See also:** academic channel in channels.md
 
 ### Cochrane Reviews
 **URL:** cochranelibrary.com
@@ -176,14 +176,14 @@ US health insurance, policy economics
 
 ## Quick reference
 
-| Что ищем | Источник |
+| What we are looking for | Source |
 |---|---|
 | US disease surveillance | CDC |
 | Global disease burden | WHO + IHME GBD |
 | US drug approval | FDA Drugs@FDA |
 | EU drug approval | EMA |
-| Clinical trial для condition | ClinicalTrials.gov |
-| Medical literature | PubMed (см. academic channel) |
+| Clinical trial for a condition | ClinicalTrials.gov |
+| Medical literature | PubMed (see academic channel) |
 | Best evidence (meta-analysis) | Cochrane Library |
 | US health spending | MEPS + KFF |
 | Cross-country health system | OECD Health Statistics |
@@ -193,10 +193,10 @@ US health insurance, policy economics
 
 ## Critical reminders
 
-- **Self-reported vs measured.** NHIS = self-reported, NHANES = measured — большая разница в quality.
-- **Cochrane > single RCT > observational.** Иерархия evidence.
+- **Self-reported vs measured.** NHIS = self-reported, NHANES = measured — a big difference in quality.
+- **Cochrane > single RCT > observational.** The hierarchy of evidence.
 - **Industry-funded studies** — possible bias; check funding disclosure.
-- **Country differences** — health systems и definitions varies, careful с comparisons.
+- **Country differences** — health systems and definitions vary, careful with comparisons.
 
 ## Combining patterns
 

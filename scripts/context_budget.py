@@ -92,6 +92,7 @@ ALWAYS_LOAD = [
     "references/phases/p8_walkthrough.md",
     "references/phases/rules.md",
     "references/question_reframing.md",
+    "references/languages.md",
     "references/plan_gate.md",
     "references/genres.md",
     "references/blocks/INDEX.md",

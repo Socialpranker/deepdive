@@ -4,7 +4,7 @@
 
 - **Endpoint base:** `https://api.census.gov/data/`
 - **Auth:** API key (recommended)
-- **Free tier:** Unlimited with key, 500 req/day без key
+- **Free tier:** Unlimited with key, 500 req/day without key
 - **Docs:** https://www.census.gov/data/developers/data-sets.html
 - **Coverage:** US demographics, business, housing, economic indicators
 
@@ -53,10 +53,10 @@ https://api.census.gov/data/2022/acs/acs5/variables.html
 
 - Variable naming difficult — need to look up codes
 - 5-year ACS has lag
-- Не covers federal-level economics (use BLS/BEA для этого)
+- Does not cover federal-level economics (use BLS/BEA for that)
 
 ## Combine with
 
-- **BLS** — для labor specifics
-- **BEA** — для GDP
-- **HUD** — для housing
+- **BLS** — for labor specifics
+- **BEA** — for GDP
+- **HUD** — for housing

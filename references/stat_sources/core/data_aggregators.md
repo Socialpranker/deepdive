@@ -1,12 +1,12 @@
 # Open data aggregators
 
-Большие порталы открытых данных. Использовать когда ищешь raw datasets для анализа или когда первичный источник неизвестен.
+Large open data portals. Use them when you are looking for raw datasets for analysis or when the primary source is unknown.
 
 ### Data.gov (US)
 **URL:** data.gov
 **Access:** OPEN
 **What:** 300k+ US federal datasets aggregated
-**When:** searching for US government datasets когда специфическое агентство неизвестно
+**When:** searching for US government datasets when the specific agency is unknown
 **How:** Search by topic; download CSV/XML/API
 **Quality:** A (gov source); freshness varies by dataset
 
@@ -21,14 +21,14 @@
 **URL:** kaggle.com/datasets
 **Access:** OPEN
 **What:** Community-contributed datasets (mostly ML-focused)
-**When:** when you need pre-cleaned data для analysis, ML examples
+**When:** when you need pre-cleaned data for analysis, ML examples
 **Quality:** B-C (community-uploaded; check author reputation)
 
 ### Google Dataset Search
 **URL:** datasetsearch.research.google.com
 **Access:** OPEN
 **What:** Meta-search across thousands of dataset repositories
-**When:** finding datasets когда не знаешь where they're hosted
+**When:** finding datasets when you don't know where they're hosted
 **How:** Search like Google Scholar
 
 ### HuggingFace Datasets
@@ -81,11 +81,11 @@
 
 ## Approach
 
-Используй aggregators когда:
-1. Ты знаешь нужен dataset но не знаешь где
-2. Хочешь сравнить альтернативные источники
-3. Нужна dataset для own analysis (не just facts)
+Use aggregators when:
+1. You know you need a dataset but not where it is
+2. You want to compare alternative sources
+3. You need a dataset for your own analysis (not just facts)
 
-НЕ используй когда:
-- Знаешь конкретный first-party источник (иди прямо к нему)
-- Нужны parsed numbers (aggregators дают raw, не narratives)
+Do NOT use when:
+- You know the specific first-party source (go straight to it)
+- You need parsed numbers (aggregators give raw data, not narratives)

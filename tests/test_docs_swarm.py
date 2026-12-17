@@ -38,7 +38,7 @@ def test_dead_search_keys_are_not_advertised_as_configurable():
         if key in text:
             idx = text.index(key)
             window = text[max(0, idx - 400) : idx + 400]
-            assert "не используется" in window, (
+            assert "not used" in window, (
                 f"{key} упомянут без пометки о том, что скилл его не вызывает"
             )
 
@@ -125,12 +125,12 @@ def test_swarm_ref_warns_against_one_call_per_whole_run():
 def test_source_dispatch_documents_prior_based_extra_channel():
     text = DISPATCH.read_text(encoding="utf-8")
     assert "update_priors.py --qclass" in text
-    assert "Приор при выборе канала сверх обязательного минимума" in text
+    assert "Prior when choosing a channel beyond the mandatory minimum" in text
 
 
 def test_source_dispatch_forbids_prior_overriding_mandatory_channels():
     text = DISPATCH.read_text(encoding="utf-8")
-    assert "Приором подменять Primary/Secondary" in text
+    assert "Substituting the prior for Primary/Secondary" in text
 
 
 def test_documented_cli_flags_actually_exist_in_argparse():

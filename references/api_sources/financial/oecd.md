@@ -10,7 +10,7 @@
 
 ## What it returns
 
-SDMX-JSON (Statistical Data and Metadata Exchange standard) — complex но structured.
+SDMX-JSON (Statistical Data and Metadata Exchange standard) — complex but structured.
 
 ## Query patterns
 
@@ -30,10 +30,10 @@ Examples:
 
 ## Combine with
 
-- **World Bank** — для developing countries
-- **FRED** — для US детали
-- **Eurostat** — для EU specific
+- **World Bank** — for developing countries
+- **FRED** — for US details
+- **Eurostat** — for EU specifics
 
 ## Notes
 
-SDMX format hardcore. Если не нужны bulk queries — проще brouse https://data.oecd.org/ и WebFetch конкретные tables.
+The SDMX format is hardcore. If you don't need bulk queries, it is easier to browse https://data.oecd.org/ and WebFetch specific tables.

@@ -6,7 +6,7 @@
 - **Auth:** None
 - **Free tier:** Unlimited
 - **Docs:** https://github.com/npm/registry/blob/master/docs/REGISTRY-API.md
-- **Coverage:** Все npm packages
+- **Coverage:** All npm packages
 
 ## Query patterns
 
@@ -45,10 +45,10 @@ GET https://api.npmjs.org/downloads/point/last-week/{package}
 ## Limitations
 
 - Search relevance variable
-- Some packages have download spikes от bots
+- Some packages have download spikes from bots
 
 ## Combine with
 
-- **deps.dev** (Google) — для security + advanced graph
-- **libraries.io** — для cross-ecosystem
-- **GitHub API** — для repo source
+- **deps.dev** (Google) — for security + advanced graph
+- **libraries.io** — for cross-ecosystem
+- **GitHub API** — for repo source

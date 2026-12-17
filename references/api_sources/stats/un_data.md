@@ -37,15 +37,15 @@ GET /data/DF_SDG_GLH/.{indicator}..A?format=jsondata
 ## Limitations
 
 - SDMX format awkward
-- Coverage overlaps с World Bank, OECD — use те для большинства cases
+- Coverage overlaps with World Bank, OECD — use those for most cases
 
 ## Combine with
 
 - **World Bank** — usually better UX
 - **OECD** — for developed countries
-- **WHO** — для health specifically
+- **WHO** — for health specifically
 
 ## Notes
 
-- Use UN Data в случаях где World Bank/OECD не хватает
-- Для most research — World Bank is the better starting point
+- Use UN Data in cases where World Bank/OECD is not enough
+- For most research — World Bank is the better starting point

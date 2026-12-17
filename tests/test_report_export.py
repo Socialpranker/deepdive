@@ -159,7 +159,7 @@ def test_russian_decimal_separator_matches_the_prose():
 
 
 def test_unknown_form_is_refused(run):
-    with pytest.raises(rc.FigureError, match="неизвестная форма"):
+    with pytest.raises(rc.FigureError, match="unknown form"):
         rc.render(figure(form="pie"), rc.load_numbers(run))
 
 
@@ -170,13 +170,13 @@ def test_pie_is_not_among_the_forms():
 
 
 def test_untitled_figure_is_refused(run):
-    with pytest.raises(rc.FigureError, match="заголов"):
+    with pytest.raises(rc.FigureError, match="empty title"):
         rc.render(figure(title=""), rc.load_numbers(run))
 
 
 def test_slope_needs_exactly_two_points(run):
     nums = rc.load_numbers(run)
-    with pytest.raises(rc.FigureError, match="ровно 2"):
+    with pytest.raises(rc.FigureError, match="exactly 2"):
         rc.render(figure(form="slope", numbers="N1;N2;N3"), nums)
 
 
@@ -217,7 +217,7 @@ def test_losing_a_sidenote_fails_the_build(monkeypatch):
         "FOOTNOTE_REF",
         re.compile(r'<a href="#fn(\d+)"[^>]*class="footnote-ref"[^>]*>.*?</a>', re.S),
     )
-    with pytest.raises(br.BuildError, match="потерялась бы молча"):
+    with pytest.raises(br.BuildError, match="lost silently"):
         br.sidenotes(WRAPPED)
 
 
@@ -262,7 +262,7 @@ def test_sidenotes_survive_aside_container():
 
 def test_footnote_refs_without_a_block_fail_the_build():
     """Контейнер не распознан — отказ, а не тихий ноль: так CI и молчал."""
-    with pytest.raises(br.BuildError, match="блок сносок не найден"):
+    with pytest.raises(br.BuildError, match="no footnote block was found"):
         br.sidenotes(
             '<p>Т<a href="#fn1" class="footnote-ref" id="fnref1">1</a></p>'
             '<figure class="footnotes"><ol></ol></figure>'
@@ -271,7 +271,7 @@ def test_footnote_refs_without_a_block_fail_the_build():
 
 def test_unparsable_footnote_block_fails_the_build():
     """Блок сносок есть, разобрать нечего — отказ, а не тихий ноль."""
-    with pytest.raises(br.BuildError, match="ни одна не разобрана"):
+    with pytest.raises(br.BuildError, match="none of its notes was parsed"):
         br.sidenotes('<p>Текст.</p><section class="footnotes"><ol></ol></section>')
 
 
@@ -356,7 +356,7 @@ def test_strict_build_refuses_a_dangling_reference(run):
     (run / "2026-08-24_validation.md").write_text(
         REPORT_MD.replace("[s01]", "[s99]"), encoding="utf-8"
     )
-    with pytest.raises(br.BuildError, match="несуществующ"):
+    with pytest.raises(br.BuildError, match="missing sources"):
         br.build(run, {"html"})
 
 

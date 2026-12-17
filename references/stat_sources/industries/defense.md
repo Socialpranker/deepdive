@@ -13,7 +13,7 @@
 **URL:** janes.com
 **Access:** PARTIAL (mostly paywall)
 **What:** Defense intelligence (Jane's Fighting Ships, Jane's All the World's Aircraft)
-**When:** specific military hardware research (через press releases)
+**When:** specific military hardware research (via press releases)
 **Quality:** A
 
 ### IISS Military Balance

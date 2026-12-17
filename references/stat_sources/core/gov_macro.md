@@ -1,6 +1,6 @@
 # Government & macro statistics
 
-Источники для macro indicators, official government data, business sentiment, trade, tax. Cross-industry.
+Sources for macro indicators, official government data, business sentiment, trade, tax. Cross-industry.
 
 ## United States
 
@@ -17,23 +17,23 @@
 - Time series from many federal agencies aggregated
 
 **When to use:**
-- Любой macro claim про US economy (validation)
-- Historical-data block за длинный период
+- Any macro claim about the US economy (validation)
+- Historical-data block over a long period
 - Forecast block (baseline from historical)
-- Cross-country macro comparison (через FRED's international series)
+- Cross-country macro comparison (via FRED's international series)
 
 **How to use:**
-- Search: `fred.stlouisfed.org/series/<series-id>` (e.g., `GDPC1` для real GDP)
+- Search: `fred.stlouisfed.org/series/<series-id>` (e.g., `GDPC1` for real GDP)
 - Browse: `fred.stlouisfed.org/categories`
-- Download CSV/JSON напрямую
-- FRED API доступен (registration free)
+- Download CSV/JSON directly
+- FRED API is available (registration free)
 - Search pattern: `site:fred.stlouisfed.org <indicator>`
 
 **Data quality:**
 - Credibility: A (federal reserve)
-- Freshness: varies — daily/monthly/quarterly depending на series
+- Freshness: varies — daily/monthly/quarterly depending on the series
 - Lag: 1-60 days typical
-- Methodology: linked для каждой series
+- Methodology: linked for each series
 
 **Limitations:**
 - Mostly US-centric (international data is subset)
@@ -41,13 +41,13 @@
 - Some series revised over time (always check vintage)
 
 **Combine with:**
-- BLS (для labor detail)
-- BEA (для GDP detail)
-- World Bank (для global comparisons)
+- BLS (for labor detail)
+- BEA (for GDP detail)
+- World Bank (for global comparisons)
 
 **Fallback if blocked:**
 - BLS for labor data
-- Treasury Direct для bond yields
+- Treasury Direct for bond yields
 - Macrotrends as data mirror
 
 ---
@@ -67,31 +67,31 @@
 - Job openings (JOLTS)
 
 **When to use:**
-- Unit-economics block для labor cost
-- Validation claims про US labor markets
+- Unit-economics block for labor cost
+- Validation of claims about US labor markets
 - Wage data per occupation
 - Historical inflation (CPI series)
 
 **How to use:**
-- Search: `bls.gov/<series>` (e.g., `bls.gov/cps` для current population survey)
+- Search: `bls.gov/<series>` (e.g., `bls.gov/cps` for the current population survey)
 - BLS Data Tool: `data.bls.gov`
 - Search pattern: `site:bls.gov <topic>`
-- API доступен (free with key)
+- API is available (free with key)
 
 **Data quality:**
 - Credibility: A
-- Freshness: monthly для most series
+- Freshness: monthly for most series
 - Lag: 2-6 weeks
 
 **Limitations:**
 - US only
 - Survey methodology — sample noise
-- Definitions могут меняться year-over-year (CPI basket revisions)
+- Definitions can change year-over-year (CPI basket revisions)
 
 **Combine with:**
-- FRED (для time series)
+- FRED (for time series)
 - ADP National Employment Report (private payrolls cross-check)
-- LinkedIn Workforce Reports (для qualitative)
+- LinkedIn Workforce Reports (for qualitative)
 
 ---
 
@@ -119,8 +119,8 @@
 
 **Data quality:**
 - Credibility: A
-- Freshness: quarterly для GDP (advance/2nd/3rd estimates)
-- Lag: 1 month для advance GDP estimate
+- Freshness: quarterly for GDP (advance/2nd/3rd estimates)
+- Lag: 1 month for the advance GDP estimate
 
 **Limitations:**
 - US only
@@ -153,12 +153,12 @@
 
 **Data quality:**
 - Credibility: A
-- Freshness: ACS yearly, Decennial каждые 10 лет
+- Freshness: ACS yearly, Decennial every 10 years
 - Lag: 6-18 months
 
 **Combine with:**
-- BEA для economic data
-- BLS для labor
+- BEA for economic data
+- BLS for labor
 
 ---
 
@@ -168,7 +168,7 @@
 **Type:** Government (Securities and Exchange Commission)
 **Access:** OPEN
 
-См. `core/companies_public.md` для детальной записи. Включён здесь как cross-reference: SEC filings содержат macro-relevant data (aggregate corporate earnings, etc).
+See `core/companies_public.md` for the detailed entry. Included here as a cross-reference: SEC filings contain macro-relevant data (aggregate corporate earnings, etc).
 
 ---
 
@@ -211,7 +211,7 @@
 - Country-level data varies in quality (some weaker)
 
 **Combine with:**
-- ECB (для monetary/financial)
+- ECB (for monetary/financial)
 - National stat agencies (Destatis Germany, INSEE France, ONS UK)
 
 ---
@@ -243,7 +243,7 @@
 **Data quality:**
 - Credibility: A
 - Freshness: daily/monthly
-- Lag: minimal для financial markets data
+- Lag: minimal for financial markets data
 
 ---
 
@@ -256,7 +256,7 @@
 - **Italy (ISTAT):** https://www.istat.it/en/ — OPEN
 - **Spain (INE):** https://www.ine.es/en — OPEN
 
-Каждый — A-grade credibility, deeper detail чем Eurostat для своей страны.
+Each is A-grade credibility, deeper detail than Eurostat for its own country.
 
 ---
 
@@ -283,7 +283,7 @@
 **How to use:**
 - Browse: `stats.oecd.org/Index.aspx`
 - Bulk download
-- API через `data-explorer.oecd.org`
+- API via `data-explorer.oecd.org`
 - Search pattern: `site:stats.oecd.org <topic>`
 
 **Data quality:**
@@ -292,8 +292,8 @@
 - Lag: 6-24 months
 
 **Combine with:**
-- IMF для global non-OECD
-- World Bank для developing economies
+- IMF for global non-OECD
+- World Bank for developing economies
 
 ---
 
@@ -308,12 +308,12 @@
 - 200+ countries
 - Income groups, regional aggregates
 - World Development Indicators (WDI)
-- Doing Business (archived но historical)
+- Doing Business (archived but historical)
 
 **When to use:**
 - Global comparisons including developing countries
 - Cross-country development indicators
-- Historical (back to 1960 для some series)
+- Historical (back to 1960 for some series)
 
 **How to use:**
 - Search: `data.worldbank.org/indicator/<indicator-code>`
@@ -323,7 +323,7 @@
 
 **Data quality:**
 - Credibility: A
-- Freshness: annual для most
+- Freshness: annual for most
 - Lag: 1-2 years
 
 **Limitations:**
@@ -359,7 +359,7 @@
 **Data quality:**
 - Credibility: A
 - Forecasts: B (forecasting hard)
-- Lag: 6 months для historical
+- Lag: 6 months for historical
 
 ---
 
@@ -406,11 +406,11 @@
 **When to use:**
 - Quick reference for global comparative claims
 - Visualizations for explainer block
-- Use as **gateway** к first-party sources cited
+- Use as **gateway** to first-party sources cited
 
 **How to use:**
 - Browse by topic
-- Each chart links к raw source — go there for citation
+- Each chart links to the raw source — go there for citation
 - Search pattern: `site:ourworldindata.org <topic>`
 
 **Data quality:**
@@ -418,7 +418,7 @@
 - BUT cites A-grade sources — follow links
 
 **Limitations:**
-- Not primary source — always verify через cited source
+- Not a primary source — always verify via the cited source
 - Updates can lag original sources
 
 ---
@@ -571,8 +571,8 @@
 - Granular trade analysis
 
 **How to use:**
-- Web portal с queries
-- API доступен
+- Web portal with queries
+- API is available
 
 **Data quality:**
 - Credibility: A
@@ -597,7 +597,7 @@
 - Economic complexity analysis
 
 **How to use:**
-- Browse by country или product
+- Browse by country or product
 - Search pattern: `oec.world/en/profile/<type>/<id>`
 
 ---
@@ -636,7 +636,7 @@
 **When to use:**
 - Tax burden comparison
 - International tax planning context
-- Regulatory context для decision block
+- Regulatory context for the decision block
 
 **How to use:**
 - Browse: `oecd.org/tax/tax-policy/tax-database`
@@ -701,8 +701,8 @@
 - Population, GDP, inflation, industry production
 
 **Limitations:**
-- Periodic political adjustments — cross-check с external sources
-- Recent data может быть suppressed
+- Periodic political adjustments — cross-check with external sources
+- Recent data may be suppressed
 - English version limited
 
 ---
@@ -719,7 +719,7 @@
 
 **Limitations:**
 - Quality of granular data debatable
-- Cross-check с external estimates (PMI surveys, satellite night lights data)
+- Cross-check with external estimates (PMI surveys, satellite night lights data)
 - Some series stop publication unexpectedly
 
 ---
@@ -782,21 +782,21 @@ UK statistical agency, A-grade.
 
 ---
 
-## Quick reference — какой источник для какого вопроса
+## Quick reference — which source for which question
 
-| Вопрос | Источник первого выбора |
+| Question | First-choice source |
 |---|---|
-| US GDP в YYYY | FRED `GDPC1` |
+| US GDP in YYYY | FRED `GDPC1` |
 | US labor market | BLS |
 | EU inflation | Eurostat HICP |
-| Global GDP comparison | World Bank или IMF |
+| Global GDP comparison | World Bank or IMF |
 | Forward-looking business sentiment US | ISM PMI + Conference Board |
 | Forward-looking business sentiment EU | S&P Global EU PMI |
 | Bilateral trade China-Germany | UN Comtrade |
-| Corporate tax по странам | OECD Tax Database |
+| Corporate tax by country | OECD Tax Database |
 | US state taxes | Tax Foundation |
 | Country corruption | Transparency International |
-| Country business freedom | Heritage Index или World Bank Doing Business (archived) |
+| Country business freedom | Heritage Index or World Bank Doing Business (archived) |
 | China macro (verified) | China NBS + external cross-check (S&P PMI, IEA data, satellite) |
 
 ## Common combining patterns
@@ -805,8 +805,8 @@ UK statistical agency, A-grade.
 
 **Macro EU:** Eurostat + ECB + national stat agency + S&P PMI
 
-**Global comparison:** IMF + World Bank + OECD + национальные (для verification)
+**Global comparison:** IMF + World Bank + OECD + national (for verification)
 
 **Forward look:** PMI + Conference Board + Fed Beige Book (US) — three different methodologies
 
-**Tax burden:** OECD Tax Database + Tax Foundation + национальные ministries
+**Tax burden:** OECD Tax Database + Tax Foundation + national ministries

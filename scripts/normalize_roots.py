@@ -38,7 +38,7 @@ from runner.wiki import canonical_url  # noqa: E402
 SPECIAL_ROOTS = frozenset({"", "-", "?", "own", "unclear"})
 STOP_TOKENS = frozenset({"report", "study", "paper", "article", "doc", "docs", "blog", "post"})
 YEAR_RE = re.compile(r"\b(?:19|20)\d{2}\b")
-TOKEN_RE = re.compile(r"[a-z0-9а-яё]+", re.IGNORECASE)
+TOKEN_RE = re.compile(r"[a-z0-9а-яё\u3400-\u9fff]+", re.IGNORECASE)
 ROOT_LINE_RE = re.compile(r"^(root:[ \t]*)(.+?)([ \t]*)$", re.MULTILINE)
 
 

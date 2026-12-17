@@ -1,14 +1,14 @@
-# Реестр источников — Наука
+# Source registry — Science
 
-Фронтир исследований, датасеты, индексы цитирования, репликации, бенчмарки.
+Research frontier, datasets, citation indexes, replications, benchmarks.
 
-**Проверено:** 2026-08-05 — каждый адрес отвечал живым запросом на момент разведки. Отобраны только источники ценности 5 из 5.
-**Адреса конечные, после редиректов** — исходная проверка шла без `curl -L`, иначе мёртвый адрес красится зелёным ответом с редиректа.
-**Записей:** 98, из них 8 требуют ключ или регистрацию.
+**Verified:** 2026-08-05 — each address answered a live request at the time of scouting. Only sources of value 5 out of 5 were selected.
+**Addresses are final, after redirects** — the original check ran without `curl -L`, otherwise a dead address gets painted green by the redirect's response.
+**Entries:** 98, of which 8 require a key or registration.
 
-Реестр отвечает на «где смотреть по этому сигналу», а не «насколько источник надёжен»: колонка достоверности — оценка разведки, а не результат Фазы 5. Провенанс числа всё равно проверяется по `source_scoring.md`. Срок годности такого списка — месяцы; мёртвый адрес не баг реестра, а сигнал перепроверить.
+The registry answers "where to look for this signal", not "how reliable the source is": the credibility column is the scouting's estimate, not a Phase 5 result. A number's provenance is still checked against `source_scoring.md`. The shelf life of such a list is months; a dead address is not a registry bug but a signal to recheck.
 
-| Источник | Адрес | Сигнал | Доступ | Достоверность |
+| Source | Address | Signal | Access | Credibility |
 |---|---|---|---|---|
 | Hugging Face Open LLM Leaderboard results (datasets-server API) | <https://datasets-server.huggingface.co/rows?dataset=open-llm-leaderboard%2Fcontents&config=default&split=train&offset=0&length=2> | benchmark-shift | free | high |
 | JetBrains State of Developer Ecosystem — Raw Data export | <https://resources.jetbrains.com/storage/products/research/DevEco2025/RawData.zip> | benchmark-shift | free | high |
@@ -28,12 +28,12 @@
 | DANS SSH Data Stations Search API (Netherlands social sciences/humanities data archive) | <https://ssh.datastations.nl/api/search?q=survey> | research-data-signal | free | high |
 | Dryad Data Search API | <https://datadryad.org/api/v2/search?q=climate> | research-data-signal | free | high |
 | ENERGY STAR API — Certified Products Data (Socrata/SODA) | <https://data.energystar.gov/resource/qbg3-d468.json> | research-data-signal | free | high |
-| EPA CompTox Chemicals Dashboard — CTX Chemical + Bioactivity API (CCTE) | <https://comptox.epa.gov/ctx-api/chemical/detail/search/by-dtxsid/DTXSID7020182> | research-data-signal | нужен ключ | high |
+| EPA CompTox Chemicals Dashboard — CTX Chemical + Bioactivity API (CCTE) | <https://comptox.epa.gov/ctx-api/chemical/detail/search/by-dtxsid/DTXSID7020182> | research-data-signal | key required | high |
 | ESA Gaia Archive TAP+ API | <https://gea.esac.esa.int/tap-server/tap/sync?REQUEST=doQuery&LANG=ADQL&FORMAT=json&QUERY=SELECT+TOP+50+source_id,ra,dec,parallax+FROM+gaiadr3.gaia_source> | research-data-signal | free | high |
 | FAO Fisheries and Aquaculture Department — GeoServer WFS (Global Capture Production) | <https://www.fao.org/fishery/geoserver/ows?service=WFS&version=2.0.0&request=GetFeature&typeName=stats_capture:global_capture_production&outputFormat=application/json&count=2> | research-data-signal | free | high |
 | GBIF Occurrence API (Global Biodiversity Information Facility) | <https://api.gbif.org/v1/occurrence/search?limit=1> | research-data-signal | free | high |
-| Genesys PGR API — Global Plant Genetic Resources & Seed Bank Accessions | <https://api.genesys-pgr.org/api/v1/accessions/filters/countries> | research-data-signal | нужен ключ | high |
-| IPUMS API — Historical Census & Survey Microdata (NHGIS/IPUMS-USA/International) | <https://api.ipums.org/metadata/nhgis/data_tables?collection=nhgis&version=v2> | research-data-signal | нужен ключ | high |
+| Genesys PGR API — Global Plant Genetic Resources & Seed Bank Accessions | <https://api.genesys-pgr.org/api/v1/accessions/filters/countries> | research-data-signal | key required | high |
+| IPUMS API — Historical Census & Survey Microdata (NHGIS/IPUMS-USA/International) | <https://api.ipums.org/metadata/nhgis/data_tables?collection=nhgis&version=v2> | research-data-signal | key required | high |
 | MAST (Mikulski Archive for Space Telescopes) — CAOM Search API | <https://mast.stsci.edu/api/v0/invoke> | research-data-signal | free | high |
 | NASA Exoplanet Archive TAP API | <https://exoplanetarchive.ipac.caltech.edu/TAP/sync?query=select+top+50+pl_name,hostname,disc_year,discoverymethod+from+ps&format=json> | research-data-signal | free | high |
 | NOAA NCEI — Global Marine Data API (ICOADS ship/buoy observations) | <https://www.ncei.noaa.gov/access/services/data/v1?dataset=global-marine&format=json&startDate=2020-01-01&endDate=2020-01-02&boundingBox=60,-180,-60,180&limit=2> | research-data-signal | free | high |
@@ -48,7 +48,7 @@
 | Software Heritage Archive API — Origin Visits | <https://archive.softwareheritage.org/api/1/origin/https://github.com/torvalds/linux/visits/> | research-data-signal | free | high |
 | UCI Machine Learning Repository — Datasets List API | <https://archive.ics.uci.edu/api/datasets/list> | research-data-signal | free | high |
 | USDA Economic Research Service — ARMS Data API | <https://api.ers.usda.gov/data/arms/year?api_key=YOUR_API_KEY> | research-data-signal | free | high |
-| USDA National Agricultural Statistics Service — QuickStats API | <https://quickstats.nass.usda.gov/api/api_GET/?key=YOUR_API_KEY&commodity_desc=CORN&year=2023> | research-data-signal | нужен ключ | high |
+| USDA National Agricultural Statistics Service — QuickStats API | <https://quickstats.nass.usda.gov/api/api_GET/?key=YOUR_API_KEY&commodity_desc=CORN&year=2023> | research-data-signal | key required | high |
 | World Bank Climate Change Knowledge Portal (CCKP) — Climate Data API | <https://cckpapi.worldbank.org/cckp/v1> | research-data-signal | free | high |
 | World Bank What a Waste 3.0 — Global Solid Waste Management Dataset (Country Level) | <https://datacatalogfiles.worldbank.org/ddh-published/0039597/DR0095901/What_a_Waste_3.0_COUNTRY_Dataset_%26_Codebook.xlsx> | research-data-signal | free | high |
 | Zenodo Records API | <https://zenodo.org/api/records?q=hypothesis&size=1> | research-data-signal | free | high |
@@ -72,8 +72,8 @@
 | HAL (Hyper Articles en Ligne) — Search API | <https://api.archives-ouvertes.fr/search/?q=*:*&rows=20&wt=json> | research-frontier | free | high |
 | Harvard Business Review — RSS | <http://feeds.hbr.org/harvardbusiness> | research-frontier | free | high |
 | IOP Publishing — Europhysics Letters RSS | <https://iopscience.iop.org/journal/rss/0295-5075> | research-frontier | free | high |
-| IRIS/EarthScope FDSN Station Web Service (метаданные глобальной сейсмической сети) | <https://service.earthscope.org/fdsnws/station/1/query?net=IU&sta=ANMO&format=text&level=station> | research-frontier | free | high |
-| JAMA Current Issue RSS | <https://jamanetwork.com/rss/site_3/67.xml> | research-frontier | нужен User-Agent | high |
+| IRIS/EarthScope FDSN Station Web Service (metadata of the global seismic network) | <https://service.earthscope.org/fdsnws/station/1/query?net=IU&sta=ANMO&format=text&level=station> | research-frontier | free | high |
+| JAMA Current Issue RSS | <https://jamanetwork.com/rss/site_3/67.xml> | research-frontier | User-Agent required | high |
 | Journal of Applied Sport Psychology RSS (Taylor & Francis) | <https://www.tandfonline.com/action/showFeed?type=etoc&feed=rss&jc=uasp20> | research-frontier | free | high |
 | Journal of Consumer Research RSS (Oxford University Press) | <https://academic.oup.com/rss/site_5397/3258.xml> | research-frontier | free | high |
 | Journal of Political Economy RSS | <https://www.journals.uchicago.edu/action/showFeed?type=etoc&feed=rss&jc=jpe> | research-frontier | free | high |
@@ -90,13 +90,13 @@
 | Personality and Social Psychology Bulletin RSS | <https://journals.sagepub.com/action/showFeed?type=etoc&feed=rss&jc=pssa> | research-frontier | free | high |
 | RePEc NEP — Big Data | <https://nep.repec.org/rss/nep-big.rss.xml> | research-frontier | free | high |
 | SciELO ArticleMeta API (Scientific Electronic Library Online, Brazil collection) | <https://articlemeta.scielo.org/api/v1/article/identifiers/?collection=scl> | research-frontier | free | high |
-| SciPost RSS (открытая community-driven peer review, физика) | <https://scipost.org/rss/publications/> | research-frontier | free | high |
-| ScienceDaily RSS (агрегатор научной журналистики) | <https://www.sciencedaily.com/rss/all.xml> | research-frontier | free | medium |
-| Smithsonian Global Volcanism Program — GeoServer WFS (реестр вулканов мира, Volcanoes of the World) | <https://webservices.volcano.si.edu/geoserver/GVP-VOTW/ows?service=WFS&version=2.0.0&request=GetFeature&typeNames=GVP-VOTW:Smithsonian_VOTW_Holocene_Volcanoes&outputFormat=json> | research-frontier | free | high |
-| SocArXiv (OSF Preprints — социология) | <https://api.osf.io/v2/preprints/?filter[provider]=socarxiv&page[size]=3> | research-frontier | free | high |
+| SciPost RSS (open community-driven peer review, physics) | <https://scipost.org/rss/publications/> | research-frontier | free | high |
+| ScienceDaily RSS (aggregator of science journalism) | <https://www.sciencedaily.com/rss/all.xml> | research-frontier | free | medium |
+| Smithsonian Global Volcanism Program — GeoServer WFS (registry of the world's volcanoes, Volcanoes of the World) | <https://webservices.volcano.si.edu/geoserver/GVP-VOTW/ows?service=WFS&version=2.0.0&request=GetFeature&typeNames=GVP-VOTW:Smithsonian_VOTW_Holocene_Volcanoes&outputFormat=json> | research-frontier | free | high |
+| SocArXiv (OSF Preprints — sociology) | <https://api.osf.io/v2/preprints/?filter[provider]=socarxiv&page[size]=3> | research-frontier | free | high |
 | SpringerLink search RSS | <https://link.springer.com/search.rss?query=hypothesis> | research-frontier | free | medium |
 | The Lancet Infectious Diseases RSS | <https://www.thelancet.com/rssfeed/laninf_current.xml> | research-frontier | free | high |
-| USGS Earthquake Catalog API (сейсмическая активность) | <https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&limit=1> | research-frontier | free | high |
+| USGS Earthquake Catalog API (seismic activity) | <https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&limit=1> | research-frontier | free | high |
 | University of Toronto News RSS | <https://www.utoronto.ca/rss.xml> | research-frontier | free | high |
 | War on the Rocks — RSS Feed | <https://warontherocks.com/feed/> | research-frontier | free | high |
 | Waves in Random and Complex Media RSS (Taylor & Francis) | <https://www.tandfonline.com/action/showFeed?type=etoc&feed=rss&jc=twrm20> | research-frontier | free | high |
@@ -107,4 +107,4 @@
 | arXiv RSS — math.NT (Number Theory) | <https://export.arxiv.org/rss/math.NT> | research-frontier | free | high |
 | arXiv cs.AI RSS | <http://export.arxiv.org/rss/cs.AI> | research-frontier | free | high |
 | Érudit RSS (franco-canadian scholarly journals, Quebec) | <https://www.erudit.org/en/rss.xml> | research-frontier | free | high |
-| КиберЛенинка — OAI-PMH репозиторий | <https://cyberleninka.ru/oai?verb=ListRecords&metadataPrefix=oai_dc> | research-frontier | free | high |
+| CyberLeninka — OAI-PMH repository | <https://cyberleninka.ru/oai?verb=ListRecords&metadataPrefix=oai_dc> | research-frontier | free | high |

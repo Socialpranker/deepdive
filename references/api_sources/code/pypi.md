@@ -6,7 +6,7 @@
 - **Auth:** None
 - **Free tier:** Unlimited (politely)
 - **Docs:** https://warehouse.pypa.io/api-reference/json.html
-- **Coverage:** Все Python packages on PyPI
+- **Coverage:** All Python packages on PyPI
 
 ## Query patterns
 
@@ -25,7 +25,7 @@ GET /pypi/{package_name}/{version}/json
 
 ## What it returns
 
-JSON с metadata — name, version, summary, author, dependencies, classifiers, URLs.
+JSON with metadata — name, version, summary, author, dependencies, classifiers, URLs.
 
 ```json
 {
@@ -57,11 +57,11 @@ GET https://pypistats.org/api/packages/{package}/recent
 
 ## Limitations
 
-- No search API на этом endpoint — нужен https://pypi.org/search/ scraping или libraries.io
-- Download stats отдельный API
+- No search API on this endpoint — https://pypi.org/search/ scraping or libraries.io is needed
+- Download stats are a separate API
 
 ## Combine with
 
-- **libraries.io** — для dependency graphs
-- **GitHub API** — для repo statistics
+- **libraries.io** — for dependency graphs
+- **GitHub API** — for repo statistics
 - **deps.dev** — Google's deps graph

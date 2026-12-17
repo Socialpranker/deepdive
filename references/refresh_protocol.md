@@ -1,60 +1,60 @@
-# Refresh Protocol — как делать дельта-ресёрч
+# Refresh Protocol — how to do delta research
 
-## Содержание
+## Contents
 
-- Принципы
-- Когда запускать update
+- Principles
+- When to run update
 - Pre-flight check
-- 4 категории дельты (что искать)
-- Verified-no-change (что НЕ изменилось)
-- Output: структура delta-файла
-- Что **НЕ** делать
-- Model routing для update
-- Что должно быть в `refresh_targets.md` (отдельный файл рядом с plan.md)
+- 4 delta categories (what to look for)
+- Verified-no-change (what did NOT change)
+- Output: structure of the delta file
+- What **NOT** to do
+- Model routing for update
+- What must be in `refresh_targets.md` (a separate file next to plan.md)
 
-**Когда используется:** пользователь вызывает `update <slug>` или «обнови ресёрч про X». Скилл **не повторяет весь ресёрч** — он находит **только что изменилось** с последнего раза и пишет diff-файл.
+**When used:** the user invokes `update <slug>` or "обнови ресёрч про X" (update the research on X). The skill **does not repeat the whole research** — it finds **only what changed** since last time and writes a diff file.
 
-**Зачем:** полный re-research дорогой, медленный и теряет историю. Дельта-подход:
-- Новые игроки в индустрии → добавить в landscape (M2)
-- Свежие данные по фактам/цифрам → перепроверить N-блоки
-- Новые публикации → проверить не опровергают ли H1-H3
-- Старые тезисы что **не изменились** → сохранить как `verified: still valid`
-
----
-
-## Принципы
-
-1. **Дельта, не replay.** Не запускать Phase 4 с нуля. Только targeted поиск с date filters от `last_research_date`.
-2. **Источник истины — `refresh_targets.md`.** Этот файл генерируется в Phase 7 предыдущего ресёрча. Он говорит «вот что важно отслеживать в этом домене».
-3. **Output — diff-файл, не новый отчёт.** Старый отчёт остаётся. `diffs/<YYYY-MM-DD>_delta.md` — компактный список изменений.
-4. **Verified-как-найденное.** Если перепроверили факт и он не изменился — это **результат**, а не пустота. Зафиксировать «still valid».
-5. **Adversarial trigger.** Новая публикация которая опровергает гипотезу — это сигнал «нужно перезапустить Phase 6 на обновлённом контексте», не молчаливо проигнорировать.
+**Why:** a full re-research is expensive, slow and loses history. The delta approach:
+- New players in the industry → add to the landscape (M2)
+- Fresh data on facts/numbers → re-check the N blocks
+- New publications → check whether they refute H1-H3
+- Old theses that **did not change** → keep as `verified: still valid`
 
 ---
 
-## Когда запускать update
+## Principles
 
-**Триггеры:**
-- Пользователь явно сказал «обнови ресёрч про X»
-- Прошло >3 месяцев с `last_research_date` и пользователь снова интересуется темой → предложить
-- В чате упомянуто событие из домена ресёрча («Polymarket подняла раунд» — а ресёрч про prediction markets) → предложить
+1. **Delta, not replay.** Do not run Phase 4 from scratch. Only targeted search with date filters from `last_research_date`.
+2. **The source of truth is `refresh_targets.md`.** This file is generated in Phase 7 of the previous research. It says "here is what is important to track in this domain".
+3. **Output is a diff file, not a new report.** The old report stays. `diffs/<YYYY-MM-DD>_delta.md` is a compact list of changes.
+4. **Verified as a finding.** If a fact was re-checked and did not change — that is a **result**, not emptiness. Record "still valid".
+5. **Adversarial trigger.** A new publication that refutes a hypothesis is a signal "Phase 6 must be re-run on the updated context", not to be silently ignored.
 
-**НЕ запускать update:**
-- Без явного запроса пользователя или подтверждения предложения
-- Если `last_research_date` < 30 дней (вряд ли что-то существенное изменилось)
-- На shallow-ресёрче (там нечего обновлять — старый дешевле перезапустить полностью)
+---
+
+## When to run update
+
+**Triggers:**
+- The user explicitly said "обнови ресёрч про X" (update the research on X)
+- >3 months have passed since `last_research_date` and the user is interested in the topic again → offer
+- An event from the research domain is mentioned in the chat ("Polymarket raised a round" — and the research is about prediction markets) → offer
+
+**Do NOT run update:**
+- Without an explicit user request or confirmation of the offer
+- If `last_research_date` < 30 days (unlikely that anything substantial has changed)
+- On a shallow research (there is nothing to update — an old one is cheaper to re-run in full)
 
 ---
 
 ## Pre-flight check
 
-Перед началом update:
+Before starting update:
 
 ```
 1. Read research/<slug>/plan.md
-   ├── last_research_date (из секции 0 HEADER)
-   ├── гипотезы H1-H4 (секция 9)
-   └── подвопросы/подтемы (секция 11)
+   ├── last_research_date (from section 0 HEADER)
+   ├── hypotheses H1-H4 (section 9)
+   └── sub-questions/subtopics (section 11)
 
 2. Read research/<slug>/refresh_targets.md
    ├── companies/entities to re-check
@@ -63,27 +63,27 @@
    └── new-entrant search patterns
 
 3. Read research/<slug>/<last>_<genre>.md final report
-   └── Понять что было сказано — чтобы видеть что изменилось
+   └── Understand what was said — to see what has changed
 ```
 
-Если `refresh_targets.md` нет (старый ресёрч до этого протокола) — **сгенерируй его в процессе** на основе чтения final report + plan.md. Это первый шаг update.
+If `refresh_targets.md` does not exist (an old research from before this protocol) — **generate it along the way** based on reading the final report + plan.md. This is the first step of update.
 
 ---
 
-## 4 категории дельты (что искать)
+## 4 delta categories (what to look for)
 
-### 1. Новые игроки (new entrants)
+### 1. New players (new entrants)
 
-**Триггер:** ресёрч имеет landscape-блок (M2 profiles, M5 market map) или хоть один subquestion вида «кто игроки в X».
+**Trigger:** the research has a landscape block (M2 profiles, M5 market map) or at least one sub-question of the form "who are the players in X".
 
-**Что искать:**
-- **Crunchbase** (если есть `CRUNCHBASE_API_KEY`): запросы по category-tags из refresh_targets с `founded_after: <last_research_date>` и `total_funding > $1M` (фильтр от шума)
-- **GitHub topics** (из `topic:<keyword>` в refresh_targets): репозитории `created:>YYYY-MM-DD` с `stars>50`
-- **HuggingFace datasets/models** (если ML-тема): `sort=Recent` с фильтром даты
-- **News** через GDELT или NewsAPI: запросы «launched», «out of stealth», «raised seed», в комбо с industry keyword
-- **Industry-specific** registries из refresh_targets (например, BloombergNEF для energy)
+**What to look for:**
+- **Crunchbase** (if `CRUNCHBASE_API_KEY` exists): queries by category-tags from refresh_targets with `founded_after: <last_research_date>` and `total_funding > $1M` (a noise filter)
+- **GitHub topics** (from `topic:<keyword>` in refresh_targets): repositories `created:>YYYY-MM-DD` with `stars>50`
+- **HuggingFace datasets/models** (if an ML topic): `sort=Recent` with a date filter
+- **News** via GDELT or NewsAPI: queries "launched", "out of stealth", "raised seed", combined with an industry keyword
+- **Industry-specific** registries from refresh_targets (for example, BloombergNEF for energy)
 
-**Output формат:**
+**Output format:**
 ```markdown
 ## New entrants since 2026-05-22
 
@@ -99,25 +99,25 @@
 - Update target: profile + reconsider H2 in adversarial
 ```
 
-### 2. Изменения у конкретных компаний (entity diff)
+### 2. Changes at specific companies (entity diff)
 
-**Триггер:** в refresh_targets перечислены конкретные компании которые надо отслеживать.
+**Trigger:** refresh_targets lists specific companies that need to be tracked.
 
-**Что отслеживать:**
-- **Pricing page** — сравнить с тем что было (если есть archive в `sources/`)
-- **Job postings** — `/careers` страница, рост хедкаунта = сигнал направления
-- **Leadership** — Crunchbase или LinkedIn (если доступ есть) на смену CEO/CTO
-- **Product pages** — новые фичи появились?
-- **Funding** — Crunchbase api: новый раунд?
-- **Press releases** — компания blog + Google News с `site:<company>.com`
+**What to track:**
+- **Pricing page** — compare with what it was (if there is an archive in `sources/`)
+- **Job postings** — the `/careers` page, headcount growth = a signal of direction
+- **Leadership** — Crunchbase or LinkedIn (if access exists) for a CEO/CTO change
+- **Product pages** — did new features appear?
+- **Funding** — Crunchbase api: a new round?
+- **Press releases** — the company blog + Google News with `site:<company>.com`
 
-**Тактика fingerprinting:**
-1. **WebFetch** на page → hash content (markdown-only, без CSS/JS)
-2. Сравнить hash с тем что было в `sources/SN_<company>_<page>.md` (если есть)
-3. Если изменился → сохранить новую версию рядом, написать diff в delta файл
-4. Если не изменился → пометить `verified-no-change: <today>` в old source
+**Fingerprinting tactic:**
+1. **WebFetch** on the page → hash the content (markdown-only, without CSS/JS)
+2. Compare the hash with what was in `sources/SN_<company>_<page>.md` (if any)
+3. If it changed → save the new version alongside, write a diff into the delta file
+4. If it did not change → mark `verified-no-change: <today>` in the old source
 
-**Output формат:**
+**Output format:**
 ```markdown
 ## Entity diff: Company X
 
@@ -131,19 +131,19 @@
 - Verified-no-change confirms hiring pace stable
 ```
 
-### 3. Свежесть фактов и цифр (numbers refresh)
+### 3. Freshness of facts and numbers (numbers refresh)
 
-**Триггер:** ресёрч содержит numerical claims из N-блоков (N1 metrics, N3 market sizing, N5 forecasts).
+**Trigger:** the research contains numerical claims from N blocks (N1 metrics, N3 market sizing, N5 forecasts).
 
-**Что перепроверять:**
-- **FRED series IDs** из refresh_targets — пересчитать `latest_value`, `YoY change`, отметить если изменилась тенденция
-- **World Bank indicators** по country codes — то же самое
-- **Industry estimates** (если фиксировался диапазон с named источниками) — Statista alt, IBISWorld:
-  - Поиск той же фразы что в orig source
-  - Сравнить число; если разошлось на >20% — высокий interest delta
-- **Pricing / unit economics** компаний — см. категорию 2
+**What to re-check:**
+- **FRED series IDs** from refresh_targets — recompute `latest_value`, `YoY change`, note if the trend changed
+- **World Bank indicators** by country codes — the same
+- **Industry estimates** (if a range with named sources was recorded) — Statista alt, IBISWorld:
+  - Search for the same phrase as in the orig source
+  - Compare the number; if it diverged by >20% — a high-interest delta
+- **Pricing / unit economics** of companies — see category 2
 
-**Output формат:**
+**Output format:**
 ```markdown
 ## Numbers refresh
 
@@ -151,7 +151,7 @@
 - Was: 312.5 (2026-04, anchor in original)
 - Now: 314.2 (2026-08)
 - Change: +0.5% over 4mo (~1.5% annualized — slowing)
-- Implication: macro assumption «inflation moderating» still valid
+- Implication: macro assumption "inflation moderating" still valid
 
 ### Industry market size estimate
 - Was: $5.0B (Statista 2026 estimate, anchor for N3 block)
@@ -160,18 +160,18 @@
 - Implication: revise N5 forecast in Phase 7 synthesis update
 ```
 
-### 4. Новые публикации / opposition (adversarial trigger)
+### 4. New publications / opposition (adversarial trigger)
 
-**Триггер:** есть гипотеза H1-H4 и периодически появляются новые статьи/посты по теме.
+**Trigger:** there is a hypothesis H1-H4 and new articles/posts on the topic appear periodically.
 
-**Что искать:**
-- **OpenAlex / Semantic Scholar** — поиск по `concepts.id:<concept>` с `publication_year:<YYYY>` (после last_research_date)
-- **arXiv / bioRxiv / SSRN** — фильтр по дате, ключевые слова из refresh_targets
-- **Retraction Watch** — проверить не отозвали ли цитированные источники
-- **News-current** — события которые могли опровергнуть факты в ресёрче
-- **Forum-discussion** — пост-мортемы, фейлы, баги в подходах которые описывал ресёрч
+**What to look for:**
+- **OpenAlex / Semantic Scholar** — search by `concepts.id:<concept>` with `publication_year:<YYYY>` (after last_research_date)
+- **arXiv / bioRxiv / SSRN** — filter by date, keywords from refresh_targets
+- **Retraction Watch** — check whether the cited sources were retracted
+- **News-current** — events that could have refuted facts in the research
+- **Forum-discussion** — post-mortems, failures, bugs in the approaches the research described
 
-**Если найдено опровержение → adversarial trigger:**
+**If a refutation is found → adversarial trigger:**
 ```markdown
 ## Adversarial trigger
 
@@ -179,8 +179,8 @@
 - Title: "<paper title>"
 - Authors / venue / date
 - Source: arXiv 2026.12345 (2026-07-23)
-- Key claim: «<verbatim quote of contradicting claim>»
-- Original H2 in our report: «<our H2 verbatim>»
+- Key claim: "<verbatim quote of contradicting claim>"
+- Original H2 in our report: "<our H2 verbatim>"
 - Severity: HIGH — directly opposes H2 with new dataset
 - Recommendation: **re-run Phase 6 adversarial pass** with this paper as input;
   may require updating verdict in original report
@@ -195,16 +195,16 @@
 
 ---
 
-## Verified-no-change (что НЕ изменилось)
+## Verified-no-change (what did NOT change)
 
-Это **тоже результат**. После прогона всех 4 категорий — финальная секция:
+This is **also a result**. After running all 4 categories — the final section:
 
 ```markdown
 ## Verified (still valid, no change)
 
-### H1: «X scales linearly with Y»
+### H1: "X scales linearly with Y"
 - Re-checked 3 original supporting sources: all still accessible, no contradicting recent publications
-- Verdict: H1 confidence remains «high»
+- Verdict: H1 confidence remains "high"
 
 ### Regulatory landscape (X4 block)
 - EUR-Lex Regulation 2015/2283: no amendments since last research
@@ -214,11 +214,11 @@
 - Top 5 players still same; market shares roughly stable per Statista 2026-Q3
 ```
 
-Без этого секции пользователь думает «может пропустили?» — а тут явное «нет, проверено, всё то же».
+Without this section the user thinks "maybe they missed it?" — and here is an explicit "no, checked, still the same".
 
 ---
 
-## Output: структура delta-файла
+## Output: structure of the delta file
 
 `research/<slug>/diffs/<YYYY-MM-DD>_delta.md`:
 
@@ -241,16 +241,16 @@ severity: <HIGH | MEDIUM | LOW>  # max severity among findings
 - ...
 
 ## 1. New entrants since <date>
-<либо список найденных, либо «None found in <X> sources checked»>
+<either a list of what was found, or "None found in <X> sources checked">
 
 ## 2. Entity diff
-<per-company changes, или «No changes detected in <N> tracked entities»>
+<per-company changes, or "No changes detected in <N> tracked entities">
 
 ## 3. Numbers refresh
 <per-metric changes>
 
 ## 4. Adversarial trigger
-<new opposition, retractions, или «No opposing publications found»>
+<new opposition, retractions, or "No opposing publications found">
 
 ## 5. Verified (still valid)
 <what was re-checked and stayed the same>
@@ -271,47 +271,47 @@ severity: <HIGH | MEDIUM | LOW>  # max severity among findings
 
 ---
 
-## Что **НЕ** делать
+## What **NOT** to do
 
-**❌ Не делать полный Phase 4 заново.** Это update, не replay.
+**❌ Do not run the full Phase 4 again.** This is an update, not a replay.
 
-**❌ Не игнорировать adversarial trigger.** Если нашёл опровержение — fix в Phase 6 update, не оставляй в delta-файле как notice.
+**❌ Do not ignore the adversarial trigger.** If you found a refutation — fix it in the Phase 6 update, do not leave it in the delta file as a notice.
 
-**❌ Не пропускать «verified» секцию.** Что не изменилось — это тоже сигнал, его надо явно зафиксировать.
+**❌ Do not skip the "verified" section.** What did not change is also a signal, it must be recorded explicitly.
 
-**❌ Не перезаписывать старый отчёт.** Старый `<YYYY-MM-DD>_<genre>.md` остаётся. Delta — отдельный файл. Если изменения существенны → может появиться **новый** `<YYYY-MM-DD>_<genre>.md` рядом (update-режим из SKILL.md) — но это решение пользователя после прочтения delta.
+**❌ Do not overwrite the old report.** The old `<YYYY-MM-DD>_<genre>.md` stays. The delta is a separate file. If the changes are substantial → a **new** `<YYYY-MM-DD>_<genre>.md` may appear alongside (the update mode from SKILL.md) — but that is the user's decision after reading the delta.
 
-**❌ Не запускать update без refresh_targets.md.** Если файла нет (старый ресёрч до протокола) — сначала сгенерируй его, потом действуй.
+**❌ Do not run update without refresh_targets.md.** If the file does not exist (an old research from before the protocol) — generate it first, then act.
 
-**❌ Не делать update на shallow.** Shallow ресёрч — это <8 источников, дешевле повторить полностью. Update имеет смысл от medium и выше.
+**❌ Do not do update on shallow.** A shallow research is <8 sources, cheaper to repeat in full. Update makes sense from medium and up.
 
 ---
 
-## Model routing для update
+## Model routing for update
 
-| Шаг update | Модель | Effort |
+| Update step | Model | Effort |
 |---|---|---|
-| Pre-flight (чтение plan.md + refresh_targets.md + last report) | `sonnet` | low |
-| Generate refresh_targets.md (если отсутствует) | `sonnet` | medium |
-| 1. New entrants search (sub-agents) | `deepdive-fetcher` (haiku) | medium из frontmatter (web/news/Crunchbase; на low Haiku 5.5 пропускает поиски) |
-| 2. Entity diff (fetch + compare) | `deepdive-fetcher` (haiku) | medium из frontmatter (fingerprinting механический) |
-| 3. Numbers refresh (api-direct) | `deepdive-fetcher` (haiku) | medium из frontmatter (FRED/WB/etc) |
+| Pre-flight (reading plan.md + refresh_targets.md + last report) | `sonnet` | low |
+| Generate refresh_targets.md (if absent) | `sonnet` | medium |
+| 1. New entrants search (sub-agents) | `deepdive-fetcher` (haiku) | medium from the frontmatter (web/news/Crunchbase; on low Haiku 5.5 skips searches) |
+| 2. Entity diff (fetch + compare) | `deepdive-fetcher` (haiku) | medium from the frontmatter (fingerprinting is mechanical) |
+| 3. Numbers refresh (api-direct) | `deepdive-fetcher` (haiku) | medium from the frontmatter (FRED/WB/etc) |
 | 4. Adversarial trigger search | `sonnet` | low (academic) |
 | Synthesis delta file | `sonnet` | medium |
-| **If adversarial trigger HIGH → re-run Phase 6 partial** | `opus` | high (только эта часть) |
+| **If adversarial trigger HIGH → re-run Phase 6 partial** | `opus` | high (only this part) |
 
-**Total estimated cost для типового update без adversarial re-run: ~$0.40** (vs ~$2 за полный medium ресёрч).
+**Total estimated cost for a typical update without an adversarial re-run: ~$0.40** (vs ~$2 for a full medium research).
 
 ---
 
-## Что должно быть в `refresh_targets.md` (отдельный файл рядом с plan.md)
+## What must be in `refresh_targets.md` (a separate file next to plan.md)
 
-Этот файл генерируется автоматически в Phase 7 первоначального ресёрча. Шаблон — в `blocks/close.md` (блок Z11). Содержит:
+This file is generated automatically in Phase 7 of the original research. The template is in `blocks/close.md` (block Z11). It contains:
 
-1. **Entities to track** — конкретные компании/продукты/проекты (с URL `/pricing`, `/careers`, `/blog`)
-2. **Numbers to refresh** — конкретные FRED series IDs, WB indicators, industry estimate references
-3. **Topic markers** — `topic:<keyword>` для GitHub, академические концепты OpenAlex, news keywords
-4. **Hypotheses to re-test** — H1-H4 из оригинального ресёрча, как формулировки для поиска опровержений
-5. **Update cadence suggestion** — «monthly / quarterly / event-driven»
+1. **Entities to track** — specific companies/products/projects (with URLs `/pricing`, `/careers`, `/blog`)
+2. **Numbers to refresh** — specific FRED series IDs, WB indicators, industry estimate references
+3. **Topic markers** — `topic:<keyword>` for GitHub, OpenAlex academic concepts, news keywords
+4. **Hypotheses to re-test** — H1-H4 from the original research, as formulations for searching for refutations
+5. **Update cadence suggestion** — "monthly / quarterly / event-driven"
 
-Без этого файла update не работает оптимально — приходится re-discover targets каждый раз.
+Without this file update does not work optimally — targets have to be re-discovered every time.

@@ -5,7 +5,7 @@
 - **Endpoint base:** `https://www.alphavantage.co/query`
 - **Auth:** API key (query param `apikey`)
 - **Free tier:** 25 requests/day (limited!), 5 calls/min
-- **Paid:** $50/mo для 75 requests/min, $250/mo unlimited
+- **Paid:** $50/mo for 75 requests/min, $250/mo unlimited
 - **Docs:** https://www.alphavantage.co/documentation/
 - **Coverage:** Stocks, forex, crypto, commodities, technical indicators
 
@@ -42,14 +42,14 @@ GET /query?function=OVERVIEW&symbol=AAPL&apikey={key}
 
 ## Limitations
 
-- **25 req/day** на free tier — реально мало для активного использования
-- Free tier — для validation, не для production
+- **25 req/day** on the free tier — really little for active use
+- Free tier — for validation, not for production
 
 ## Combine with
 
-- **SEC EDGAR** — для US public companies (бесплатно, unlimited)
-- **Yahoo Finance** — fallback на price data через scraping
-- **FRED** — для macro context
+- **SEC EDGAR** — for US public companies (free, unlimited)
+- **Yahoo Finance** — fallback for price data via scraping
+- **FRED** — for macro context
 
 ## Fallback
 

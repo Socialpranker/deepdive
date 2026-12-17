@@ -41,11 +41,11 @@ GET /3.0/onecall/timemachine?lat={lat}&lon={lon}&dt={timestamp}&appid={key}
 
 ## Combine with
 
-- **NOAA** — для US historical detailed
-- **Copernicus Climate** — для EU reanalysis
-- **Berkeley Earth** — для long-term temperature records
+- **NOAA** — for detailed US historical data
+- **Copernicus Climate** — for EU reanalysis
+- **Berkeley Earth** — for long-term temperature records
 
 ## Notes
 
-- OpenWeather — convenient но fairly basic
-- Для serious climate research use NOAA/Berkeley/Copernicus
+- OpenWeather is convenient but fairly basic
+- For serious climate research use NOAA/Berkeley/Copernicus

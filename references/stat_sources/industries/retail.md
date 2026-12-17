@@ -67,8 +67,8 @@
 ### Walmart-specific
 - **Marketplace Pulse Walmart section**
 
-### Inflation context (для retail)
-- **BLS CPI** (см. gov_macro.md)
+### Inflation context (for retail)
+- **BLS CPI** (see gov_macro.md)
 - **NRF + retail price tracking** local sources
 
 ## E-commerce share / digital adoption
@@ -80,7 +80,7 @@
 ## Combining patterns
 
 **US retail landscape:**
-US Census Retail Trade (official sales) + NRF (industry view) + Digital Commerce 360 (online ranking) + analyst forecasts (eMarketer) + specific retailer SEC filings (если public)
+US Census Retail Trade (official sales) + NRF (industry view) + Digital Commerce 360 (online ranking) + analyst forecasts (eMarketer) + specific retailer SEC filings (if public)
 
 **Amazon marketplace:**
 Marketplace Pulse + Junglescout + Amazon press releases + SEC filings (10-K mentions) + Helium 10 third-party

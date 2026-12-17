@@ -57,11 +57,11 @@ GET /pools  # via api.llama.fi-yields
 
 ## Limitations
 
-- Только DeFi (NFT/gaming не покрыты)
-- Self-reported TVL — некоторые protocols inflate
+- DeFi only (NFT/gaming not covered)
+- Self-reported TVL — some protocols inflate
 
 ## Combine with
 
-- **CoinGecko** — для token prices
-- **Dune Analytics** — для custom on-chain queries
-- **Etherscan** — для contract-level details
+- **CoinGecko** — for token prices
+- **Dune Analytics** — for custom on-chain queries
+- **Etherscan** — for contract-level details

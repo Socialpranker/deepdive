@@ -29,17 +29,17 @@ GET /search?apiKey={key}&keywords={query}&category=technology&country=us&start_d
 
 ## Use cases
 
-- Alternative to NewsAPI с лучшим free tier
+- Alternative to NewsAPI with a better free tier
 - Multi-language coverage
 - Category filtering
 
 ## Limitations
 
-- Меньше известный, sources catalog меньше
+- Lesser known, the sources catalog is smaller
 - Quality varies
 
 ## Combine with
 
 - **NewsAPI** — primary
-- **GDELT** — для macro tracking
+- **GDELT** — for macro tracking
 - **Direct RSS feeds**

@@ -1,127 +1,127 @@
-# Evidence Filter — Фаза 5.5
+# Evidence Filter — Phase 5.5
 
-## Содержание
+## Contents
 
-- Что это НЕ трогает
-- Когда срабатывает — depth_gate
-- Механика — CRAG evaluator + relevant-only extraction
-- Ось 2 — authority: вправе ли источник это утверждать
-- Выход — слой `evidence/`
-- Отношение к `findings/` (deep)
-- Анти-паттерны
-- Чек-лист фазы 5.5
+- What this does NOT touch
+- When it triggers — depth_gate
+- Mechanics — CRAG evaluator + relevant-only extraction
+- Axis 2 — authority: is the source entitled to claim this
+- Output — the `evidence/` layer
+- Relation to `findings/` (deep)
+- Anti-patterns
+- Phase 5.5 checklist
 
-Фильтр на **входе** синтеза, по двум осям. Между Фазой 5 (claims-ledger готов) и Фазой 6 (синтез) по каждой паре (claim, source) решается:
+A filter at the synthesis **input**, on two axes. Between Phase 5 (claims-ledger ready) and Phase 6 (synthesis), for each (claim, source) pair it decides:
 
-1. **relevance** — *относится ли фрагмент именно к этому claim* (весь пул пар);
-2. **authority** — *вправе ли этот источник такое утверждать* (только несущие пары, см. ниже).
+1. **relevance** — *does the fragment relate to exactly this claim* (the whole pool of pairs);
+2. **authority** — *is this source entitled to make such a claim* (load-bearing pairs only, see below).
 
-Релевантные цитаты выносятся в отдельный слой `evidence/`, вердикты авторитетности — в `.verify/authority.json`; в синтез не подаётся ни весь пул источников целиком, ни источник, который не вправе нести claim в одиночку.
+Relevant quotes are moved into a separate `evidence/` layer, authority verdicts into `.verify/authority.json`; neither the whole pool of sources nor a source that is not entitled to carry a claim alone is fed into synthesis.
 
-**Зачем.** Наивная подача всего найденного в синтез *снижает* качество, а не повышает: Search-o1 показал падение 33%→24% на LiveCodeBench, когда нерелевантный retrieved-контекст шёл в цепочку рассуждения без фильтра. CRAG (retrieval evaluator + decompose-then-recompose) стабильно бьёт наивный RAG на 4 датасетах (напр. Biography FActScore 59.2→74.1). Механика: лёгкий классификатор релевантности отбрасывает шум ДО того, как он размывает синтез.
+**Why.** Naively feeding everything found into synthesis *lowers* quality rather than raising it: Search-o1 showed a drop of 33%→24% on LiveCodeBench when irrelevant retrieved context went into the reasoning chain without a filter. CRAG (retrieval evaluator + decompose-then-recompose) consistently beats naive RAG on 4 datasets (e.g. Biography FActScore 59.2→74.1). Mechanics: a light relevance classifier discards noise BEFORE it blurs the synthesis.
 
-**Симметрия с 6.5.** Фаза 6.5 (Verify) проверяет **выход** синтеза — реально ли источник подтверждает написанный тезис (faithfulness). Фаза 5.5 фильтрует **вход** — какие фрагменты вообще стоит нести в синтез (relevance). Вместе они закрывают обе стороны: не тащить лишнее внутрь и не выпустить неподтверждённое наружу.
+**Symmetry with 6.5.** Phase 6.5 (Verify) checks the synthesis **output** — whether the source really confirms the written thesis (faithfulness). Phase 5.5 filters the **input** — which fragments are worth carrying into synthesis at all (relevance). Together they close both sides: do not drag extra in and do not let the unconfirmed out.
 
-## Что это НЕ трогает
+## What this does NOT touch
 
-- **`sources/NN.md` неприкосновенны.** Это архивная память для переиспользования между ресёрчами (`source_scoring.md` прямо запрещает их сжимать/переписывать). Фаза 5.5 их только читает.
-- **Не дублирует scoring (Фаза 5).** `total` (credibility/recency/bias) — качество источника *целиком*. 5.5 — релевантность *фрагмента к конкретному claim*. Разные оси: авторитетный источник может содержать цитату, не относящуюся к этому claim; и наоборот.
-- **Не дублирует `hypothesis_evidence`.** Тот классифицирует отношение к гипотезе (supports/contradicts/partial/neutral). 5.5 даёт бинарный keep/drop под claim и режет объём текста.
+- **`sources/NN.md` are untouchable.** This is archival memory for reuse between researches (`source_scoring.md` directly forbids compressing/rewriting them). Phase 5.5 only reads them.
+- **It does not duplicate scoring (Phase 5).** `total` (credibility/recency/bias) is the quality of the source *as a whole*. 5.5 is the relevance of a *fragment to a specific claim*. Different axes: an authoritative source may contain a quote that does not relate to this claim; and vice versa.
+- **It does not duplicate `hypothesis_evidence`.** That one classifies the relation to a hypothesis (supports/contradicts/partial/neutral). 5.5 gives a binary keep/drop per claim and cuts the volume of text.
 
-## Когда срабатывает — depth_gate
+## When it triggers — depth_gate
 
-| Режим | Поведение |
+| Mode | Behavior |
 |---|---|
-| **shallow** | **Skip.** 5–7 источников — фильтровать нечего, перегруза контекста нет. |
-| **medium** | **Обязательна.** 25–30 источников — шум уже размывает синтез. |
-| **deep** | **Обязательна.** 25–35+ — без фильтра синтез тонет; здесь эффект максимален. |
+| **shallow** | **Skip.** 5–7 sources — nothing to filter, no context overload. |
+| **medium** | **Mandatory.** 25–30 sources — noise already blurs the synthesis. |
+| **deep** | **Mandatory.** 25–35+ — without a filter the synthesis drowns; the effect is maximal here. |
 
-## Механика — CRAG evaluator + relevant-only extraction
+## Mechanics — CRAG evaluator + relevant-only extraction
 
-Исполнитель: `sub: explore-haiku` (haiku / medium из frontmatter, как в матрице `model_routing.md`): две парные классификации по дословным цитатам, на low Haiku 5.5 пропускает проверки.
+Executor: `sub: explore-haiku` (haiku / medium from the frontmatter, as in the `model_routing.md` matrix): two paired classifications over verbatim quotes; on low, Haiku 5.5 skips checks.
 
-**Вход:** готовый `claims.csv` (Фаза 5) + `sources/NN.md` с `used: Y`.
+**Input:** the ready `claims.csv` (Phase 5) + `sources/NN.md` with `used: Y`.
 
-Для каждой строки `claims.csv` (claim) и каждого её источника из колонки `sources`:
+For each row of `claims.csv` (claim) and each of its sources from the `sources` column:
 
-1. **Relevance-классификатор (CRAG evaluator).** Прочитать `Key quotes` источника и спросить: «поддерживает ли хоть одна цитата этого источника именно этот claim?» Три исхода с явным порогом:
-   - **Correct (relevant)** — есть ≥1 цитата, прямо относящаяся к claim → keep, извлечь эти цитаты.
-   - **Ambiguous** — цитаты касаются темы, но не подтверждают/не опровергают claim напрямую → keep с пометкой `weak`, извлечь как контекст, не как evidence.
-   - **Incorrect (irrelevant)** — ни одна цитата не относится к claim → **drop** эту пару (claim, source). Источник остаётся в `sources/`, но не идёт в синтез *под этот claim*.
+1. **Relevance classifier (CRAG evaluator).** Read the source's `Key quotes` and ask: "does at least one quote of this source support exactly this claim?" Three outcomes with an explicit threshold:
+   - **Correct (relevant)** — there is ≥1 quote directly relating to the claim → keep, extract those quotes.
+   - **Ambiguous** — the quotes touch the topic but neither confirm nor refute the claim directly → keep with a `weak` mark, extract as context, not as evidence.
+   - **Incorrect (irrelevant)** — no quote relates to the claim → **drop** this (claim, source) pair. The source stays in `sources/`, but does not go into synthesis *for this claim*.
 
-2. **Relevant-only extraction (Search-o1 Reason-in-Documents / CRAG recompose).** Для keep-пар — вынести в `evidence/` только релевантные цитаты, не весь файл. «Decompose-then-recompose»: из всех `Key quotes` источника оставить подмножество, реально работающее на claim.
+2. **Relevant-only extraction (Search-o1 Reason-in-Documents / CRAG recompose).** For keep pairs — move only the relevant quotes into `evidence/`, not the whole file. "Decompose-then-recompose": from all of the source's `Key quotes` keep the subset that actually works for the claim.
 
-3. **Correction-триггер (опционально, если бюджет позволяет).** Если у claim после фильтра **не осталось ни одного relevant-источника** (все drop) — это сигнал, что claim держался на шуме. Действие: пометить claim `status: data-insufficient` в `claims.csv` ИЛИ (если ещё не исчерпан gap-бюджет Фазы 5) один targeted до-поиск. Не молча оставлять claim без опоры.
+3. **Correction trigger (optional, if the budget allows).** If after the filter a claim has **no relevant source left** (all dropped) — it is a signal that the claim rested on noise. Action: mark the claim `status: data-insufficient` in `claims.csv` OR (if the Phase 5 gap budget is not yet exhausted) one targeted follow-up search. Do not silently leave a claim without support.
 
-**Калибровка (важно — ограничение метода).** LLM-as-evaluator в промпт-режиме систематически *завышает* релевантность (self-grading bias, признано в CRAG). Контрмеры: (а) классификатор судит по дословным `Key quotes`, не по summary; (б) при сомнении — `Ambiguous`, не `Correct`; (в) drop требует явного «ни одна цитата не относится», а не «слабо относится».
+**Calibration (important — a limitation of the method).** An LLM-as-evaluator in prompt mode systematically *overstates* relevance (self-grading bias, acknowledged in CRAG). Countermeasures: (a) the classifier judges by verbatim `Key quotes`, not by the summary; (b) in doubt — `Ambiguous`, not `Correct`; (c) drop requires an explicit "no quote relates", not "weakly relates".
 
-## Ось 2 — authority: вправе ли источник это утверждать
+## Axis 2 — authority: is the source entitled to claim this
 
-Relevance спрашивает «этот фрагмент про этот claim?». Authority спрашивает **«вправе
-ли этот источник такое утверждать?»**. Это разные вопросы, и второго в скилле не было
-нигде: три верификационных слоя (6.5 liveness / faithfulness / qualifiers) проверяют,
-что источник **сказал** процитированное, и ни один не проверяет, **кто он и откуда
-взял**. Content-farm с дословной цитатой проходит faithfulness идеально.
+Relevance asks "is this fragment about this claim?". Authority asks **"is
+this source entitled to claim this?"**. These are different questions, and the second was
+nowhere in the skill: the three verification layers (6.5 liveness / faithfulness / qualifiers) check
+that the source **said** the quoted thing, and none checks **who it is and where it
+got it from**. A content farm with a verbatim quote passes faithfulness perfectly.
 
-Единственная защита до сих пор — шкала `credibility`, и её ставит тот самый агент,
-который источник нашёл и уже потратил на него работу (H7). Вкусовая шкала плюс
-конфликт интересов плюс отсутствие перепроверки. Классификатор 5.5 источник не искал —
-независимость здесь достаётся бесплатно.
+The only protection so far is the `credibility` scale, and it is set by the very agent
+that found the source and has already spent work on it (H7). A taste-based scale plus
+a conflict of interest plus no re-check. The 5.5 classifier did not search for the source —
+independence comes here for free.
 
-**Вердикт выносится ОТНОСИТЕЛЬНО claim, не абсолютно.** Форум вправе утверждать
-«практики жалуются на X» и не вправе — «доля рынка 34%». Один и тот же источник
-получает разные вердикты под разные claim.
+**The verdict is issued RELATIVE TO the claim, not absolutely.** A forum is entitled to claim
+"practitioners complain about X" and is not entitled to claim "market share is 34%". The same source
+gets different verdicts for different claims.
 
-### Периметр — только несущие пары (иначе слой выключат)
+### Perimeter — only load-bearing pairs (otherwise the layer will be switched off)
 
-Прогонять authority на всех парах дорого и вредно: слой утонет в срабатываниях, и
-его отключат — ровно как предупреждает калибровка Layer 3 в `runtime_verification.md`.
-Гоняй **только** пары, где источник реально несёт вес:
+Running authority on all pairs is expensive and harmful: the layer will drown in hits, and
+it will be switched off — exactly as the Layer 3 calibration in `runtime_verification.md` warns.
+Run **only** the pairs where the source really carries weight:
 
-- claim идёт в `memo.md`, F1 (TL;DR) или F9; **или**
-- claim содержит число; **или**
-- источник — единственный корень claim'а (`roots` без второго значения); **или**
-- у источника уже стоит `caveat` ≠ `-`.
+- the claim goes into `memo.md`, F1 (TL;DR) or F9; **or**
+- the claim contains a number; **or**
+- the source is the only root of the claim (`roots` without a second value); **or**
+- the source already has `caveat` ≠ `-`.
 
-Для medium это обычно 3–8 источников. Модель — `sonnet`/low.
+For medium this is usually 3–8 sources. Model — `sonnet`/low.
 
-### Чек-лист (проверяемые признаки, НЕ шкала)
+### Checklist (verifiable signs, NOT a scale)
 
-Судить по признакам, которые можно предъявить, а не по впечатлению — вкусовая шкала
-и есть причина завышения:
+Judge by signs that can be shown, not by impression — a taste-based scale
+is itself the reason for overstating:
 
-1. Назван автор и его аффилиация проверяема?
-2. Для количественного утверждения — описана методология/выборка?
-3. Есть ссылка на первичку, и она жива? (переиспользуй `eval/check_citations.py`, не проверяй руками)
-4. Нет признаков спонсорского материала / partner content / affiliate?
-5. Для академического — не отозвана ли работа? (Crossref / Retraction Watch — бесплатно)
-6. Нет признаков content-farm / машинной генерации: нет автора, нет даты, шаблонная структура, поток однотипных страниц?
-7. Заявленный `origin_kind` соответствует тому, что видно в тексте (пересказ отчёта не может быть `measurement`)?
+1. Is an author named and is their affiliation verifiable?
+2. For a quantitative claim — is the methodology/sample described?
+3. Is there a link to the primary source, and is it live? (reuse `eval/check_citations.py`, do not check by hand)
+4. No signs of sponsored material / partner content / affiliate?
+5. For academic — has the work been retracted? (Crossref / Retraction Watch — free)
+6. No signs of content farm / machine generation: no author, no date, template structure, a stream of same-type pages?
+7. The declared `origin_kind` matches what is visible in the text (a retelling of a report cannot be `measurement`)?
 
-### Вердикты и fail-closed
+### Verdicts and fail-closed
 
-| Вердикт | Когда | Следствие |
+| Verdict | When | Consequence |
 |---|---|---|
-| `qualified` | признаки на месте, источник вправе это утверждать | идёт в синтез как полноценная опора |
-| `unqualified-for-this-claim` | по этому claim источник не компетентен (форум про долю рынка, vendor про свою же величину) | не может быть **единственной** опорой claim; в `evidence/` попадает как контекст, не как evidence |
-| `unknown` | признаков не хватает, чтобы решить | **карантин, а не пропуск** |
+| `qualified` | the signs are in place, the source is entitled to claim this | goes into synthesis as a full support |
+| `unqualified-for-this-claim` | the source is not competent for this claim (a forum on market share, a vendor on its own figure) | cannot be the **sole** support of the claim; in `evidence/` it appears as context, not as evidence |
+| `unknown` | not enough signs to decide | **quarantine, not a pass** |
 
-**`unknown` — это карантин.** Источник остаётся в `sources/`, но не может быть
-единственной опорой claim и не даёт `confidence: high`. Защита, которая при
-несовпадении «тихо пропускает», — не защита; ровно так уже умирали проверки в этом
-скилле. Симметрично правилу primary-first.
+**`unknown` is a quarantine.** The source stays in `sources/`, but cannot be
+the sole support of a claim and does not give `confidence: high`. A protection that "silently passes"
+on a mismatch is not a protection; checks in this skill have already died exactly this way.
+Symmetric to the primary-first rule.
 
-**Асимметрия калибровки — как в relevance, но зеркально.** Там сомнение → `Ambiguous`
-(не дропать). Здесь сомнение → `unknown` (не выдавать `qualified`). Общее правило:
-**сомнение никогда не даёт источнику больше прав, чем он доказал, и никогда не
-отбирает больше, чем доказано против него.** Право отбросить опаснее права оставить —
-и тем опаснее, чем способнее модель: рост способности даёт более уверенное действие,
-а не более верное суждение (Anthropic Frontier Red Team, 13.08.2026).
+**The calibration asymmetry is as in relevance, but mirrored.** There, doubt → `Ambiguous`
+(do not drop). Here, doubt → `unknown` (do not issue `qualified`). The general rule:
+**doubt never gives a source more rights than it has proven, and never
+takes away more than has been proven against it.** The right to discard is more dangerous than the right to keep —
+and the more dangerous, the more capable the model: growth in capability gives a more confident action,
+not a more correct judgment (Anthropic Frontier Red Team, 13.08.2026).
 
-### Выход — `.verify/authority.json`
+### Output — `.verify/authority.json`
 
-Тот же I/O-контракт, что у 6.5: один файл — единый источник истины, его читают
-F10-header и phase-gate, никто не пересчитывает.
+The same I/O contract as 6.5: one file is the single source of truth, the
+F10 header and the phase gate read it, nobody recomputes.
 
 ```json
 {
@@ -143,72 +143,72 @@ F10-header и phase-gate, никто не пересчитывает.
 }
 ```
 
-## Выход — слой `evidence/`
+## Output — the `evidence/` layer
 
-Новая папка `<slug>/evidence/`. Один файл на claim (не на источник — claim здесь ось группировки):
+A new folder `<slug>/evidence/`. One file per claim (not per source — the claim is the grouping axis here):
 
 ```
 evidence/
-├── C1.md        # relevant-only цитаты под claim C1, сгруппированы по источнику
+├── C1.md        # relevant-only quotes for claim C1, grouped by source
 ├── C2.md
 └── ...
 ```
 
-Шаблон `evidence/CN.md`:
+Template `evidence/CN.md`:
 
 ```markdown
 ---
 claim_id: C1
-claim: "<текст claim из claims.csv>"
-kept_sources: [03, 07, 12]      # id источников, прошедших фильтр
-dropped_sources: [05, 09]        # отфильтрованы как irrelevant под этот claim
+claim: "<claim text from claims.csv>"
+kept_sources: [03, 07, 12]      # ids of sources that passed the filter
+dropped_sources: [05, 09]        # filtered out as irrelevant for this claim
 status: relevant | weak | data-insufficient
 ---
 
-## C1 — <короткий claim>
+## C1 — <short claim>
 
 ### s03 (relevance: Correct · authority: qualified)
-> «<дословная релевантная цитата>» — [source](../sources/03_slug.md)
+> "<verbatim relevant quote>" — [source](../sources/03_slug.md)
 
-### s07 (relevance: Ambiguous · authority: unknown → карантин)
-> «<контекстная цитата>» — [source](../sources/07_slug.md)
+### s07 (relevance: Ambiguous · authority: unknown → quarantine)
+> "<context quote>" — [source](../sources/07_slug.md)
 ```
 
-Ось authority проставляется только у пар, попавших в периметр (несущие); у остальных
-поле опускается — отсутствие метки означает «не проверялось», а не «qualified».
+The authority axis is set only for pairs that fell into the perimeter (load-bearing); for the rest
+the field is omitted — the absence of a mark means "not checked", not "qualified".
 
-**Синтез (Фаза 6) читает `evidence/CN.md`, а не весь пул `sources/`** — для medium/deep. Для shallow (5.5 пропущена) синтез читает `sources/NN.md` как раньше. Точечная сверка с `sources/NN.md` по спорным местам остаётся (это уже требует Фаза 6 шаг 1).
+**Synthesis (Phase 6) reads `evidence/CN.md`, not the whole `sources/` pool** — for medium/deep. For shallow (5.5 skipped) synthesis reads `sources/NN.md` as before. A spot check against `sources/NN.md` on disputed points remains (Phase 6 step 1 already requires it).
 
-**`evidence/CN.md` — ещё и вход для Фазы 6.5 Layer 2 (faithfulness).** Связка claim↔цитата, которую делает 5.5, — это ровно те пары, что нужны faithfulness-проверке («реально ли источник подтверждает тезис»). Фаза 6.5 читает `evidence/CN.md`, а не пересканирует `sources/`, решая какая цитата к какому claim (это была бы дублирующая работа 5.5). `claim_id` — общий join-ключ. Так один артефакт 5.5 обслуживает и синтез (вход), и верификацию (6.5). См. `references/runtime_verification.md` → Layer 2.
+**`evidence/CN.md` is also the input to Phase 6.5 Layer 2 (faithfulness).** The claim↔quote link that 5.5 makes is exactly the pairs the faithfulness check needs ("does the source really confirm the thesis"). Phase 6.5 reads `evidence/CN.md` rather than rescanning `sources/` to decide which quote goes with which claim (that would duplicate 5.5's work). `claim_id` is the shared join key. So one 5.5 artifact serves both synthesis (input) and verification (6.5). See `references/runtime_verification.md` → Layer 2.
 
-## Отношение к `findings/` (deep)
+## Relation to `findings/` (deep)
 
-Существующий `findings/` слой (deep, Фаза 6) — агрегация *выводов* (атомарные тезисы). `evidence/` — отфильтрованное *сырьё* (relevant-only цитаты) под claim. Порядок для deep: `sources/` → **5.5 evidence/** → синтез → `findings/`. Для medium: `sources/` → **5.5 evidence/** → синтез (без findings/). `evidence/` делает findings-синтез чище, не заменяет его.
+The existing `findings/` layer (deep, Phase 6) is an aggregation of *conclusions* (atomic theses). `evidence/` is filtered *raw material* (relevant-only quotes) per claim. Order for deep: `sources/` → **5.5 evidence/** → synthesis → `findings/`. For medium: `sources/` → **5.5 evidence/** → synthesis (without findings/). `evidence/` makes the findings synthesis cleaner, it does not replace it.
 
-## Анти-паттерны
+## Anti-patterns
 
-- ❌ Переписывать/обрезать `sources/NN.md`. Это архив. Фильтр пишет в `evidence/`, источник не трогает.
-- ❌ Фильтровать по credibility/`total` вместо релевантности. Авторитетный источник ≠ релевантный этому claim.
-- ❌ Дропать пару на «слабо относится». Drop только на «ни одна цитата не относится к claim»; сомнение → Ambiguous/keep.
-- ❌ Молча оставлять claim, у которого все источники отфильтрованы. → `data-insufficient` или до-поиск.
-- ❌ Гонять 5.5 на shallow. Мало источников — фильтровать нечего, только трение.
-- ❌ Классифицировать по summary. Судить по дословным `Key quotes` (self-grading по пересказу ещё сильнее завышает).
-- ❌ **Трактовать `unknown` в authority как «сойдёт».** Это карантин: не единственная опора, не `high`. Проверка, которая при нехватке признаков молча пропускает, эквивалентна её отсутствию.
-- ❌ **Гонять authority на всех парах.** Периметр — несущие пары. Слой с высоким ложным срабатыванием выключают целиком, и тогда не работает ни он, ни то, ради чего его ставили.
-- ❌ Выносить authority-вердикт «вообще», без привязки к claim. Источник бывает годен под один тезис и негоден под соседний.
-- ❌ Пересчитывать вердикты в F10 или rubric. Единый источник — `.verify/authority.json`, как `citations.json`/`faithfulness.json` для 6.5.
-- ❌ Чинить `unqualified` понижением требований к claim вместо поиска нормального источника.
+- ❌ Rewriting/trimming `sources/NN.md`. This is an archive. The filter writes to `evidence/`, does not touch the source.
+- ❌ Filtering by credibility/`total` instead of relevance. An authoritative source ≠ relevant to this claim.
+- ❌ Dropping a pair on "weakly relates". Drop only on "no quote relates to the claim"; doubt → Ambiguous/keep.
+- ❌ Silently keeping a claim whose sources are all filtered out. → `data-insufficient` or a follow-up search.
+- ❌ Running 5.5 on shallow. Few sources — nothing to filter, only friction.
+- ❌ Classifying by summary. Judge by verbatim `Key quotes` (self-grading on a retelling overstates even more).
+- ❌ **Treating `unknown` in authority as "good enough".** It is a quarantine: not the sole support, not `high`. A check that silently passes when signs are lacking is equivalent to its absence.
+- ❌ **Running authority on all pairs.** The perimeter is load-bearing pairs. A layer with a high false-positive rate gets switched off entirely, and then neither it nor what it was installed for works.
+- ❌ Issuing an authority verdict "in general", with no tie to a claim. A source may be fit for one thesis and unfit for the neighboring one.
+- ❌ Recomputing verdicts in F10 or the rubric. The single source is `.verify/authority.json`, like `citations.json`/`faithfulness.json` for 6.5.
+- ❌ Fixing `unqualified` by lowering the requirements on the claim instead of finding a proper source.
 
-## Чек-лист фазы 5.5
+## Phase 5.5 checklist
 
-- [ ] Режим medium/deep (shallow → skip)
-- [ ] Для каждой пары (claim, source) — relevance-классификатор Correct/Ambiguous/Incorrect по дословным цитатам
-- [ ] Irrelevant пары дропнуты под этот claim (источник в `sources/` остался)
-- [ ] Relevant-only цитаты вынесены в `evidence/CN.md` (по claim)
-- [ ] Claim без единого relevant-источника → `data-insufficient` или targeted до-поиск
-- [ ] Определён периметр несущих пар (memo/F1/F9, числа, единственный корень, `caveat` ≠ `-`)
-- [ ] По каждой несущей паре — authority-вердикт по чек-листу признаков (не по впечатлению)
-- [ ] Вердикты записаны в `.verify/authority.json`, карантины перечислены в `quarantined`
-- [ ] Ни один claim не держится в одиночку на источнике с `unknown`/`unqualified-for-this-claim`
-- [ ] `sources/NN.md` не изменены
-- [ ] Синтез (Фаза 6) направлен читать `evidence/`, а не весь пул источников
+- [ ] Mode medium/deep (shallow → skip)
+- [ ] For each (claim, source) pair — a relevance classifier Correct/Ambiguous/Incorrect over verbatim quotes
+- [ ] Irrelevant pairs dropped for this claim (the source stayed in `sources/`)
+- [ ] Relevant-only quotes moved into `evidence/CN.md` (per claim)
+- [ ] A claim with no relevant source → `data-insufficient` or a targeted follow-up search
+- [ ] The perimeter of load-bearing pairs defined (memo/F1/F9, numbers, sole root, `caveat` ≠ `-`)
+- [ ] For each load-bearing pair — an authority verdict by the checklist of signs (not by impression)
+- [ ] Verdicts written to `.verify/authority.json`, quarantines listed in `quarantined`
+- [ ] No claim rests alone on a source with `unknown`/`unqualified-for-this-claim`
+- [ ] `sources/NN.md` not changed
+- [ ] Synthesis (Phase 6) directed to read `evidence/`, not the whole pool of sources

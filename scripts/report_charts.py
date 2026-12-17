@@ -26,6 +26,8 @@ import csv
 import sys
 from pathlib import Path
 
+import i18n
+
 PAPER = "#f5f2ea"
 INK = "#2b2926"
 MUTED = "#6f6a62"
@@ -38,14 +40,24 @@ W = 520
 THIN_SP = "&#8201;"
 
 
+LABELS = {
+    "ru": {"source": "Источник: ", "as_of": "данные на {span}", "no_data": "нет данных"},
+    "en": {"source": "Source: ", "as_of": "data as of {span}", "no_data": "no data"},
+    "zh": {"source": "来源：", "as_of": "数据截至 {span}", "no_data": "无数据"},
+}
+
+
 class FigureError(Exception):
     """Фигура ссылается на то, чего нет в ledger'е, или просит неизвестную форму."""
 
 
-def ru(v) -> str:
-    """Русский разделитель дробной части — как в тексте документа."""
+def num(v, lang: str = "ru") -> str:
     text = f"{v:g}" if isinstance(v, float) else str(v)
-    return text.replace(".", ",")
+    return text.replace(".", ",") if lang == "ru" else text
+
+
+def ru(v) -> str:
+    return num(v, "ru")
 
 
 def esc(s: str) -> str:
@@ -61,7 +73,7 @@ def esc(s: str) -> str:
 def load_numbers(run: Path) -> dict:
     path = run / "numbers.csv"
     if not path.exists():
-        raise FigureError(f"нет {path} — рисовать не из чего")
+        raise FigureError(f"{path} does not exist: nothing to draw from")
     with open(path, encoding="utf-8") as fh:
         return {r["num_id"]: r for r in csv.DictReader(fh)}
 
@@ -78,18 +90,19 @@ def resolve(fig: dict, nums: dict) -> list[dict]:
     """Развернуть `numbers` фигуры в строки ledger'а. Неизвестный id — отказ."""
     ids = [i.strip() for i in (fig.get("numbers") or "").split(";") if i.strip()]
     if not ids:
-        raise FigureError(f"{fig.get('fig_id')}: пустое поле numbers")
+        raise FigureError(f"{fig.get('fig_id')}: empty numbers field")
     missing = [i for i in ids if i not in nums]
     if missing:
         raise FigureError(
-            f"{fig.get('fig_id')}: в numbers.csv нет {', '.join(missing)} — "
-            "число без строки в ledger'е не рисуется"
+            f"{fig.get('fig_id')}: numbers.csv has no {', '.join(missing)} — "
+            "a number without a ledger row is not drawn"
         )
     return [nums[i] for i in ids]
 
 
-def provenance(rows: list[dict]) -> str:
+def provenance(rows: list[dict], lang: str = "ru") -> str:
     """Подвал фигуры: источники и дата данных — из ledger'а, не из головы."""
+    words = LABELS[lang]
     srcs, dates = [], []
     for r in rows:
         for s in (r.get("sources") or "").split(";"):
@@ -101,10 +114,10 @@ def provenance(rows: list[dict]) -> str:
             dates.append(d)
     parts = []
     if srcs:
-        parts.append("Источник: " + ", ".join(f"[{s}]" for s in srcs))
+        parts.append(words["source"] + ", ".join(f"[{s}]" for s in srcs))
     if dates:
         span = min(dates) if len(dates) == 1 else f"{min(dates)} … {max(dates)}"
-        parts.append(f"данные на {span}")
+        parts.append(words["as_of"].format(span=span))
     derived = [
         r for r in rows if r.get("kind") == "derived" and r.get("formula", "-") != "-"
     ]
@@ -138,7 +151,7 @@ def _rounded_bar(x, y, width, height, color) -> str:
     )
 
 
-def form_bar(rows, fig):
+def form_bar(rows, fig, lang="ru"):
     """Величина по категориям. Один тон: цвет тут не несёт идентичности."""
     x0, top, bh, gap, plot = 178, 48, 26, 14, 268
     top_val = max(float(r["value"]) for r in rows) or 1
@@ -154,7 +167,7 @@ def form_bar(rows, fig):
         body.append(_rounded_bar(x0, y, width, bh, SERIES[0]))
         body.append(
             f'<text x="{x0 + width + 8}" y="{y + bh / 2 + 4}" font-family="{SANS}" font-size="11" '
-            f'font-weight="600" fill="{INK}">{ru(val)}{THIN_SP}{esc(r.get("unit", ""))}</text>'
+            f'font-weight="600" fill="{INK}">{num(val, lang)}{THIN_SP}{esc(r.get("unit", ""))}</text>'
         )
         body.append(
             f'<text x="{x0 + width + 62}" y="{y + bh / 2 + 4}" font-family="{SANS}" font-size="9" '
@@ -165,15 +178,15 @@ def form_bar(rows, fig):
         f'<line x1="{x0}" y1="{top - 6}" x2="{x0}" y2="{h - 30}" stroke="{RULE}" stroke-width="1"/>'
     )
     return frame(
-        h, "\n".join(body), fig["title"], fig.get("subtitle", ""), provenance(rows)
+        h, "\n".join(body), fig["title"], fig.get("subtitle", ""), provenance(rows, lang)
     )
 
 
-def form_slope(rows, fig):
+def form_slope(rows, fig, lang="ru"):
     """Изменение между двумя точками. Наклон читается мгновенно, два столбца — нет."""
     if len(rows) != 2:
         raise FigureError(
-            f"{fig['fig_id']}: форма slope требует ровно 2 числа, дано {len(rows)}"
+            f"{fig['fig_id']}: form slope needs exactly 2 numbers, got {len(rows)}"
         )
     a, b = (float(r["value"]) for r in rows)
     x1, x2, top, plot_h = 200, 390, 58, 84
@@ -189,8 +202,8 @@ def form_slope(rows, fig):
         f'<line x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" stroke="{SERIES[1]}" stroke-width="2"/>',
         f'<circle cx="{x1}" cy="{y1}" r="4.5" fill="{SERIES[1]}" stroke="{PAPER}" stroke-width="2"/>',
         f'<circle cx="{x2}" cy="{y2}" r="4.5" fill="{SERIES[1]}" stroke="{PAPER}" stroke-width="2"/>',
-        f'<text x="{x1 - 12}" y="{y1 + 4}" text-anchor="end" font-family="{SANS}" font-size="12" font-weight="600" fill="{INK}">{ru(a)}{THIN_SP}{unit}</text>',
-        f'<text x="{x2 + 12}" y="{y2 + 4}" font-family="{SANS}" font-size="12" font-weight="600" fill="{INK}">{ru(b)}{THIN_SP}{unit}</text>',
+        f'<text x="{x1 - 12}" y="{y1 + 4}" text-anchor="end" font-family="{SANS}" font-size="12" font-weight="600" fill="{INK}">{num(a, lang)}{THIN_SP}{unit}</text>',
+        f'<text x="{x2 + 12}" y="{y2 + 4}" font-family="{SANS}" font-size="12" font-weight="600" fill="{INK}">{num(b, lang)}{THIN_SP}{unit}</text>',
         f'<text x="{x1 - 12}" y="{y1 + 18}" text-anchor="end" font-family="{SANS}" font-size="9.5" fill="{MUTED}">{esc(la)}</text>',
         f'<text x="{x2 + 12}" y="{y2 + 18}" font-family="{SANS}" font-size="9.5" fill="{MUTED}">{esc(lb)}</text>',
         f'<text x="{(x1 + x2) / 2}" y="{top - 8}" text-anchor="middle" font-family="{SANS}" '
@@ -201,11 +214,11 @@ def form_slope(rows, fig):
         "\n".join(body),
         fig["title"],
         fig.get("subtitle", ""),
-        provenance(rows),
+        provenance(rows, lang),
     )
 
 
-def form_share(rows, fig):
+def form_share(rows, fig, lang="ru"):
     """Часть от целого. Рамка — знаменатель: доля без него врёт."""
     x0, plot, bh = 178, 268, 30
     body = []
@@ -223,18 +236,18 @@ def form_share(rows, fig):
         )
         body.append(
             f'<text x="{x0 + plot + 10}" y="{y + bh / 2 + 4}" font-family="{SANS}" font-size="11" '
-            f'font-weight="600" fill="{INK}">{ru(val)}{THIN_SP}%</text>'
+            f'font-weight="600" fill="{INK}">{num(val, lang)}{THIN_SP}%</text>'
         )
     return frame(
         52 + len(rows) * (bh + 18) + 22,
         "\n".join(body),
         fig["title"],
         fig.get("subtitle", ""),
-        provenance(rows),
+        provenance(rows, lang),
     )
 
 
-def form_dot(rows, fig):
+def form_dot(rows, fig, lang="ru"):
     """Сравнение по объектам. Пустое значение рисуется пунктиром: отсутствие — тоже находка."""
     x0, top, rh, plot = 178, 64, 24, 186
     vals = [float(r["value"]) for r in rows if r.get("value") not in ("", "-", None)]
@@ -258,7 +271,7 @@ def form_dot(rows, fig):
             )
             body.append(
                 f'<text x="{x0 + 138}" y="{y + 4}" font-family="{SANS}" font-size="10" '
-                f'fill="{MUTED}">{esc(r.get("note") or "нет данных")}</text>'
+                f'fill="{MUTED}">{esc(r.get("note") or LABELS[lang]["no_data"])}</text>'
             )
             continue
         w = float(raw) / top_val * plot
@@ -269,22 +282,22 @@ def form_dot(rows, fig):
             f'<circle cx="{x0 + 108 + w}" cy="{y}" r="4.5" fill="{SERIES[2]}" stroke="{PAPER}" stroke-width="2"/>'
         )
         body.append(
-            f'<text x="{x0 + 108 + w + 10}" y="{y + 4}" font-family="{SANS}" font-size="10.5" fill="{INK}">{ru(float(raw))}</text>'
+            f'<text x="{x0 + 108 + w + 10}" y="{y + 4}" font-family="{SANS}" font-size="10.5" fill="{INK}">{num(float(raw), lang)}</text>'
         )
     return frame(
         top + len(rows) * rh + 30,
         "\n".join(body),
         fig["title"],
         fig.get("subtitle", ""),
-        provenance(rows),
+        provenance(rows, lang),
     )
 
 
-def form_line(rows, fig):
+def form_line(rows, fig, lang="ru"):
     """Ряд во времени. Точки подписываются выборочно — не число на каждой."""
     if len(rows) < 3:
         raise FigureError(
-            f"{fig['fig_id']}: форма line требует ≥3 точек, дано {len(rows)}"
+            f"{fig['fig_id']}: form line needs at least 3 points, got {len(rows)}"
         )
     x0, top, plot_w, plot_h = 60, 56, 430, 92
     vals = [float(r["value"]) for r in rows]
@@ -309,7 +322,7 @@ def form_line(rows, fig):
         if last:
             body.append(
                 f'<text x="{x:.1f}" y="{y - 11:.1f}" text-anchor="middle" font-family="{SANS}" '
-                f'font-size="10.5" font-weight="600" fill="{INK}">{ru(float(r["value"]))}{THIN_SP}{unit}</text>'
+                f'font-size="10.5" font-weight="600" fill="{INK}">{num(float(r["value"]), lang)}{THIN_SP}{unit}</text>'
             )
             body.append(
                 f'<text x="{x:.1f}" y="{top + plot_h + 16}" text-anchor="middle" font-family="{SANS}" '
@@ -323,7 +336,7 @@ def form_line(rows, fig):
         "\n".join(body),
         fig["title"],
         fig.get("subtitle", ""),
-        provenance(rows),
+        provenance(rows, lang),
     )
 
 
@@ -336,15 +349,15 @@ FORMS = {
 }
 
 
-def render(fig: dict, nums: dict) -> str:
+def render(fig: dict, nums: dict, lang: str = "ru") -> str:
     form = (fig.get("form") or "").strip()
     if form not in FORMS:
         raise FigureError(
-            f"{fig.get('fig_id')}: неизвестная форма {form!r}; доступны {', '.join(sorted(FORMS))}"
+            f"{fig.get('fig_id')}: unknown form {form!r}; available: {', '.join(sorted(FORMS))}"
         )
     if not (fig.get("title") or "").strip():
         raise FigureError(
-            f"{fig.get('fig_id')}: пустой заголовок — фигура без заголовка нечитаема"
+            f"{fig.get('fig_id')}: empty title — a figure without a title is unreadable"
         )
     rows = resolve(fig, nums)
     # Метка и примечание живут в figures.csv, значение и провенанс — в numbers.csv.
@@ -356,17 +369,18 @@ def render(fig: dict, nums: dict) -> str:
         if i < len(notes) and notes[i]:
             r = dict(r, note=notes[i])
         rows[i] = r
-    return FORMS[form](rows, fig)
+    return FORMS[form](rows, fig, lang)
 
 
-def build(run: Path, out_dir: Path | None = None) -> list[Path]:
+def build(run: Path, out_dir: Path | None = None, lang: str | None = None) -> list[Path]:
+    lang = lang or i18n.run_lang(run)
     nums = load_numbers(run)
     figs = load_figures(run)
     out_dir = out_dir or (run / ".build")
     out_dir.mkdir(parents=True, exist_ok=True)
     written = []
     for fig in figs:
-        svg = render(fig, nums)
+        svg = render(fig, nums, lang)
         path = out_dir / f"{fig['fig_id']}.svg"
         path.write_text(svg, encoding="utf-8")
         written.append(path)
@@ -375,22 +389,22 @@ def build(run: Path, out_dir: Path | None = None) -> list[Path]:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(
-        description="Отрисовать фигуры отчёта из numbers.csv + figures.csv"
+        description="Render report figures from numbers.csv + figures.csv"
     )
-    ap.add_argument("run", type=Path, help="папка прогона")
+    ap.add_argument("run", type=Path, help="run folder")
     ap.add_argument(
-        "--out", type=Path, help="куда класть SVG (по умолчанию <run>/.build)"
+        "--out", type=Path, help="where to write the SVGs (default <run>/.build)"
     )
     args = ap.parse_args(argv)
     try:
         written = build(args.run, args.out)
     except FigureError as exc:
-        print(f"ОШИБКА: {exc}", file=sys.stderr)
+        print(f"ERROR: {exc}", file=sys.stderr)
         return 2
     for p in written:
         print(f"  {p.name}  {p.stat().st_size} B")
     if not written:
-        print("  фигур нет (figures.csv отсутствует или пуст)", file=sys.stderr)
+        print("  no figures (figures.csv is missing or empty)", file=sys.stderr)
     return 0
 
 

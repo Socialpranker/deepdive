@@ -94,42 +94,40 @@ RELEASE_URL_RE = re.compile(r"github\.com/[^/]+/[^/]+/releases", re.IGNORECASE)
 
 HEADERS: dict[str, tuple[str, str]] = {
     "science.md": (
-        "Наука",
-        "Фронтир исследований, датасеты, индексы цитирования, репликации, бенчмарки.",
+        'Science',
+        'Research frontier, datasets, citation indexes, replications, benchmarks.',
     ),
     "markets.md": (
-        "Рынки и макро",
-        "Макрориски, цены, финансовое состояние, раунды и объёмы производства.",
+        'Markets and macro',
+        'Macro risks, prices, financial condition, rounds and production volumes.',
     ),
     "regulatory.md": (
-        "Регуляторика и право",
-        "Регуляторные риски и возможности, законодательный процесс, стандарты, права на ресурсы.",
+        'Regulation and law',
+        'Regulatory risks and opportunities, the legislative process, standards, resource rights.',
     ),
     "registries.md": (
-        "Реестры",
-        "Корпоративные, сетевые, тендерные и некоммерческие реестры — вход для вопроса «кто это и чем владеет». "
-        "Патентных ведомств здесь нет: в разведке их не оказалось, дыра закрывается вручную через api_sources/.",
+        'Registries',
+        'Corporate, network, tender and nonprofit registries — an entry point for the question "who is this and what does it own". Patent offices are not here: they did not turn up in the survey, and the gap is closed manually through api_sources/.',
     ),
     "security.md": (
-        "Безопасность и надёжность",
-        "Advisory-фиды, threat intel, состояние инфраструктуры.",
+        'Security and reliability',
+        'Advisory feeds, threat intel, infrastructure state.',
     ),
     "climate_health.md": (
-        "Климат, ESG и здравоохранение",
-        "Раскрытия ESG, климатические реконструкции, дефицит лекарств, ЧС и гуманитарные кризисы.",
+        'Climate, ESG and healthcare',
+        'ESG disclosures, climate reconstructions, drug shortages, emergencies and humanitarian crises.',
     ),
     "society.md": (
-        "Общество",
-        "Конфликты, госнарративы, индексы демократии и инфраструктуры, рынок труда, культура, игры, спорт.",
+        'Society',
+        'Conflicts, state narratives, democracy and infrastructure indices, labor market, culture, games, sports.',
     ),
     "technology.md": (
-        "Технологии",
-        "Раннее внедрение, сигналы от практиков, релизы, пусковые манифесты.",
+        'Technology',
+        'Early adoption, signals from practitioners, releases, launch manifests.',
     ),
     "open_source_releases.md": (
-        "Релизы open source",
-        "Поток релизов библиотек. Полезен для «что вышло/изменилось в X», бесполезен для "
-        "остального — отдельный файл, чтобы не грузить зря.",
+        'Open source releases',
+        'A stream of library releases. Useful for "what was released/changed in X", useless for anything else — a separate file so it is not loaded needlessly.',
     ),
 }
 
@@ -146,15 +144,15 @@ def norm_access(raw: str) -> str:
     if v.startswith("free-rate"):
         return "free, rate-limited"
     if "payment" in v:
-        return "платный"
+        return "paid"
     if "blocked" in v:
         return "blocked"
     if "geo" in v:
         return "geo-restricted"
     if "key" in v or "signup" in v or "registration" in v or "oauth" in v:
-        return "нужен ключ"
+        return "key required"
     if "user-agent" in v:
-        return "нужен User-Agent"
+        return "User-Agent required"
     return v
 
 
@@ -229,23 +227,23 @@ def render(filename: str, rows: list[dict], verified: str, min_value: int) -> st
     title, blurb = HEADERS[filename]
     needs = sum(1 for r in rows if r["needs_action"])
     lines = [
-        f"# Реестр источников — {title}",
+        f"# Source registry — {title}",
         "",
         blurb,
         "",
-        f"**Проверено:** {verified} — каждый адрес отвечал живым запросом на момент разведки. "
-        f"Отобраны только источники ценности {min_value} из 5.",
-        "**Адреса конечные, после редиректов** — исходная проверка шла без `curl -L`, "
-        "иначе мёртвый адрес красится зелёным ответом с редиректа.",
-        f"**Записей:** {len(rows)}"
-        + (f", из них {needs} требуют ключ или регистрацию." if needs else "."),
+        f"**Verified:** {verified} — each address answered a live request at the time of scouting. "
+        f"Only sources of value {min_value} out of 5 were selected.",
+        "**Addresses are final, after redirects** — the original check ran without `curl -L`, "
+        "otherwise a dead address gets painted green by the redirect's response.",
+        f"**Entries:** {len(rows)}"
+        + (f", of which {needs} {'requires' if needs == 1 else 'require'} a key or registration." if needs else "."),
         "",
-        "Реестр отвечает на «где смотреть по этому сигналу», а не «насколько источник надёжен»: "
-        "колонка достоверности — оценка разведки, а не результат Фазы 5. Провенанс числа всё равно "
-        "проверяется по `source_scoring.md`. Срок годности такого списка — месяцы; мёртвый адрес "
-        "не баг реестра, а сигнал перепроверить.",
+        "The registry answers \"where to look for this signal\", not \"how reliable the source is\": "
+        "the credibility column is the scouting's estimate, not a Phase 5 result. A number's provenance "
+        "is still checked against `source_scoring.md`. The shelf life of such a list is months; a dead "
+        "address is not a registry bug but a signal to recheck.",
         "",
-        "| Источник | Адрес | Сигнал | Доступ | Достоверность |",
+        "| Source | Address | Signal | Access | Credibility |",
         "|---|---|---|---|---|",
     ]
     for r in sorted(rows, key=lambda x: (x["signal"], x["title"])):
@@ -262,14 +260,14 @@ def render_index(routed: dict[str, list[dict]], verified: str, min_value: int) -
     lines = [
         "# Source registry — INDEX",
         "",
-        f"Конкретные проверенные адреса по типу сигнала: {total} записей, разведка {verified}, "
-        f"порог ценности {min_value}/5.",
+        f"Concrete verified addresses by signal type: {total} entries, scouting {verified}, "
+        f"value threshold {min_value}/5.",
         "",
-        "Читается точечно в Фазе 4, когда подвопрос требует свежего потока по теме "
-        "(каналы `news-current`, `industry-specific`, `preprint-servers`, `forum-discussion`, "
-        "`api-direct`). В базовый бюджет не входит — грузи нужный файл, не все.",
+        "Read selectively in Phase 4, when a sub-question requires a fresh stream on the topic "
+        "(channels `news-current`, `industry-specific`, `preprint-servers`, `forum-discussion`, "
+        "`api-direct`). Not part of the base budget — load the needed file, not all of them.",
         "",
-        "| Файл | Тема | Записей |",
+        "| File | Topic | Entries |",
         "|---|---|---|",
     ]
     for filename in sorted(routed, key=lambda k: -len(routed[k])):
@@ -277,23 +275,22 @@ def render_index(routed: dict[str, list[dict]], verified: str, min_value: int) -
         lines.append(f"| `{filename}` | {name} | {len(routed[filename])} |")
     lines += [
         "",
-        "## Чего здесь нет",
+        "## What is not here",
         "",
-        "- Оценки источника под конкретное утверждение — это `source_scoring.md` и Фаза 5.5.",
-        "- Способа доступа с лимитами и примерами запросов — это `api_sources/`.",
-        "- Канонических источников домена — это `stat_sources/`.",
-        "- Рыночной разведки импортирующего проекта, муниципальных GIS-датасетов и адресов, "
-        "уже помеченных мёртвыми, — отфильтрованы при импорте "
-        "(`scripts/import_source_registry.py`).",
+        "- Assessment of a source for a specific claim — that is `source_scoring.md` and Phase 5.5.",
+        "- A way of access with limits and example queries — that is `api_sources/`.",
+        "- Canonical sources of a domain — that is `stat_sources/`.",
+        "- Market scouting of the importing project, municipal GIS datasets and addresses already "
+        "marked dead — filtered out at import (`scripts/import_source_registry.py`).",
         "",
-        "## Обновление",
+        "## Update",
         "",
         "```bash",
-        "python scripts/import_source_registry.py --source <путь>/sources.csv --min-value 5",
+        "python scripts/import_source_registry.py --source <path>/sources.csv --min-value 5",
         "```",
         "",
-        "Порог `--min-value 3` даёт примерно втрое больше записей — расширять осознанно, "
-        "каталог платит за это контекстом.",
+        "The threshold `--min-value 3` gives roughly three times as many entries — expand deliberately, "
+        "the catalog pays for this with context.",
         "",
     ]
     return "\n".join(lines)

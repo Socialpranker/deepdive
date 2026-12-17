@@ -1,125 +1,125 @@
-# Adversarial pass — multi-angle red team (Фаза 6)
+# Adversarial pass — multi-angle red team (Phase 6)
 
-## Содержание
+## Contents
 
-- 0. Объём (фиксируем честно)
-- 1. Оркестрация
-- 2. Роли
-- 3. Триаж severity (структурные вердикты, НЕ скоры 1–5)
-- 4. Привязка к остальному скиллу
+- 0. Scope (stated honestly)
+- 1. Orchestration
+- 2. Roles
+- 3. Severity triage (structural verdicts, NOT 1–5 scores)
+- 4. Link to the rest of the skill
 
-Заменяет одиночный self-critique. Принцип: критика надёжнее голосования и
-работает внутри одной семьи моделей, т.к. варьируется РОЛЬ, а не веса
-(multi-agent debate; devil's advocate против сикофантии). Скоры 1–5 НЕ
-используем — у LLM-судей length/position/self-preference bias.
+Replaces the single self-critique. Principle: critique is more reliable than
+voting and works inside one model family, because the ROLE varies, not the
+weights (multi-agent debate; devil's advocate against sycophancy). 1–5 scores are NOT
+used — LLM judges have length/position/self-preference bias.
 
-## 0. Объём (фиксируем честно)
+## 0. Scope (stated honestly)
 
-Все роли — одна семья моделей, общие слепые зоны остаются.
-- ЛОВИТ: overclaim (источник не доказывает тезис), тезисы с <3 независимыми
-  источниками, дыры покрытия, проигнорированную контр-гипотезу, selection bias,
-  подгонку под пользователя, числа без якоря сравнения, выводы без проекции на
-  кейс пользователя (Z12), рекомендации без trade-off/kill-criteria.
-- НЕ ЛОВИТ: общие фактические галлюцинации (коррелированы). Их держит
-  триангуляция (Фаза 5) и опц. кросс-вендорная 6.5.
-→ red team ДОПОЛНЯЕТ триангуляцию, не заменяет.
+All roles are one model family, so shared blind spots remain.
+- CATCHES: overclaim (the source does not prove the thesis), theses with <3 independent
+  sources, coverage gaps, an ignored counter-hypothesis, selection bias,
+  fitting to the user, numbers without a comparison anchor, conclusions with no projection onto
+  the user's case (Z12), recommendations without trade-off/kill-criteria.
+- DOES NOT CATCH: shared factual hallucinations (they are correlated). Those are held by
+  triangulation (Phase 5) and the optional cross-vendor 6.5.
+→ the red team SUPPLEMENTS triangulation, it does not replace it.
 
-## 1. Оркестрация
+## 1. Orchestration
 
-1. Draft: синтез-модель пишет `<date>_<genre>.md`.
-2. Claim ledger: выписать ключевые falsifiable-тезисы + их ссылки на sources/NN.md.
-3. Launch ПАРАЛЛЕЛЬНО (в одном сообщении), по суб-агенту на роль:
-   - subagent_type = deepdive-redteam (read-only, Opus, effort high; задача
-     суждения, не поиска — finder ≠ fixer: правок в файлы не вносит).
-   - вход: путь к драфту + папка sources/ + role-промпт + output-схема.
-   - роли НЕ видят друг друга (независимый контекст).
-   - модель: `deepdive-redteam` (Opus, high) для medium и deep; shallow — R1 инлайн на `main`.
-4. Триаж: слить дефекты, дедуп, severity (раздел 3). Лог `findings/redteam_<date>.md`, по строке на находку: `HIGH-1 <роль>: <дефект>`, `MED-2 …`, `LOW-3 …`. Затем снимок черновика: `cp <date>_<genre>.md findings/draft_pre_remediation.md`.
-5. Ремедиация — ОДИН раунд (кэп против бесконечного цикла):
-   - HIGH → правка той секции тела, где стоит неверный тезис, и всех мест, где он повторён (TL;DR/«Ответ», таблица вердиктов, confidence), — через точечный до-поиск (Фаза 4 только по этим подвопросам) или явный caveat в самой секции.
-   - MED → в counter-arguments / caveats.
-   - LOW → опционально.
-   Рекурсивного ред-тиминга правок НЕТ; закрытие HIGH видно по диффу отчёта.
-   **Постскриптум «поправки ниже имеют приоритет» запрещён.** N4 и N6 (2026-10-28) дописали ремедиацию в конец, а TL;DR и вердикты оставили старыми: отчёт противоречил собственному аудиту, читатель первой страницы получал опровергнутое.
-6. Finder ≠ fixer: чинит синтез-модель (chairman), не та же роль.
-7. Выход: секция `## Adversarial review` в отчёте — только реестр, без новых утверждений: `- HIGH-1 → §<заголовок секции>[, §<ещё>]: что изменено` или `- HIGH-2 → Open Questions: почему не закрыто`. `validate_phases.py` сверяет каждую HIGH из лога с этим реестром и проверяет, что названная секция отличается от `findings/draft_pre_remediation.md`.
+1. Draft: the synthesis model writes `<date>_<genre>.md`.
+2. Claim ledger: extract the key falsifiable theses + their links to sources/NN.md.
+3. Launch IN PARALLEL (in one message), one sub-agent per role:
+   - subagent_type = deepdive-redteam (read-only, Opus, effort high; a judgment
+     task, not a search task — finder ≠ fixer: it makes no edits to files).
+   - input: path to the draft + the sources/ folder + role prompt + output schema.
+   - roles do NOT see each other (independent context).
+   - model: `deepdive-redteam` (Opus, high) for medium and deep; shallow — R1 inline on `main`.
+4. Triage: merge defects, dedupe, severity (section 3). Log `findings/redteam_<date>.md`, one line per finding: `HIGH-1 <role>: <defect>`, `MED-2 …`, `LOW-3 …`. Then a snapshot of the draft: `cp <date>_<genre>.md findings/draft_pre_remediation.md`.
+5. Remediation — ONE round (a cap against an endless loop):
+   - HIGH → fix the body section where the wrong thesis stands, and every place where it is repeated (TL;DR/"Answer", the verdict table, confidence), — through a targeted follow-up search (Phase 4 only for these sub-questions) or an explicit caveat in the section itself.
+   - MED → into counter-arguments / caveats.
+   - LOW → optional.
+   There is NO recursive red-teaming of the fixes; closing a HIGH is visible in the report diff.
+   **A postscript "the corrections below take priority" is forbidden.** N4 and N6 (2026-10-28) appended the remediation at the end but left the TL;DR and verdicts as they were: the report contradicted its own audit, and a reader of the first page got the refuted version.
+6. Finder ≠ fixer: the synthesis model (chairman) fixes, not the same role.
+7. Output: the `## Adversarial review` section in the report — a registry only, with no new claims: `- HIGH-1 → §<section heading>[, §<another>]: what was changed` or `- HIGH-2 → Open Questions: why it was not closed`. `validate_phases.py` checks every HIGH from the log against this registry and verifies that the named section differs from `findings/draft_pre_remediation.md`.
 
-## 2. Роли
+## 2. Roles
 
-Гейт: shallow = только R1 инлайн (без суб-агента); medium = R1+R2+R4+R5 (R5 — если в `claims.csv` есть хоть одна строка с `dissent` ≠ `-` или статусом `contested`); deep = R1+R2+R3+R4+R5 обязательно.
+Gate: shallow = only R1 inline (no sub-agent); medium = R1+R2+R4+R5 (R5 — if `claims.csv` has at least one row with `dissent` ≠ `-` or status `contested`); deep = R1+R2+R3+R4+R5 mandatory.
 
-R1 — Skeptic / факт-чекер:
-  «Враждебный рецензент. По каждому ключевому тезису найди: (а) опору на <3
-  независимых разнотипных источника; (б) overclaim; (в) числа/даты/имена без
-  ссылки на sources/NN.md; (г) различия, выведенные из ОДИНОЧНОГО прогона
-  собственного замера и поданные как установленные («X в 60 раз дороже Y»), без
-  доверительного интервала или явной пометки «одиночный прогон»; (д) если в
-  выводы вошёл собственный замер — прочитай КОД эксперимента, а не только его
-  результат: цифра может быть артефактом самого стенда (константа внутри
-  измеряемого блока, детектор, настроенный на собственные фикстуры). Строки:
-  тезис → дефект → severity → чем закрыть. Не хвали.»
+R1 — Skeptic / fact-checker:
+  "A hostile reviewer. For each key thesis find: (a) support from <3
+  independent sources of different types; (b) overclaim; (c) numbers/dates/names without a
+  reference to sources/NN.md; (d) differences derived from a SINGLE run of
+  our own measurement and presented as established ('X is 60 times more expensive than Y'), without
+  a confidence interval or an explicit 'single run' mark; (e) if our own
+  measurement went into the conclusions — read the experiment's CODE, not only its
+  result: the number may be an artifact of the test bench itself (a constant inside the
+  measured block, a detector tuned on its own fixtures). Rows:
+  thesis → defect → severity → how to close it. Do not praise."
 
-R2 — Адвокат противоположной гипотезы:
-  «Построй сильнейший кейс ПРОТИВ главного вывода. Что его опровергло бы? Искали
-  ли мы это? Какая альтернатива объясняет факты не хуже? Заверши КОНКРЕТНЫМИ
-  опозиционными запросами — они идут в stop-criteria.»
+R2 — Advocate of the opposing hypothesis:
+  "Build the strongest case AGAINST the main conclusion. What would refute it? Did
+  we look for that? What alternative explains the facts equally well? Finish with CONCRETE
+  opposition queries — they go into the stop-criteria."
 
-R3 — Охотник за пропусками + анти-сикофантия:
-  «Что отсутствует, но релевантно решению? Проверь: (а) подгонку под ожидания
-  пользователя; (б) selection bias (все источники одного типа/лагеря);
-  (в) непокрытые стейкхолдеры/сценарии/издержки/риски; (г) есть ли числа без
-  якоря сравнения (голое "$4.5B" без базы), выводы без проекции на кейс
-  пользователя (блок Z12 so-what-for-you пустой или формальный), рекомендации
-  без trade-off/kill-criteria.»
+R3 — Gap hunter + anti-sycophancy:
+  "What is absent but relevant to the decision? Check: (a) fitting to the user's
+  expectations; (b) selection bias (all sources of one type/camp);
+  (c) uncovered stakeholders/scenarios/costs/risks; (d) whether there are numbers without a
+  comparison anchor (a bare "$4.5B" with no base), conclusions with no projection onto the user's
+  case (the Z12 so-what-for-you block is empty or perfunctory), recommendations
+  without trade-off/kill-criteria."
 
-R4 — Исполнитель (тест на применимость, не на текст):
-  «Ты — потребитель из Decision Spec (plan.md §0: кто читает и что делает после).
-  ИСПОЛНИ решение, пользуясь ТОЛЬКО отчётом и memo.md: пройди каждую if-then
-  вилку и попробуй сделать выбор. Каждое место, где застрял — finding: нет
-  нужного числа; нет рекомендации; рекомендация без условий применимости;
-  вилка неразрешима из собранных данных. Плюс hedge-линт на memo.md и TL;DR:
-  каждое вхождение обтекаемых формулировок («может помочь», «стоит рассмотреть»,
-  «в некоторых случаях», «потенциально», «зависит от обстоятельств» без
-  разрешённых условий) — finding: либо конкретизировать (направление + величина
-  + условие + дата), либо честно в Open Questions. Не оценивай стиль — оценивай,
-  можно ли по этому документу СДЕЛАТЬ следующий шаг потребителя.»
-  Отличие от R3(г): R3 ищет пропуски в тексте; R4 симулирует исполнение — идёт от
-  вилок Decision Spec, а не от отчёта, поэтому ловит неисполнимость, которую
-  чтение не показывает.
+R4 — Executor (a test of applicability, not of the text):
+  "You are the consumer from the Decision Spec (plan.md §0: who reads it and what they do next).
+  EXECUTE the decision using ONLY the report and memo.md: go through every if-then
+  fork and try to make a choice. Every place where you get stuck is a finding: the
+  needed number is missing; there is no recommendation; a recommendation without conditions of applicability;
+  a fork that cannot be resolved from the collected data. Plus a hedge lint on memo.md and the TL;DR:
+  every occurrence of evasive wording ("may help", "worth considering",
+  "in some cases", "potentially", "it depends" with no resolved conditions)
+  is a finding: either make it concrete (direction + magnitude
+  + condition + date), or honestly move it to Open Questions. Do not judge style — judge whether
+  the consumer can take their next step from this document."
+  Difference from R3(d): R3 looks for gaps in the text; R4 simulates execution — it starts from
+  the Decision Spec forks, not from the report, so it catches non-executability that
+  reading does not show.
 
-R5 — Адвокат меньшинства (обязательна для deep, рекомендуется для medium):
-  «Ты защищаешь одинокий источник против консенсуса. Прочитай `claims.csv` и возьми
-  каждую строку, где `dissent` ≠ `-`, плюс каждый источник, чья позиция НЕ вошла в
-  отчёт. По каждому: (а) построй сильнейшую версию позиции меньшинства; (б) назови,
-  что должно быть верно, чтобы прав был он, а не большинство; (в) проверь, не
-  сводится ли большинство к одному корню или одному пути обнаружения — тогда это не
-  большинство, а один голос в трёх копиях; (г) отдельно проверь численные тезисы:
-  чей источник ближе к производителю числа (`origin_kind`, `chain_len`), а не к его
-  пересказу. Твоя директива: **консенсус группы не является аргументом**, а твоя
-  приватная информация может быть решающей. Не смягчай: если после проверки
-  меньшинство право — скажи прямо, что вывод отчёта надо менять.»
-  Зачем отдельная роль. R1 (Skeptic) настроен против доверчивости — он требует БОЛЬШЕ
-  подтверждений. Но эпистемических сбоя два, и они противоположны: первый наказывает
-  избыточную доверчивость, второй требует поверить одиночке против большинства
-  (Anthropic Frontier Red Team, 13.08.2026: задача «скрытого профиля» не насыщается
-  даже у топовых моделей — обсуждение сходится к тому, что и так все знают). Один
-  регулятор скептицизма чинит одно и ломает другое; R1 и R5 — два регулятора с
-  противоположной настройкой, и совмещать их в одном агенте нельзя.
+R5 — Minority advocate (mandatory for deep, recommended for medium):
+  "You defend a lone source against the consensus. Read `claims.csv` and take
+  every row where `dissent` ≠ `-`, plus every source whose position did NOT make it into
+  the report. For each: (a) build the strongest version of the minority position; (b) name
+  what must be true for it to be right and the majority wrong; (c) check whether
+  the majority reduces to one root or one discovery path — then it is not a
+  majority but one voice in three copies; (d) separately check numerical theses:
+  whose source is closer to the producer of the number (`origin_kind`, `chain_len`), not to its
+  retelling. Your directive: **the group's consensus is not an argument**, and your
+  private information may be decisive. Do not soften: if after checking the
+  minority is right, say plainly that the report's conclusion must change."
+  Why a separate role. R1 (Skeptic) is tuned against credulity — it demands MORE
+  confirmations. But there are two epistemic failures, and they are opposite: the first punishes
+  excess credulity, the second requires believing a lone voice against the majority
+  (Anthropic Frontier Red Team, 13.08.2026: the "hidden profile" task does not saturate
+  even for top models — discussion converges on what everyone already knows). One
+  skepticism regulator fixes one thing and breaks the other; R1 and R5 are two regulators with
+  opposite settings, and they cannot be combined in one agent.
 
-## 3. Триаж severity (структурные вердикты, НЕ скоры 1–5)
+## 3. Severity triage (structural verdicts, NOT 1–5 scores)
 
-| Severity | Критерий | Действие |
+| Severity | Criterion | Action |
 |---|---|---|
-| HIGH | несущий тезис с <3 источниками; ИЛИ overclaim; ИЛИ сильная неопровергнутая контр-находка | блокирует финал → 1 раунд до-поиска или явный caveat |
-| MED  | вторичный тезис со слабой опорой; selection bias; непокрытая издержка/стейкхолдер | в counter-arguments / caveats |
-| LOW  | формулировка, слабый хедж, мелкая дыра | опционально |
+| HIGH | a load-bearing thesis with <3 sources; OR overclaim; OR a strong unrefuted counter-finding | blocks the final → 1 round of follow-up search or an explicit caveat |
+| MED  | a secondary thesis with weak support; selection bias; an uncovered cost/stakeholder | into counter-arguments / caveats |
+| LOW  | wording, a weak hedge, a small gap | optional |
 
-## 4. Привязка к остальному скиллу
+## 4. Link to the rest of the skill
 
-- stop-criteria: опозиционные запросы R2 = выполнение «≥1 целевой поиск оппозиции».
-- blocks/close.md: дефекты → counter-arguments + Open Questions (HIGH без закрытия → Open Questions «данных мало»); числа-без-якоря/пустой-Z12/рекомендации-без-trade-off от R3(г) → правки блоков F9/Z12 или соответствующих N/A-блоков синтеза, не отдельная секция.
-- plan.md risk register: неустранённые HIGH.
-- refresh_targets.md: контр-гипотезы R2 → hypotheses-to-track.
-- claims.csv: HIGH-дефекты про overclaim/<3 источника пересекаются с status ≠ triangulated — red team может подсветить строку, которую gap-волна (Фаза 5) не закрыла.
-- R5-находки: подтверждённая позиция меньшинства → строка `claims.csv` переводится в `contested`, обе позиции идут в отчёт с явным основанием выбора (см. правило dissent в `source_scoring.md`). Если R5 показал, что большинство сводится к одному корню или одному пути обнаружения, — это HIGH: статус был выдан ошибочно, пересчитать триангуляцию, а не дописать оговорку. **Чинить ledger под отчёт нельзя и в обратную сторону:** понизить `credibility` несогласного источника, чтобы правило dissent не срабатывало, — подгонка.
-- R4-находки: неразрешимая из данных вилка Decision Spec → HIGH (точечный до-поиск или явный blocked); hedge-язык в memo/TL;DR → MED (конкретизировать или в Open Questions). Фаза 8 (`decision_walkthrough.md`) наследует незакрытые R4-находки как кандидатов в `blocked` — walkthrough не должен «открывать» их заново.
+- stop-criteria: R2's opposition queries = fulfilment of "≥1 targeted search for the opposition".
+- blocks/close.md: defects → counter-arguments + Open Questions (a HIGH without closure → Open Questions "not enough data"); numbers-without-anchor / empty-Z12 / recommendations-without-trade-off from R3(d) → edits to blocks F9/Z12 or the matching N/A blocks of the synthesis, not a separate section.
+- plan.md risk register: unresolved HIGHs.
+- refresh_targets.md: R2's counter-hypotheses → hypotheses-to-track.
+- claims.csv: HIGH defects about overclaim/<3 sources overlap with status ≠ triangulated — the red team may highlight a row that the gap wave (Phase 5) did not close.
+- R5 findings: a confirmed minority position → the `claims.csv` row is moved to `contested`, both positions go into the report with an explicit basis for the choice (see the dissent rule in `source_scoring.md`). If R5 showed that the majority reduces to one root or one discovery path, that is a HIGH: the status was issued by mistake, recompute the triangulation instead of appending a caveat. **Fixing the ledger to suit the report is not allowed in the reverse direction either:** lowering the `credibility` of the dissenting source so that the dissent rule does not fire is fitting.
+- R4 findings: a Decision Spec fork that cannot be resolved from the data → HIGH (targeted follow-up search or an explicit blocked); hedge language in memo/TL;DR → MED (make it concrete or move it to Open Questions). Phase 8 (`decision_walkthrough.md`) inherits unresolved R4 findings as candidates for `blocked` — the walkthrough must not "open" them again.

@@ -1,6 +1,6 @@
 # Science — citation databases, replication, retractions
 
-Для academic search vies см. `channels.md` (channel `academic`, `preprint-servers`, `conference-proceedings`). Здесь — metadata sources, citation databases, retraction tracking.
+For academic search vies see `channels.md` (channel `academic`, `preprint-servers`, `conference-proceedings`). Here — metadata sources, citation databases, retraction tracking.
 
 ## Citation databases
 
@@ -17,7 +17,7 @@
 **Access:** OPEN
 **What:** AI-powered academic search — 200M+ papers + semantic features
 **When:** finding related papers, citation context
-**Quality:** B-A; API доступен (free)
+**Quality:** B-A; API available (free)
 
 ### OpenAlex
 **URL:** openalex.org
@@ -49,7 +49,7 @@
 ### Scopus / Web of Science
 **Access:** PAYWALL (institutional subscription)
 **What:** Traditional citation databases
-**Fallback:** Use Google Scholar + Semantic Scholar + OpenAlex для most uses
+**Fallback:** Use Google Scholar + Semantic Scholar + OpenAlex for most uses
 
 ## Retraction tracking
 
@@ -80,10 +80,10 @@
 **URL:** replicationindex.com
 **Access:** OPEN
 **What:** Replication attempts tracker
-**When:** validation научных claims через replication
+**When:** validation of scientific claims via replication
 
 ### Many Labs Projects
-Search для "Many Labs <field>" — collaborative replication projects:
+Search for "Many Labs <field>" — collaborative replication projects
 - Many Labs (psychology — Klein et al.)
 - Many Labs 2, 3, 4...
 - Many Babies, Many Smiles, etc
@@ -104,7 +104,7 @@ Search для "Many Labs <field>" — collaborative replication projects:
 
 ### Altmetric
 **URL:** altmetric.com
-**Access:** PARTIAL (free for individual papers через bookmarklet)
+**Access:** PARTIAL (free for individual papers via bookmarklet)
 **What:** Alternative metrics — social media, news attention to papers
 **When:** societal impact of research (not just citations)
 
@@ -126,7 +126,7 @@ Search для "Many Labs <field>" — collaborative replication projects:
 
 ### Forensic tools
 - **Imagetwin / Proofig** — image manipulation detection — services
-- **GPTZero / similar AI detectors** — для checking AI-generated content
+- **GPTZero / similar AI detectors** — for checking AI-generated content
 - **iThenticate** — plagiarism (institutional access)
 
 ### Whistleblower / fraud cases
@@ -135,7 +135,7 @@ Search для "Many Labs <field>" — collaborative replication projects:
 
 ## Quick reference
 
-| Что ищем | Источник |
+| What we look for | Source |
 |---|---|
 | Search academic literature broadly | Google Scholar + Semantic Scholar |
 | Open knowledge graph | OpenAlex |
@@ -158,8 +158,8 @@ Search для "Many Labs <field>" — collaborative replication projects:
 
 ## Combining patterns
 
-**Validating научного claim:**
-PubMed/Scholar (find studies) → Retraction Watch check → Cochrane systematic review (if exists) → replication status (COS/Many Labs/related) → PubPeer comments → methodology critique (см. validate.md V9)
+**Validating a scientific claim:**
+PubMed/Scholar (find studies) → Retraction Watch check → Cochrane systematic review (if exists) → replication status (COS/Many Labs/related) → PubPeer comments → methodology critique (see validate.md V9)
 
 **Finding all papers by researcher:**
 Google Scholar + Semantic Scholar + ORCID page + institutional faculty page + ArXiv author page

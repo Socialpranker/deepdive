@@ -1,27 +1,27 @@
-## Фаза 3. Plan
+## Phase 3. Plan
 
-**Model:** `opus` / `medium`. Архитектурное решение, документирует все будущие выборы.
+**Model:** `opus` / `medium`. An architectural decision, documents all future choices.
 
-Записывай в файл `<root>/<slug>/plan.md`. План — документ, не разговор. Если в чате — потом потеряется.
+Write to the file `<root>/<slug>/plan.md`. The plan is a document, not a conversation. If it is in chat — it will be lost later.
 
-**Структура plan.md** — 5 секций: HEADER → SCOPE → STRUCTURE → EXECUTION → TRACKING.
+**Structure of plan.md** — 5 sections: HEADER → SCOPE → STRUCTURE → EXECUTION → TRACKING.
 
-**Шаблон plan.md** (frontmatter + все секции 0–16, дословно) — `references/plan_template.md`. Читать при входе в Фазу 3, не раньше.
+**Template of plan.md** (frontmatter + all sections 0–16, verbatim) — `references/plan_template.md`. Read on entering Phase 3, not earlier.
 
-**Заметки по использованию шаблона:**
+**Notes on using the template:**
 
-1. **Frontmatter critical** — машинно-читаемый. Не сокращай поля.
-2. **User context (секция 0)** — заполни ДО reframing'а или сразу после. Без него остальное в воздухе.
-3. **Acceptance criteria (секция 4)** — самое важное. Если не можешь сформулировать что считается готово — не начинай ресёрч.
-4. **Подтемы ↔ блоки mapping (секция 11)** — без него агенты собирают вслепую.
-5. **Notes during research (секция 15)** — обновляй в процессе, не в конце. Это документация решений.
-6. **Update changelog (секция 16)** — заполнить ТОЛЬКО для update.
+1. **Frontmatter is critical** — machine-readable. Do not shorten the fields.
+2. **User context (section 0)** — fill in BEFORE reframing or right after. Without it the rest is up in the air.
+3. **Acceptance criteria (section 4)** — the most important. If you cannot formulate what counts as done — do not start the research.
+4. **Subtopics ↔ Blocks mapping (section 11)** — without it the agents assemble blindly.
+5. **Notes during research (section 15)** — update during the process, not at the end. This is the documentation of decisions.
+6. **Update changelog (section 16)** — fill in ONLY for update.
 
-**Минимальный plan.md** (если shallow и тема маленькая) — можно опустить секции:
-- 0 (если очевидно)
-- 5 (если нет existing)
-- 10 (если нет obvious risks)
-- 11 (если одна подтема)
-- 16 (если initial)
+**Minimal plan.md** (if shallow and the topic is small) — these sections can be omitted:
+- 0 (if obvious)
+- 5 (if there is no existing)
+- 10 (if there are no obvious risks)
+- 11 (if a single subtopic)
+- 16 (if initial)
 
-Но **обязательны:** 2, 3, 4, 7, 8, 9, 12, 13, 14.
+But **mandatory:** 2, 3, 4, 7, 8, 9, 12, 13, 14.

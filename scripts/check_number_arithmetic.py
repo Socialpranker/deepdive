@@ -50,11 +50,12 @@ SHARE_TOLERANCE = 0.5
 # divided, compared or scaled to produce it.
 DERIVED_SHAPES = (
     re.compile(r"(\d+(?:[.,]\d+)?)\s*%"),
-    re.compile(r"(\d+(?:[.,]\d+)?)\s*(?:п\.\s?п\.|pp\b|percentage points)"),
+    re.compile(r"(\d+(?:[.,]\d+)?)\s*(?:п\.\s?п\.|pp\b|percentage points|个百分点|百分点)"),
     # `×` is not a word character, so a trailing \b would never match after it.
     re.compile(r"(\d+(?:[.,]\d+)?)\s*×"),
     re.compile(r"(\d+(?:[.,]\d+)?)\s*x\b"),
     re.compile(r"в\s+(\d+(?:[.,]\d+)?)\s*раз"),
+    re.compile(r"(\d+(?:[.,]\d+)?)\s*倍"),
 )
 INPUT_RE = re.compile(r"^([A-Za-z_]\w*)\s*=\s*([-+]?[\d.,\s]+)(\[s\d+\])?$")
 CITATION_RE = re.compile(r"\[s\d+\]")

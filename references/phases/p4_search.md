@@ -1,79 +1,79 @@
-## Фаза 4. Поиск
+## Phase 4. Search
 
-**Model:** главный поток `sonnet` / `medium`. Sub-agents — **разные модели** по типу подзадачи (см. `model_routing.md` секция «Routing для sub-agents»): web/news/api-direct → `haiku`, academic/long-source → `sonnet`, heavy reasoning subtask → `opus`.
+**Model:** main thread `sonnet` / `medium`. Sub-agents — **different models** by subtask type (see `model_routing.md` section "Routing for sub-agents"): web/news/api-direct → `haiku`, academic/long-source → `sonnet`, heavy reasoning subtask → `opus`.
 
 **Phase 4 is an orchestrator-driven loop, not a single salvo.** Round 1 executes the
 approved plan (Phase 4.0 dispatch). After *every* round the orchestrator evaluates the
 aggregated results and may spend a bounded *deviation* to launch another round. The
 plan stays authoritative as the starting point; deviations are bounded and recorded.
 
-**Phase 4 = 4 шага в строгом порядке (Round 1):** Dispatch → Кандидаты и отбор → Fetch → Save. Не пропускай Dispatch — без него Launch будет хаотичным.
+**Phase 4 = 4 steps in strict order (Round 1):** Dispatch → Candidates and selection → Fetch → Save. Do not skip Dispatch — without it Launch will be chaotic.
 
-### 4.0 Source Dispatch (НОВЫЙ обязательный шаг)
+### 4.0 Source Dispatch (NEW mandatory step)
 
-**До запуска суб-агентов** прогони каждый подвопрос из plan.md секции 11 (Подтемы ↔ Блоки mapping) через `source_dispatch.md`:
+**Before launching sub-agents** run each sub-question from plan.md section 11 (Subtopics ↔ Blocks mapping) through `source_dispatch.md`:
 
-1. Открой `source_dispatch.md` → найди в Matrix строку под сигнал подвопроса
-2. Запиши **primary / secondary / fallback каналы** в `plan.md` секцию 12 в формате который указан в конце `source_dispatch.md`
-3. Если тема узкая или не матчится — выполни Discovery patterns (GitHub topics, awesome-lists registry, HuggingFace, PyPI/npm, data portals) и **запиши что нашёл** в секцию «Discovery executed»
-4. Если decomposition recipe из `source_dispatch.md` добавляет подвопросы которых нет в plan.md — **верни в Phase 3** и расширь декомпозицию, потом продолжай
+1. Open `source_dispatch.md` → find in the Matrix the row for the sub-question's signal
+2. Write the **primary / secondary / fallback channels** into `plan.md` section 12 in the format given at the end of `source_dispatch.md`
+3. If the topic is narrow or does not match — run the Discovery patterns (GitHub topics, awesome-lists registry, HuggingFace, PyPI/npm, data portals) and **record what you found** in the "Discovery executed" section
+4. If a decomposition recipe from `source_dispatch.md` adds sub-questions that are not in plan.md — **go back to Phase 3** and extend the decomposition, then continue
 
-**Output 4.0:** заполненная секция 12 plan.md с per-subquestion sourcing strategy. Без этого 4.1 не запускается.
+**Output 4.0:** the filled-in section 12 of plan.md with a per-subquestion sourcing strategy. Without it 4.1 does not launch.
 
-### 4.1 Кандидаты → отбор → чтение (medium/deep)
+### 4.1 Candidates → selection → reading (medium/deep)
 
-Широко и дёшево отбираем, узко и глубоко читаем. Бенчмарк 2026-10-28: 6 из 6 прогонов прочитали 16–19 источников первых запросов, Academic 0, 3–4 типа.
+We select broadly and cheaply, read narrowly and deeply. Benchmark 2026-10-28: 6 of 6 runs read 16–19 sources from the first queries, Academic 0, 3–4 types.
 
-1. **Матрица запросов** до поиска: строки — сферы (academic, primary, media, expert, practice), столбцы — позиция к ведущей гипотезе (за / против / нейтрально). Запросы на EN и на языке рынка пользователя. Одна клетка — 1–2 запроса.
-2. **Пул кандидатов** — `explore-haiku`, только WebSearch и API, без WebFetch: 60–100 строк (deep ≥100) в `candidates.csv`, колонки `url,title,snippet,channel,sphere,stance,vendor,round,target,selected`. Обязателен ≥1 вызов академического API (`api_sources/academic/`: openalex, semantic_scholar, arxiv, crossref; `channel` = имя API). Сюда же snowball: ссылки и «cited by» 2–3 лучших кандидатов через OpenAlex/Semantic Scholar.
-3. **Отбор на чтение** — главный поток по таблице, не по текстам: medium 25–30, deep 35–45, `selected=Y`. Квоты прочитанного (гейт `validate_phases.py`):
+1. **Query matrix** before searching: rows — spheres (academic, primary, media, expert, practice), columns — stance toward the leading hypothesis (for / against / neutral). Queries in EN and in the language of the user's market. One cell — 1–2 queries.
+2. **Candidate pool** — `explore-haiku`, only WebSearch and APIs, no WebFetch: 60–100 rows (deep ≥100) in `candidates.csv`, columns `url,title,snippet,channel,sphere,stance,vendor,round,target,selected`. ≥1 call to an academic API is mandatory (`api_sources/academic/`: openalex, semantic_scholar, arxiv, crossref; `channel` = the API name). Snowball goes here too: references and "cited by" of the 2–3 best candidates through OpenAlex/Semantic Scholar.
+3. **Selection for reading** — the main thread works from the table, not from the texts: medium 25–30, deep 35–45, `selected=Y`. Reading quotas (gate `validate_phases.py`):
 
-   | Сфера | `type` источника | Минимум |
+   | Sphere | Source `type` | Minimum |
    |---|---|---|
-   | наука | Academic | 2 |
-   | первичка (доки, стандарты, регуляторы) | Primary | 3 |
-   | медиа | Industry-media / General-media | 2 |
-   | экспертные статьи и блоги | Expert-blog | 2 |
-   | практики (инциденты, форумы, issues) | Forum | 2 |
-   | против гипотезы | `hypothesis_evidence: contradicts` | 3 |
-   | вендор (`caveat: vendor`, в т.ч. маркетинг конкурента) | — | не больше половины |
+   | science | Academic | 2 |
+   | primary sources (docs, standards, regulators) | Primary | 3 |
+   | media | Industry-media / General-media | 2 |
+   | expert articles and blogs | Expert-blog | 2 |
+   | practice (incidents, forums, issues) | Forum | 2 |
+   | against the hypothesis | `hypothesis_evidence: contradicts` | 3 |
+   | vendor (`caveat: vendor`, including a competitor's marketing) | — | no more than half |
 
-   Пересказы одного `root:` при квотах считаются одним источником. Квоту не закрыть честно (по теме нет науки) — `quota_waiver: <ключ> — <почему>` в `plan.md`, дописанный **после** отбора: причина ссылается на то, чего нет в `candidates.csv`. Бюджет — не причина. `count`, `candidates`, `round2` не снимаются вовсе; остальные ключи печатает валидатор. Гейт тогда предупреждает, а не блокирует, оговорка уходит в «Чего не знаем».
-4. **Чтение** — `deepdive-fetcher` (haiku) получает список отобранных URL и диапазон id, а не тему: ищет он только на замену мёртвому URL. Затем `sonnet`/low батчами по 5–8 файлов дописывает в каждый `## Разбор` (`source_scoring.md`, шаблон файла); без карточки валидатор предупреждает.
-5. **Второй раунд обязателен**: после первого чтения назови переменную, от которой зависит решение (из вилок Decision Spec: цена при нашем объёме, задержка, число людей), и добери ≥5 кандидатов `round=2`, `target=<переменная>`. Нашлось измерение — читай его вне квот.
+   Retellings of one `root:` count as one source for the quotas. If a quota cannot be closed honestly (there is no science on the topic) — `quota_waiver: <key> — <why>` in `plan.md`, added **after** selection: the reason refers to something that is not in `candidates.csv`. Budget is not a reason. `count`, `candidates`, `round2` are not waived at all; the validator prints the other keys. The gate then warns instead of blocking, and the caveat goes into "What we don't know".
+4. **Reading** — `deepdive-fetcher` (haiku) gets a list of selected URLs and an id range, not the topic: it searches only to replace a dead URL. Then `sonnet`/low, in batches of 5–8 files, fills in `## Analysis` in each (`source_scoring.md`, the file template); without the card the validator warns.
+5. **A second round is mandatory**: after the first reading name the variable the decision depends on (from the Decision Spec forks: price at our volume, latency, number of people), and add ≥5 candidates with `round=2`, `target=<variable>`. If a measurement is found — read it outside the quotas.
 
-Shallow: главный поток сам делает WebSearch+WebFetch и пишет `sources/NN.md`, без `candidates.csv` и квот.
+Shallow: the main thread does WebSearch+WebFetch itself and writes `sources/NN.md`, without `candidates.csv` and quotas.
 
 ### 4.2 Fetch & Dedup
 
-- **Каждый отобранный URL сначала через `fetch_source.py`**, отдельной простой командой (`references/fetch_ladder.md`): `uv run scripts/fetch_source.py <URL> -o <run>/.fetch/sNN.md --meta <run>/.fetch/sNN.json`. Скрипт сохраняет полный текст страницы, а для DOI, PubMed, arXiv, GitHub и форумов Discourse сама идёт к открытой копии: полный текст в Europe PMC, открытая версия по данным OpenAlex, PDF arXiv, сырой файл GitHub, `/raw/<id>` форума. WebFetch отдаёт пересказ, а не текст, поэтому цитаты из него проверить нельзя: брать его только когда скрипт не взял страницу, и тогда в источнике `text: -`.
-- После записи файлов источника: `scripts/stamp_sources.py --research-dir <run>` (поля загрузки из json), `scripts/build_sources_csv.py --lint <файлы>`, `scripts/check_source_quotes.py <файлы>`. Ненайденную цитату перепиши дословно из `text:` или удали.
-- Для API из `api_sources/` — Bash + curl + jq если ответ большой, иначе WebFetch.
-- Если источник за paywall и обёртка не нашла открытую копию — paywall fallback protocol в `channels.md` (preprint → archive → researchgate → …; пиратские зеркала не используются).
-- Покрывай ≥3 канала разных типов для diversity of methodology (требование Phase 5 триангуляции).
-- Dedup по URL и по содержанию (если две ссылки ведут на один и тот же отчёт — оставь одну с лучшим scoring).
+- **Every selected URL goes first through `fetch_source.py`**, as a separate simple command (`references/fetch_ladder.md`): `uv run scripts/fetch_source.py <URL> -o <run>/.fetch/sNN.md --meta <run>/.fetch/sNN.json`. The script saves the full page text, and for DOI, PubMed, arXiv, GitHub and Discourse forums it goes to the open copy itself: full text in Europe PMC, the open version per OpenAlex, the arXiv PDF, the raw GitHub file, the forum's `/raw/<id>`. WebFetch returns a retelling, not the text, so quotes from it cannot be checked: use it only when the script did not get the page, and then the source has `text: -`.
+- After writing the source files: `scripts/stamp_sources.py --research-dir <run>` (download fields from the json), `scripts/build_sources_csv.py --lint <files>`, `scripts/check_source_quotes.py <files>`. A quote that is not found — rewrite it verbatim from `text:` or delete it.
+- For APIs from `api_sources/` — Bash + curl + jq if the response is large, otherwise WebFetch.
+- If the source is behind a paywall and the wrapper did not find an open copy — the paywall fallback protocol in `channels.md` (preprint → archive → researchgate → …; pirate mirrors are not used).
+- Cover ≥3 channels of different types for diversity of methodology (a Phase 5 triangulation requirement).
+- Dedup by URL and by content (if two links lead to the same report — keep one with the better scoring).
 
 #### Fetch ladder
 
-Двухтирный `fetch_source.py` (http → browser), открытые копии, коды выхода, фид-фолбэк вместо мёртвого
-HTML, PDF-обработка, `main_content_only` как санитайзер prompt injection — полностью
+The two-tier `fetch_source.py` (http → browser), open copies, exit codes, feed fallback instead of a dead
+HTML, PDF handling, `main_content_only` as a prompt injection sanitizer — in full in
 `references/fetch_ladder.md`.
 
-### 4.2b Что не открылось
+### 4.2b What was not opened
 
-После чтения раунда: `scripts/blocked_report.py --research-dir <run> --write`. Он собирает в `blocked.md` всё отобранное и не прочитанное: тонкие источники, строки `selected=Y` из `candidates.csv` без файла, загрузки с `verdict` не `ok`. У каждой строки есть следующий шаг.
+After reading a round: `scripts/blocked_report.py --research-dir <run> --write`. It collects into `blocked.md` everything selected and not read: thin sources, `selected=Y` rows from `candidates.csv` without a file, downloads with a `verdict` other than `ok`. Each row has a next step.
 
-- **Встроенный браузер приложения**, только главный поток (субагент его не получает): до 10 строк, важных для решения, открыть через `mcp__Claude_Browser__navigate` и прочитать `mcp__Claude_Browser__get_page_text`. Текст сохрани в `<run>/.fetch/sNN.md` через Write, в источнике `fetch_tier: browser-pane`, `text: <run>/.fetch/sNN.md`, `access` по тому, что увидел. Браузер исполняет JavaScript и проходит часть антибот-защиты, которую HTTP-запрос не проходит.
-- Капчу, Cloudflare-проверку и вход в аккаунт не обходить. Страница просит логин или подписку: строка остаётся в списке с пометкой «нужен вход пользователя». Этот список покажи пользователю одной строкой в отчёте о раунде, работу он не блокирует.
-- Строки, которые так и не открылись, остаются в `blocked.md`; на Фазе 6 их число попадает в `memo.md` строкой «Не открылось: …» (`p6_synthesis.md`), иначе гейт падает.
+- **The app's built-in browser**, main thread only (a subagent does not get it): up to 10 rows important for the decision, open through `mcp__Claude_Browser__navigate` and read with `mcp__Claude_Browser__get_page_text`. Save the text to `<run>/.fetch/sNN.md` via Write, in the source `fetch_tier: browser-pane`, `text: <run>/.fetch/sNN.md`, `access` by what you saw. The browser executes JavaScript and passes part of the anti-bot protection that an HTTP request does not pass.
+- Do not bypass a captcha, a Cloudflare check or an account login. If the page asks for a login or a subscription: the row stays in the list with the note "user login needed". Show this list to the user in one line in the round report, it does not block the work.
+- Rows that never opened stay in `blocked.md`; in Phase 6 their number goes into `memo.md` as a "Not opened: …" line (`p6_synthesis.md`), otherwise the gate fails.
 
 ### 4.3 Save sources
 
-- Каждый найденный источник → отдельный файл в `sources/SNN_<slug>.md` с заполненным frontmatter: `channel:`, `access:`, `subquestion_ids: [Q1, Q3]`, `credibility/recency/bias`.
-- Никаких «соберём в конце» — пиши сразу после dedup.
-- Если источник покрывает несколько подвопросов — указывай в frontmatter все через `subquestion_ids:`, а не дублируй файл.
+- Each source found → a separate file in `sources/SNN_<slug>.md` with a filled-in frontmatter: `channel:`, `access:`, `subquestion_ids: [Q1, Q3]`, `credibility/recency/bias`.
+- No "we'll collect at the end" — write immediately after dedup.
+- If a source covers several sub-questions — list all of them in the frontmatter via `subquestion_ids:`, do not duplicate the file.
 
-**Output Phase 4 (Round 1):** заполненная папка `sources/` + обновлённый `sources.csv` + flags «open gaps» в plan.md для подвопросов где не удалось набрать ≥3 разнотипных источников.
+**Output Phase 4 (Round 1):** the filled-in `sources/` folder + the updated `sources.csv` + "open gaps" flags in plan.md for sub-questions where ≥3 sources of different types could not be gathered.
 
 ### Round structure
 
@@ -148,20 +148,20 @@ HTML, PDF-обработка, `main_content_only` как санитайзер pr
    OR the depth limit is reached, OR the novelty rate signals saturation (step 4),
    OR the **no-progress circuit breaker** fires (see below). Then proceed to Phase 5.
 
-### Round workspace — пересборка, а не накопление (`state.md`, medium/deep)
+### Round workspace — rebuild, not accumulation (`state.md`, medium/deep)
 
-Суб-агенты пишут в файлы, в главный поток идут только index-строки — но оркестратор
-между раундами продолжает тащить всю историю (JSON агентов, goal-check, триггеры,
-скан противоречий) и к третьему раунду решает «куда дальше» в окне, где прошлые
-раунды вытеснили текущую инструкцию.
+Sub-agents write to files, only index lines go to the main thread — but between rounds
+the orchestrator keeps dragging the whole history (agents' JSON, goal-check, triggers,
+contradiction scan) and by the third round decides "where next" in a window where the past
+rounds have displaced the current instruction.
 
-**Правило:** перед каждым следующим раундом главный поток ПЕРЕЗАПИСЫВАЕТ (не
-дописывает) `state.md` — `## Known` (статусы подвопросов ссылками на
-`claim_id`/`[sNN]`) · `## Gaps` · `## Next`, бюджет ≤6 КБ — и планирует раунд по
-нему, а не по транскрипту. Архив никуда не исчезает: `sources/`, `deviations.md`,
-`plan.md` §15. Не отменяет запрет на обмен находками: агент следующего раунда
-получает свою дыру из `Gaps`, не чужие `Known`. Шаблон и анти-паттерны —
-`subagents_v2.md` («Round workspace»).
+**Rule:** before each next round the main thread REWRITES (does not
+append to) `state.md` — `## Known` (statuses of sub-questions as links to
+`claim_id`/`[sNN]`) · `## Gaps` · `## Next`, budget ≤6 KB — and plans the round from
+it, not from the transcript. The archive does not go anywhere: `sources/`, `deviations.md`,
+`plan.md` §15. This does not cancel the ban on exchanging findings: the next round's agent
+gets its own hole from `Gaps`, not others' `Known`. The template and anti-patterns —
+`subagents_v2.md` ("Round workspace").
 
 ### Triggers (4) and their classes
 

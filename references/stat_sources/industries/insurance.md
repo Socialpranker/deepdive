@@ -86,10 +86,10 @@
 ## Combining patterns
 
 **US insurer due diligence:**
-NAIC filings + A.M. Best rating + III industry context + company's own annual report (если public — see companies_public.md) + news coverage
+NAIC filings + A.M. Best rating + III industry context + company's own annual report (if public — see companies_public.md) + news coverage
 
 **Global insurance market:**
 Swiss Re Sigma + OECD Insurance Statistics + EIOPA (EU) + NAIC (US) + Lloyd's (specialty) + Geneva Association (research)
 
 **Climate / NatCat insurance:**
-Munich Re NatCatService + Swiss Re Sigma + Lloyd's of London + climate science context (см. core/climate_env.md)
+Munich Re NatCatService + Swiss Re Sigma + Lloyd's of London + climate science context (see core/climate_env.md)

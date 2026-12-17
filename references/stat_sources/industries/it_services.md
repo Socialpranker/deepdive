@@ -7,7 +7,7 @@
 **Access:** OPEN partial
 **What:** Indian IT industry data (largest IT services exporter)
 **When:** India IT industry research, global IT services market context
-**Quality:** A — industry standard для India
+**Quality:** A — industry standard for India
 
 ### ISG (Information Services Group)
 **URL:** isg-one.com/research
@@ -17,11 +17,11 @@
 **Quality:** A
 
 ### Gartner IT Spending Forecasts
-**URL:** gartner.com (через press releases)
-**Access:** PARTIAL (press releases с key numbers)
+**URL:** gartner.com (via press releases)
+**Access:** PARTIAL (press releases with key numbers)
 **What:** Annual IT spending forecasts by segment
 **When:** IT spending market sizing
-**См.** core/consulting_industry.md
+**See:** core/consulting_industry.md
 
 ## Tier 2
 
@@ -38,7 +38,7 @@
 **When:** vendor evaluation services
 
 ### IDC IT Services
-**URL:** idc.com (research пресс)
+**URL:** idc.com (research press)
 **Access:** PARTIAL
 **What:** IT services market shares
 **When:** IT services market share

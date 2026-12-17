@@ -11,7 +11,7 @@
 
 ## What it returns
 
-JSON с метаданными по DOIs — bibliographic data, references, funders, licenses.
+JSON with metadata by DOI — bibliographic data, references, funders, licenses.
 
 ```json
 {
@@ -28,20 +28,20 @@ JSON с метаданными по DOIs — bibliographic data, references, fun
 
 ## When to use
 
-- **DOI resolution** — single source of truth для DOI → metadata
-- Citation validation — проверить что paper реально существует
-- Reference parsing — получить references из article
-- Funding analysis — найти papers funded by specific grant/agency
+- **DOI resolution** — single source of truth for DOI → metadata
+- Citation validation — check that the paper actually exists
+- Reference parsing — get the references from an article
+- Funding analysis — find papers funded by a specific grant/agency
 
 ## When not to use
 
-- Поиск по теме — Semantic Scholar лучше для search UX
-- Полные тексты — CrossRef только metadata
-- Abstracts — не всегда доступны через CrossRef
+- Search by topic — Semantic Scholar is better for search UX
+- Full texts — CrossRef has only metadata
+- Abstracts — not always available through CrossRef
 
 ## Auth setup
 
-Не нужен. Politeness:
+Not needed. Politeness:
 
 ```
 GET /works/{DOI}?mailto=your@email.com
@@ -80,7 +80,7 @@ GET /works?filter=funder:10.13039/100000001&rows=20
 # (NSF funder ID)
 ```
 
-## Example queries для deepdive
+## Example queries for deepdive
 
 **Phase 4 — validate DOI from source:**
 
@@ -114,25 +114,25 @@ GET /works?filter=funder:10.13039/501100000780&rows=100&select=title,author,publ
 
 ## Limitations
 
-- Metadata only — нет full text
+- Metadata only — no full text
 - Abstracts inconsistent — depends on publisher
-- Coverage слабее в social sciences vs STEM
+- Coverage is weaker in social sciences vs STEM
 
 ## Combine with
 
-- **Semantic Scholar** — для abstracts + concepts
-- **OpenAlex** — для citation graph
-- **Unpaywall** — для open access PDF URLs
+- **Semantic Scholar** — for abstracts + concepts
+- **OpenAlex** — for the citation graph
+- **Unpaywall** — for open access PDF URLs
 
 ## Fallback if API down or rate-limited
 
-1. DOI resolution через doi.org redirect
+1. DOI resolution through the doi.org redirect
 2. OpenAlex `/works/doi:{doi}`
 3. Direct WebFetch DOI URL
 
 ## Notes
 
-- CrossRef — standard source of truth для DOIs
-- Идеально для validation existing references
-- Не покрывает arXiv preprints (нет DOI у preprint без journal publication)
-- Используется как backbone для других API (Semantic Scholar, OpenAlex enrich CrossRef data)
+- CrossRef — the standard source of truth for DOIs
+- Ideal for validating existing references
+- Does not cover arXiv preprints (a preprint has no DOI without a journal publication)
+- Used as a backbone for other APIs (Semantic Scholar, OpenAlex enrich CrossRef data)

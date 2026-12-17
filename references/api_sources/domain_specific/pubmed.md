@@ -3,8 +3,8 @@
 ## Overview
 
 - **Endpoint base:** `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/`
-- **Auth:** None (optional key для higher rate)
-- **Free tier:** 3 req/sec без key, 10 req/sec с key
+- **Auth:** None (optional key for a higher rate)
+- **Free tier:** 3 req/sec without a key, 10 req/sec with a key
 - **Docs:** https://www.ncbi.nlm.nih.gov/books/NBK25501/
 - **Coverage:** 36M+ biomedical citations + abstracts
 
@@ -66,11 +66,11 @@ GET /esearch.fcgi?db=pubmed&term=intermittent+fasting+AND+meta-analysis%5BPublic
 
 - **ClinicalTrials.gov** — trials specifically
 - **Cochrane Library** — systematic reviews
-- **Semantic Scholar** — для broader scholarly context
-- **OpenAlex** — для citation graph
+- **Semantic Scholar** — for broader scholarly context
+- **OpenAlex** — for the citation graph
 
 ## Notes
 
 - PubMed — definitive medical literature index
-- E-utilities API стабильно работают decades
-- Free, no key required для most uses
+- E-utilities API has worked stably for decades
+- Free, no key required for most uses

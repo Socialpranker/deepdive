@@ -6,7 +6,7 @@
 - **Auth:** None
 - **Free tier:** Unlimited
 - **Docs:** https://hn.algolia.com/api
-- **Coverage:** Все HN posts + comments since 2007
+- **Coverage:** All HN posts + comments since 2007
 
 ## Query patterns
 
@@ -39,7 +39,7 @@ GET /items/{id}
 
 - Tech industry sentiment
 - Find seminal posts (HN often surfaces them)
-- Expert opinions (тech founders, engineers активно postят)
+- Expert opinions (tech founders, engineers post actively)
 - Validate technology adoption narrative
 
 ## Example queries
@@ -58,16 +58,16 @@ GET /search_by_date?query=vector+database&tags=story&numericFilters=created_at_i
 
 ## Limitations
 
-- HN audience skews technical + libertarian — bias в opinions
-- Comments длинные threads — нужна обработка hierarchy
+- HN audience skews technical + libertarian — bias in opinions
+- Comments are long threads — hierarchy needs processing
 
 ## Combine with
 
-- **Reddit** — для broader community
-- **Twitter** — для real-time
-- **GitHub** — для actual implementation
+- **Reddit** — for broader community
+- **Twitter** — for real-time
+- **GitHub** — for actual implementation
 
 ## Notes
 
-- Один из самых надёжных social APIs — Algolia maintains stable infrastructure
-- Excellent для tech topics, weak для не-tech
+- One of the most reliable social APIs — Algolia maintains stable infrastructure
+- Excellent for tech topics, weak for non-tech

@@ -11,7 +11,7 @@
 
 ## What it returns
 
-JSON с web/news/snippets specifically formatted for LLM consumption.
+JSON with web/news/snippets specifically formatted for LLM consumption.
 
 ```json
 {
@@ -38,14 +38,14 @@ JSON с web/news/snippets specifically formatted for LLM consumption.
 
 ## When not to use
 
-- Если уже используешь Tavily/Brave и они работают — switching не даст ценности
-- Простой WebSearch достаточно
+- If you already use Tavily/Brave and they work — switching adds no value
+- Plain WebSearch is enough
 
 ## Auth setup
 
 1. https://api.you.com → register
-2. API key из dashboard
-3. В env: `export YOU_API_KEY="..."`
+2. API key from the dashboard
+3. In env: `export YOU_API_KEY="..."`
 
 ## Query patterns
 
@@ -71,15 +71,15 @@ GET /search?query={query}&country=US&safesearch=moderate
 
 ## Limitations
 
-- Index не настолько богат как Google/Brave для нишевых тем
+- The index is not as rich as Google/Brave for niche topics
 - Free tier 1000/mo
-- Меньше features чем SerpAPI
+- Fewer features than SerpAPI
 
 ## Combine with
 
 - **Tavily** — primary AI-focused search
-- **Brave Search** — для broader coverage
-- **You.com** — backup или specific use cases
+- **Brave Search** — for broader coverage
+- **You.com** — backup or specific use cases
 
 ## Fallback if API down or rate-limited
 

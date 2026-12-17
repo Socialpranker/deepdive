@@ -53,13 +53,13 @@
 **URL:** jato.com — press only
 **Access:** LIMITED
 **What:** Global automotive market intel
-**When:** через press releases
+**When:** via press releases
 
 ### IHS Markit / S&P Global Mobility
 **URL:** spglobal.com/mobility
 **Access:** PARTIAL
 **What:** Global auto sales forecasts
-**When:** через press releases
+**When:** via press releases
 
 ### EV charging infrastructure
 - **Alternative Fuels Data Center** (`afdc.energy.gov`) — US charging

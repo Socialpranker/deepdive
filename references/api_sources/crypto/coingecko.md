@@ -3,11 +3,11 @@
 ## Overview
 
 - **Endpoint base:** `https://api.coingecko.com/api/v3/`
-- **Auth:** None для public API (Pro tier для higher limits)
+- **Auth:** None for the public API (Pro tier for higher limits)
 - **Free tier:** 10-30 req/min (rate limit depends on demand)
-- **Paid Pro:** $129/mo для 500 req/min
+- **Paid Pro:** $129/mo for 500 req/min
 - **Docs:** https://docs.coingecko.com/reference/introduction
-- **Coverage:** 12k+ tokens, 1k+ exchanges, всех major chains
+- **Coverage:** 12k+ tokens, 1k+ exchanges, all major chains
 
 ## Query patterns
 
@@ -42,7 +42,7 @@ GET /search/trending
 GET /coins/markets?vs_currency=usd&order=market_cap_desc&per_page=100&page=1
 ```
 
-## Example queries для deepdive
+## Example queries for deepdive
 
 **Phase 4 — token landscape:**
 
@@ -54,21 +54,21 @@ GET /coins/markets?vs_currency=usd&category=decentralized-finance-defi&per_page=
 
 ```
 GET /coins/bitcoin/market_chart/range?vs_currency=usd&from=1609459200&to=1735689600
-# Unix timestamps для date range
+# Unix timestamps for date range
 ```
 
 ## Limitations
 
 - Public API rate limit fluctuates (10-30 req/min)
-- Pro API быстро становится дорогим
+- The Pro API quickly becomes expensive
 
 ## Combine with
 
-- **DefiLlama** — для TVL/protocol-level data
-- **Etherscan** — для on-chain detail
-- **Dune Analytics** — для custom queries
+- **DefiLlama** — for TVL/protocol-level data
+- **Etherscan** — for on-chain detail
+- **Dune Analytics** — for custom queries
 
 ## Fallback
 
-- CoinMarketCap API (similar coverage, separate ключ)
-- Direct WebFetch на coingecko.com страницы
+- CoinMarketCap API (similar coverage, separate key)
+- Direct WebFetch on coingecko.com pages

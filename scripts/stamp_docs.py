@@ -28,6 +28,7 @@ CLOSE = "<!--/gen-->"
 # Target docs, relative to repo root. (Marker placement happens in Task 6.)
 TARGETS = [
     "README.md",
+    "README.zh-CN.md",
     "SKILL.md",
     "CONTRIBUTING.md",
     "docs/index.html",

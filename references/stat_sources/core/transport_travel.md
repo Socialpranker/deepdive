@@ -14,7 +14,7 @@ Aviation, shipping, road, rail, tourism.
 **URL:** oag.com, cirium.com
 **Access:** PAYWALL with press releases
 **What:** Airline schedules, capacity, on-time performance
-**When:** airline operations analysis (через press releases)
+**When:** airline operations analysis (via press releases)
 
 ### IATA Reports
 **URL:** iata.org/en/iata-repository/publications
@@ -83,7 +83,7 @@ Aviation, shipping, road, rail, tourism.
 - **EV-Volumes** (`ev-volumes.com`) — partial
 - **InsideEVs** (`insideevs.com`) — OPEN news + monthly sales
 - **CleanTechnica EV stats** — OPEN
-**См.** industries/auto.md
+**See:** industries/auto.md
 
 ## Rail
 
@@ -94,10 +94,10 @@ Aviation, shipping, road, rail, tourism.
 **When:** rail industry analysis
 
 ### BTS Rail (US)
-US rail data в Bureau of Transportation Statistics
+US rail data in the Bureau of Transportation Statistics
 
 ### Eurostat Rail
-EU rail data в Eurostat Transport
+EU rail data in Eurostat Transport
 
 ## Tourism
 
@@ -124,7 +124,7 @@ EU rail data в Eurostat Transport
 **Access:** PARTIAL
 **What:** Hotel performance data — RevPAR, occupancy, ADR
 **When:** hospitality industry research
-**См.** industries/real_estate.md для hotels
+**See:** industries/real_estate.md for hotels
 
 ### AirDNA
 **URL:** airdna.co/marketminder
@@ -134,7 +134,7 @@ EU rail data в Eurostat Transport
 
 ## Quick reference
 
-| Что ищем | Источник |
+| What we look for | Source |
 |---|---|
 | Live flight tracking | FlightRadar24 |
 | Airline industry data | IATA + Cirium (press releases) |
@@ -146,12 +146,12 @@ EU rail data в Eurostat Transport
 | Travel economic impact | WTTC |
 | Hotel performance | STR |
 | Airbnb stats | AirDNA |
-| EV sales | InsideEVs + EV-Volumes (см. industries/auto.md) |
+| EV sales | InsideEVs + EV-Volumes (see industries/auto.md) |
 
 ## Combining patterns
 
-**Aviation industry analysis:** IATA reports + ICAO data + FlightRadar24 (specific routes) + national CAA data (e.g., FAA, EASA) + Cirium press releases для recent
+**Aviation industry analysis:** IATA reports + ICAO data + FlightRadar24 (specific routes) + national CAA data (e.g., FAA, EASA) + Cirium press releases for recent
 
-**Container shipping market:** Drewry indices (рост/падение) + CTS volumes + WTO trade context + Drewry weekly reports
+**Container shipping market:** Drewry indices (rise/fall) + CTS volumes + WTO trade context + Drewry weekly reports
 
 **Tourism destination:** UNWTO (country) + WTTC (economic impact) + local tourism board + Airbnb data via AirDNA + flight data via flight aggregators

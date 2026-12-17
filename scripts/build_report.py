@@ -39,11 +39,18 @@ import sys
 from pathlib import Path
 
 import build_readout
+import i18n
 import mermaid_figures
 import report_charts
 
 SKILL = Path(__file__).resolve().parents[1]
 CSS = SKILL / "assets" / "report.css"
+
+STR = {
+    "ru": {"sources": "Источники", "untitled": "без названия", "fig": "Рис. {num}."},
+    "en": {"sources": "Sources", "untitled": "untitled", "fig": "Fig. {num}."},
+    "zh": {"sources": "来源", "untitled": "无标题", "fig": "图 {num}。"},
+}
 
 REPORT_RE = re.compile(r"^\d{4}-\d{2}-\d{2}_[a-z]+\.md$")
 
@@ -59,7 +66,7 @@ class BuildError(Exception):
 def find_report(run: Path) -> Path:
     hits = sorted(p for p in run.glob("*.md") if REPORT_RE.match(p.name))
     if not hits:
-        raise BuildError(f"в {run} нет файла вида YYYY-MM-DD_<genre>.md")
+        raise BuildError(f"{run} has no file named YYYY-MM-DD_<genre>.md")
     return hits[-1]
 
 
@@ -104,7 +111,7 @@ def md_to_html(md_path: Path) -> str:
         text=True,
     )
     if proc.returncode != 0:
-        raise BuildError(f"pandoc не смог собрать HTML: {proc.stderr.strip()[:400]}")
+        raise BuildError(f"pandoc could not build the HTML: {proc.stderr.strip()[:400]}")
     return proc.stdout
 
 
@@ -138,8 +145,8 @@ def sidenotes(body: str) -> tuple[str, int]:
             # разбор, а не «сносок нет». Без этой ветки такой случай возвращал
             # ноль и выглядел успехом (ровно так CI и пропускал pandoc 3.1.x).
             raise BuildError(
-                "в тексте есть ссылки на сноски, но блок сносок не найден — "
-                "разбор HTML сломан, все источники потерялись бы молча"
+                "the text has footnote references but no footnote block was found — "
+                "the HTML parsing is broken and every source would be lost silently"
             )
         return body, 0
     for num, content in FOOTNOTE_ITEM.findall(block.group(0)):
@@ -152,8 +159,8 @@ def sidenotes(body: str) -> tuple[str, int]:
         # а не документ. Без этого отказа сборка отдаёт «0 сносок» и выглядит
         # успешной ровно там, где потеряла все источники сразу.
         raise BuildError(
-            "блок сносок найден, но ни одна не разобрана — "
-            "разбор HTML сломан, все источники потерялись бы молча"
+            "a footnote block was found but none of its notes was parsed — "
+            "the HTML parsing is broken and every source would be lost silently"
         )
 
     moved = 0
@@ -171,8 +178,8 @@ def sidenotes(body: str) -> tuple[str, int]:
         # Тихая потеря сноски неотличима от её отсутствия: текст выглядит целым,
         # а источник утверждения исчез. Поэтому отказ, а не предупреждение.
         raise BuildError(
-            f"сносок в документе {len(items)}, на поля перенесено {moved} — "
-            "разбор HTML сломан, часть источников потерялась бы молча"
+            f"the document has {len(items)} footnotes, {moved} were moved to the margin — "
+            "the HTML parsing is broken and some sources would be lost silently"
         )
     body = FOOTNOTE_BLOCK.sub("", body)
     return body, moved
@@ -199,17 +206,18 @@ def link_sources(body: str, known: set[str]) -> tuple[str, list[str]]:
     return "".join(parts), sorted(set(dangling))
 
 
-def sources_appendix(rows: list[dict]) -> str:
+def sources_appendix(rows: list[dict], lang: str = "ru") -> str:
     if not rows:
         return ""
+    words = STR[lang]
     out = [
         '<section id="sources-appendix">',
-        '<h2><span class="num">A</span>Источники</h2>',
+        f'<h2><span class="num">A</span>{words["sources"]}</h2>',
         '<dl class="sources">',
     ]
     for r in rows:
         sid = html.escape(r.get("id") or r.get("source_id") or "")
-        title = html.escape(r.get("title") or r.get("url") or "без названия")
+        title = html.escape(r.get("title") or r.get("url") or words["untitled"])
         meta = " · ".join(
             filter(
                 None,
@@ -246,7 +254,7 @@ FIG_TOKEN = re.compile(r"\{\{fig:([A-Za-z0-9_-]+)\}\}")
 
 
 def inline_figures(
-    body: str, build_dir: Path, figs: list[dict]
+    body: str, build_dir: Path, figs: list[dict], lang: str = "ru"
 ) -> tuple[str, list[str]]:
     """Заменить {{fig:F1}} на встроенный SVG с подписью. Неизвестный id — собираем."""
     captions = {f["fig_id"]: f.get("caption", "") for f in figs}
@@ -262,17 +270,18 @@ def inline_figures(
         svg = path.read_text(encoding="utf-8")
         cap = captions.get(fid, "")
         num = order.get(fid, "?")
-        caption = f"<figcaption><b>Рис. {num}.</b> {cap}</figcaption>" if cap else ""
+        label = STR[lang]["fig"].format(num=num)
+        caption = f"<figcaption><b>{label}</b> {cap}</figcaption>" if cap else ""
         return f"<figure>{svg}{caption}</figure>"
 
     return FIG_TOKEN.sub(swap, body), sorted(set(missing))
 
 
-def wrap(body: str, title: str, css: str) -> str:
+def wrap(body: str, title: str, css: str, lang: str = "ru") -> str:
     # WHY: комментарии CSS остаются в выходном HTML и попадают под хуки на «ё» и тире.
     css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
     return f"""<!doctype html>
-<html lang="ru">
+<html lang="{lang}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -293,7 +302,7 @@ def to_pdf(html_path: Path, pdf_path: Path) -> str:
     """Собрать PDF. Пустая строка значит успех, иначе причина отказа."""
     chrome = find_chrome()
     if not chrome:
-        return "не найден Chromium/Chrome"
+        return "Chromium/Chrome not found"
     proc = subprocess.run(
         [
             str(chrome),
@@ -309,7 +318,7 @@ def to_pdf(html_path: Path, pdf_path: Path) -> str:
     if pdf_path.exists() and proc.returncode == 0:
         return ""
     tail = (proc.stderr or "").strip().splitlines()[-3:]
-    return f"{chrome.name} найден, но запуск упал (код {proc.returncode}): " + " | ".join(tail)
+    return f"{chrome.name} found, but the run failed (exit code {proc.returncode}): " + " | ".join(tail)
 
 
 def to_docx(md_path: Path, docx_path: Path, build_dir: Path) -> bool:
@@ -339,29 +348,31 @@ def to_docx(md_path: Path, docx_path: Path, build_dir: Path) -> bool:
         text=True,
     )
     if proc.returncode != 0:
-        print(f"  DOCX не собран: {proc.stderr.strip()[:200]}", file=sys.stderr)
+        print(f"  DOCX not built: {proc.stderr.strip()[:200]}", file=sys.stderr)
         return False
     return docx_path.exists()
 
 
 def build(run: Path, formats: set[str], strict: bool = True) -> dict:
     if not shutil.which("pandoc"):
-        raise BuildError("pandoc не найден — без него не собрать ни один формат")
+        raise BuildError("pandoc not found — no format can be built without it")
     report = find_report(run)
+    report_text = report.read_text(encoding="utf-8")
+    lang = i18n.run_lang(run, report_text)
     build_dir = run / ".build"
     build_dir.mkdir(parents=True, exist_ok=True)
 
     figs = report_charts.load_figures(run)
     if figs:
-        report_charts.build(run, build_dir)
+        report_charts.build(run, build_dir, lang)
 
     # Схемы вырезаются ДО pandoc: иначе ```mermaid уедет в <pre> как код.
-    source, dias = mermaid_figures.tokenize(report.read_text(encoding="utf-8"))
+    source, dias = mermaid_figures.tokenize(report_text)
     failed_dias: list[str] = []
     if dias and not strict and not mermaid_figures.renderer_available():
         # --no-strict: схема останется кодом в тексте, но документ соберётся
         dias, source_path = [], report
-        failed_dias = ["нет mmdc — схемы остались кодом"]
+        failed_dias = ["mmdc not found — diagrams left as code"]
     elif dias:
         source_path = build_dir / "_source.md"
         source_path.write_text(source, encoding="utf-8")
@@ -371,32 +382,33 @@ def build(run: Path, formats: set[str], strict: bool = True) -> dict:
 
     body = md_to_html(source_path)
     body, moved = sidenotes(body)
-    body, missing_figs = inline_figures(body, build_dir, figs)
-    body, missing_dias = mermaid_figures.inline(body, build_dir, dias)
+    body, missing_figs = inline_figures(body, build_dir, figs, lang)
+    body, missing_dias = mermaid_figures.inline(body, build_dir, dias, lang)
 
     rows = load_sources(run)
     known = {r.get("id") or r.get("source_id") for r in rows}
     body, dangling = link_sources(body, {k for k in known if k})
-    body += "\n" + sources_appendix(rows)
+    body += "\n" + sources_appendix(rows, lang)
 
     problems = []
     if missing_figs:
-        problems.append(f"фигуры без SVG: {', '.join(missing_figs)}")
+        problems.append(f"figures without SVG: {', '.join(missing_figs)}")
     if failed_dias:
-        problems.append(f"схемы, которые mmdc не отрисовал: {', '.join(failed_dias)}")
+        problems.append(f"diagrams mmdc did not render: {', '.join(failed_dias)}")
     if missing_dias:
-        problems.append(f"схемы без SVG: {', '.join(missing_dias)}")
+        problems.append(f"diagrams without SVG: {', '.join(missing_dias)}")
     if dangling:
-        problems.append(f"ссылки на несуществующие источники: {', '.join(dangling)}")
+        problems.append(f"references to missing sources: {', '.join(dangling)}")
     if problems and strict:
         raise BuildError(
             "; ".join(problems)
-            + " — битую ссылку в 20-страничном документе глазами не находят, поэтому сборка падает"
+            + " — a broken reference in a 20-page document is not found by eye, so the build fails"
         )
 
     css = CSS.read_text(encoding="utf-8") if CSS.exists() else ""
     title = report.stem
     out = {
+        "lang": lang,
         "figures": len(figs),
         "diagrams": len(dias),
         "sidenotes": moved,
@@ -405,7 +417,7 @@ def build(run: Path, formats: set[str], strict: bool = True) -> dict:
     }
 
     html_path = run / f"{report.stem}.html"
-    html_path.write_text(wrap(body, title, css), encoding="utf-8")
+    html_path.write_text(wrap(body, title, css, lang), encoding="utf-8")
     out["files"].append(html_path)
 
     if "pdf" in formats:
@@ -414,7 +426,7 @@ def build(run: Path, formats: set[str], strict: bool = True) -> dict:
         if not pdf_error:
             out["files"].append(pdf_path)
         else:
-            print(f"  PDF пропущен: {pdf_error}", file=sys.stderr)
+            print(f"  PDF skipped: {pdf_error}", file=sys.stderr)
     if "docx" in formats:
         docx_path = run / f"{report.stem}.docx"
         if to_docx(source_path, docx_path, build_dir):
@@ -424,16 +436,16 @@ def build(run: Path, formats: set[str], strict: bool = True) -> dict:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(
-        description="Собрать прогон: техническую версию (HTML) и человеческую (HTML-страница + полный PDF/DOCX)"
+        description="Build a run: the technical version (HTML) and the human one (HTML page + full PDF/DOCX)"
     )
-    ap.add_argument("run", type=Path, help="папка прогона")
+    ap.add_argument("run", type=Path, help="run folder")
     ap.add_argument(
         "--formats",
         default="html,pdf,docx",
-        help="форматы человеческой версии через запятую: html,pdf,docx",
+        help="formats of the human version, comma-separated: html,pdf,docx",
     )
     ap.add_argument(
-        "--no-strict", action="store_true", help="не падать на битых ссылках и фигурах"
+        "--no-strict", action="store_true", help="do not fail on broken references and figures"
     )
     args = ap.parse_args(argv)
     strict = not args.no_strict
@@ -453,11 +465,11 @@ def main(argv=None) -> int:
         report_charts.FigureError,
         mermaid_figures.MermaidError,
     ) as exc:
-        print(f"ОШИБКА: {exc}", file=sys.stderr)
+        print(f"ERROR: {exc}", file=sys.stderr)
         return 2
     print(
-        f"  техническая: фигур {res['figures']} · схем {res['diagrams']}"
-        f" · сносок на поля {res['sidenotes']}"
+        f"  technical: figures {res['figures']} · diagrams {res['diagrams']}"
+        f" · sidenotes {res['sidenotes']}"
     )
     for p in res["files"]:
         print(f"  {p.name}  {p.stat().st_size} B")
@@ -465,19 +477,19 @@ def main(argv=None) -> int:
         print(f"  ⚠ {p}", file=sys.stderr)
     if human is None:
         print(
-            f"  ⚠ нет {build_readout.READOUT} — человеческая версия не собрана",
+            f"  ⚠ no {build_readout.READOUT} — the human version was not built",
             file=sys.stderr,
         )
-        build_readout.write_map(args.run, [])
+        build_readout.write_map(args.run, [], res["lang"])
         return 0
-    print(f"  человеческая ({human['genre']}): карточек {human['findings']}")
+    print(f"  human ({human['genre']}): cards {human['findings']}")
     for p in human["files"]:
         print(f"  {p.name}  {p.stat().st_size} B")
     for p in human["problems"] + human["warnings"]:
         print(f"  ⚠ {p}", file=sys.stderr)
-    m = build_readout.write_map(args.run, human["files"])
+    m = build_readout.write_map(args.run, human["files"], human["lang"])
     if m:
-        print(f"  карта прогона: {m.name}")
+        print(f"  run map: {m.name}")
     return 0
 
 

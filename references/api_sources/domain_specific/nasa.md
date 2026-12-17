@@ -3,14 +3,14 @@
 ## Overview
 
 - **Endpoint base:** `https://api.nasa.gov/`
-- **Auth:** API key (use `DEMO_KEY` для testing)
-- **Free tier:** 1000 req/hr с personal key
+- **Auth:** API key (use `DEMO_KEY` for testing)
+- **Free tier:** 1000 req/hr with a personal key
 - **Docs:** https://api.nasa.gov/
-- **Coverage:** Космос, Earth observation, planetary data, weather
+- **Coverage:** Space, Earth observation, planetary data, weather
 
 ## Auth setup
 
-1. https://api.nasa.gov/ → register для personal key
+1. https://api.nasa.gov/ → register for a personal key
 2. `export NASA_API_KEY="..."`
 
 ## Available APIs
@@ -49,11 +49,11 @@ GET /mars-photos/api/v1/rovers/curiosity/photos?sol=1000&api_key={key}
 
 - Space/astronomy research
 - Earth observation
-- Climate data (auxiliary к NOAA)
+- Climate data (auxiliary to NOAA)
 - Planetary science
 
 ## Combine with
 
-- **NOAA** — для Earth weather/climate
-- **ESA APIs** — для European space data
-- **Copernicus** — для EU climate observations
+- **NOAA** — for Earth weather/climate
+- **ESA APIs** — for European space data
+- **Copernicus** — for EU climate observations

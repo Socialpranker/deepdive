@@ -1,110 +1,110 @@
-# Subagents v2 — параллельный поиск через Agent tool
+# Subagents v2 — parallel search through the Agent tool
 
-## Содержание
+## Contents
 
-- Архитектура
-- Какой subagent_type
-- Какую модель выбрать (model routing)
-- Параллелизм
-- Промпт суб-агенту — шаблон
-- После возврата суб-агентов — что делает главный поток
-- Антипаттерны
-- Когда НЕ запускать суб-агентов
+- Architecture
+- Which subagent_type
+- Which model to choose (model routing)
+- Parallelism
+- Sub-agent prompt — template
+- After the sub-agents return — what the main thread does
+- Anti-patterns
+- When NOT to launch sub-agents
 
-Применяется в режимах **medium** (2–3 суб-агента) и **deep** (4–5).
+Applies in **medium** (2–3 sub-agents) and **deep** (4–5) modes.
 
-`<SKILL_DIR>` = абсолютный путь к скиллу, обычно `$HOME/.claude/skills/deepdive` (главная раскрывает `$HOME` и подставляет при вызове). Пути к файлам скилла в брифах агентов пишутся как `<SKILL_DIR>/…`.
+`<SKILL_DIR>` = the absolute path to the skill, usually `$HOME/.claude/skills/deepdive` (the main thread expands `$HOME` and substitutes it at call time). Paths to skill files in agent briefs are written as `<SKILL_DIR>/…`.
 
-## Архитектура
+## Architecture
 
 ```
-Главный поток (assistant):
-  - формирует план, разбивает тему на подтемы
-  - назначает каждому агенту диапазон номеров источников (s01-s09, s10-s19, ...)
-  - запускает суб-агентов в ОДНОМ сообщении (параллель)
-  - получает ТОЛЬКО индекс-строки для sources.csv (URL/title/type/date/scores/
-    subquestion_ids/файл) — не полные тексты
-  - мёржит sources.csv, дедуплицирует по URL между диапазонами
-  - заполняет claims.csv из индекс-строк + заявленных claim'ов
-  - триангулирует по claims.csv, синтезирует
+Main thread (assistant):
+  - builds the plan, splits the topic into subtopics
+  - assigns each agent a range of source numbers (s01-s09, s10-s19, ...)
+  - launches the sub-agents in ONE message (parallel)
+  - receives ONLY index rows for sources.csv (URL/title/type/date/scores/
+    subquestion_ids/file) — not the full texts
+  - merges sources.csv, deduplicates by URL across ranges
+  - fills claims.csv from the index rows + the claimed claims
+  - triangulates over claims.csv, synthesizes
 
-Суб-агент (subagent_type=deepdive-fetcher, свой диапазон NN):
-  - читает свой промпт (включая закреплённый диапазон номеров)
-  - делает WebSearch + WebFetch
-  - оценивает каждый источник по шкале сам (не отдельный scoring pass — H7)
-  - ПИШЕТ полные файлы sources/NN_slug.md в своём диапазоне (Write — параллельно,
-    без конфликтов, т.к. диапазоны не пересекаются)
-  - возвращает в главный поток ТОЛЬКО индекс-строки (компактно — полные тексты
-    источников через главный контекст не проходят)
+Sub-agent (subagent_type=deepdive-fetcher, its own range NN):
+  - reads its prompt (including the pinned range of numbers)
+  - does WebSearch + WebFetch
+  - scores each source on the scale itself (no separate scoring pass — H7)
+  - WRITES the full sources/NN_slug.md files in its own range (Write — in parallel,
+    without conflicts, because the ranges do not overlap)
+  - returns to the main thread ONLY the index rows (compact — the full source
+    texts do not pass through the main context)
 ```
 
-Так главный поток не раздувается сырыми текстами источников (только компактные индекс-строки), а параллельная запись `sources/NN.md` не конфликтует, потому что у каждого агента свой непересекающийся диапазон номеров.
+This way the main thread is not bloated with raw source texts (only compact index rows), and the parallel writes of `sources/NN.md` do not conflict, because each agent has its own non-overlapping range of numbers.
 
-## Какой subagent_type
+## Which subagent_type
 
-- **`deepdive-fetcher`** — дефолт для fetch+save (Phase 4.1; Haiku, tools WebSearch/WebFetch/Read/Write/Bash/Glob/Grep, maxTurns 40). Нужен `Write`, чтобы агент сам сохранял `sources/NN.md` в своём диапазоне номеров, а не передавал полные тексты обратно в главный поток. Каждому агенту — явный диапазон: агент №1 → `s01-s09`, №2 → `s10-s19`, и т.д. (см. промпт-шаблон ниже, поле `SOURCE ID RANGE`).
-- **`explore-haiku`** (read-only, Haiku) — только для чистой discovery-разведки БЕЗ сохранения файлов (например, Phase 3.5 capability discovery или предварительная разведка «сколько вообще есть материала» до того как решили дробить на подтемы). `Explore`/`explore-haiku` не пишет файлы; как только агенту нужно писать `sources/NN.md` — это `deepdive-fetcher`.
-- **`deepdive-scout`** (Haiku) и **`deepdive-redteam`** (Opus, high, read-only) — специализированные агенты deepdive; red team запускать только как `subagent_type: deepdive-redteam`.
-- **`Plan`** — НЕ для поиска. В deepdive не использовать.
+- **`deepdive-fetcher`** — the default for fetch+save (Phase 4.1; Haiku, tools WebSearch/WebFetch/Read/Write/Bash/Glob/Grep, maxTurns 40). `Write` is needed so the agent saves `sources/NN.md` itself in its own range of numbers instead of passing the full texts back to the main thread. Each agent gets an explicit range: agent #1 → `s01-s09`, #2 → `s10-s19`, and so on (see the prompt template below, the `SOURCE ID RANGE` field).
+- **`explore-haiku`** (read-only, Haiku) — only for pure discovery reconnaissance WITHOUT saving files (for example, Phase 3.5 capability discovery or a preliminary scan of "how much material is there at all" before deciding to split into subtopics). `Explore`/`explore-haiku` does not write files; as soon as the agent needs to write `sources/NN.md`, it is `deepdive-fetcher`.
+- **`deepdive-scout`** (Haiku) and **`deepdive-redteam`** (Opus, high, read-only) — specialized deepdive agents; launch red team only as `subagent_type: deepdive-redteam`.
+- **`Plan`** — NOT for search. Do not use it in deepdive.
 
-## Какую модель выбрать (model routing)
+## Which model to choose (model routing)
 
-Перед запуском суб-агентов читай `model_routing.md`: там матрица фаза × подзадача → исполнитель, а эта выдержка без неё неполна.
+Before launching sub-agents read `model_routing.md`: it holds the phase × subtask → executor matrix, and this excerpt is incomplete without it.
 
-Краткая выдержка для Phase 4.1 (launch sub-agents):
+Short excerpt for Phase 4.1 (launch sub-agents):
 
-| Тип подзадачи sub-agent'а | Исполнитель | Модель / Effort |
+| Sub-agent subtask type | Executor | Model / Effort |
 |---|---|---|
 | Web search + metadata (web-general/news/forum) | `deepdive-fetcher` | haiku / medium (frontmatter) |
-| Read long source + extract quotes | `deepdive-fetcher` | haiku / medium (окно 1M) |
+| Read long source + extract quotes | `deepdive-fetcher` | haiku / medium (1M window) |
 | Academic / preprint-servers | `deepdive-fetcher` | haiku / medium |
 | API-direct (curl + jq) | `deepdive-fetcher` | haiku / medium |
-| Code analysis (clone + grep) | `deepdive-fetcher` собирает факты и пути, выводы — `main` | haiku / medium |
+| Code analysis (clone + grep) | `deepdive-fetcher` collects facts and paths, conclusions — `main` | haiku / medium |
 | Heavy reasoning subtask | `main` | — |
 
-**Default если не уверен** → `deepdive-fetcher`.
+**Default if unsure** → `deepdive-fetcher`.
 
-Модель и effort `deepdive-fetcher` записаны в его frontmatter; вызов их не передаёт, чтобы настройка жила в одном месте. Эскалация после отказа или провала Haiku — `general-purpose` с явными `model: "sonnet"`, `effort: "high"`, см. `model_routing.md` «Как передать модель».
+The model and effort of `deepdive-fetcher` are recorded in its frontmatter; the call does not pass them, so the setting lives in one place. Escalation after a Haiku refusal or failure — `general-purpose` with explicit `model: "sonnet"`, `effort: "high"`, see `model_routing.md` "How to pass the model".
 
 ```
 Agent({
-  subagent_type: "deepdive-fetcher",   // fetch+save нужен Write, см. выше
+  subagent_type: "deepdive-fetcher",   // fetch+save needs Write, see above
   description: "...",
   prompt: "..."
 })
 ```
 
-## Параллелизм
+## Parallelism
 
-В одном сообщении ассистента — ВСЕ Agent calls одновременно.
+In one assistant message — ALL Agent calls at once.
 
-Если суб-агентов 4+ — запускай с `run_in_background: true`:
-- Реальный параллелизм, не очередь.
-- Уведомления при завершении каждого — не нужно polling.
-- Можно начинать сборку результатов по мере поступления.
-- Оговорка: фоновые субагенты получают урезанный набор инструментов — перед запуском fetch в фоне проверить, что нужные Write/WebFetch доступны; если не проверено — запускать на переднем плане.
+If there are 4+ sub-agents — launch with `run_in_background: true`:
+- Real parallelism, not a queue.
+- A notification as each one finishes — no polling needed.
+- You can start assembling results as they arrive.
+- Caveat: background subagents get a reduced set of tools — before launching a fetch in the background, check that the needed Write/WebFetch are available; if not checked, launch in the foreground.
 
-Если 2 суб-агента — можно без background (быстрее на круг).
+If there are 2 sub-agents — no background needed (faster per round).
 
-## Промпт суб-агенту — шаблон
+## Sub-agent prompt — template
 
-**Источник содержимого промпта.** Промпт суб-агента **НЕ пишется с нуля** — он собирается из готового `plan.md`:
+**Source of the prompt content.** The sub-agent prompt is **NOT written from scratch** — it is assembled from the finished `plan.md`:
 
-- `SUBTOPIC` ← плановая подтема (из `plan.md` секция 11 — таблица «Подтемы ↔ Блоки mapping»)
-- `BLOCKS THIS SUBTOPIC FEEDS` ← из той же таблицы (под какие блоки собираем)
-- `HYPOTHESES TO TEST` ← из `plan.md` секция 9 (только релевантные для подтемы)
-- `CHANNELS TO USE` ← из `plan.md` секция 12 после Phase 4.0 Source Dispatch: уже разложено на **primary / secondary / fallback** через `source_dispatch.md` matrix. Суб-агент НЕ выбирает каналы сам — следует уже зафиксированной dispatch-стратегии.
-- `STAT-SOURCES TO USE` ← из той же секции 12 → stat-источники (конкретные файлы из `stat_sources/`)
-- `API ENDPOINTS TO USE` ← из той же секции 12 → конкретные API из `api_sources/` (с пометкой какие auth-env-vars нужны)
-- `DISCOVERY EXECUTED` ← из секции 12: что уже было найдено через awesome-lists registry / GitHub topics / HuggingFace на шаге 4.0 — суб-агент может на это опираться, не повторять discovery впустую
-- `CRITICAL GAPS` ← из секции 12 → critical gaps to address для этой подтемы
-- `SOURCE ID RANGE` ← закреплённый за этим агентом диапазон номеров источников, назначает главный поток ПЕРЕД launch: агент №1 → `s01-s09`, №2 → `s10-s19`, №3 → `s20-s29`, и т.д. (шаг по 9-10 номеров с запасом). Диапазоны не пересекаются — это устраняет конфликты при параллельной записи `sources/NN.md`.
+- `SUBTOPIC` ← the planned subtopic (from `plan.md` section 11 — the "Subtopics ↔ Blocks mapping" table)
+- `BLOCKS THIS SUBTOPIC FEEDS` ← from the same table (which blocks we collect for)
+- `HYPOTHESES TO TEST` ← from `plan.md` section 9 (only those relevant to the subtopic)
+- `CHANNELS TO USE` ← from `plan.md` section 12 after Phase 4.0 Source Dispatch: already laid out into **primary / secondary / fallback** through the `source_dispatch.md` matrix. The sub-agent does NOT choose channels itself — it follows the already fixed dispatch strategy.
+- `STAT-SOURCES TO USE` ← from the same section 12 → stat sources (specific files from `stat_sources/`)
+- `API ENDPOINTS TO USE` ← from the same section 12 → specific APIs from `api_sources/` (noting which auth env vars are needed)
+- `DISCOVERY EXECUTED` ← from section 12: what was already found through the awesome-lists registry / GitHub topics / HuggingFace at step 4.0 — the sub-agent can rely on it and not repeat discovery in vain
+- `CRITICAL GAPS` ← from section 12 → critical gaps to address for this subtopic
+- `SOURCE ID RANGE` ← the range of source numbers pinned to this agent, assigned by the main thread BEFORE launch: agent #1 → `s01-s09`, #2 → `s10-s19`, #3 → `s20-s29`, and so on (a step of 9-10 numbers with a margin). The ranges do not overlap — this removes conflicts during parallel writes of `sources/NN.md`.
 
-Так главный поток не дублирует работу плана и обеспечивает прозрачность: пользователь в plan.md видит точно тот же brief что и агент.
+This way the main thread does not duplicate the work of the plan and keeps things transparent: the user sees in plan.md exactly the same brief as the agent.
 
-Каждый промпт **самодостаточный** — суб-агент не видит контекста основного диалога.
+Each prompt is **self-contained** — the sub-agent does not see the context of the main dialogue.
 
-**Язык промпта.** Если подтема — англоязычные источники (международные институции, tech, академические) — пиши на английском. Если рус-сегмент — на русском. Качество ответов суб-агента лучше при совпадении языка промпта и языка источников.
+**Prompt language.** If the subtopic is English-language sources (international institutions, tech, academic) — write in English. If the Russian segment — in Russian. The quality of the sub-agent's answers is better when the prompt language matches the language of the sources.
 
 ### EN template
 
@@ -337,144 +337,146 @@ CONSTRAINTS:
   the files you wrote. Returning them again bloats the main thread's context.
 ```
 
-### RU template
+### Short template
+
+(Condensed variant of the EN template, used for subtopics in the Russian-language segment. Write the search queries in the language of the sources the subtopic needs, not in the run language.)
 
 ```
-КОНТЕКСТ: Исследуем <главный вопрос>. Workflow — deepdive, режим medium/deep,
-ожидается структурированный JSON.
+CONTEXT: We are researching <main question>. Workflow — deepdive, medium/deep mode,
+structured JSON expected.
 
-ТВОЯ ПОДТЕМА: <узкая подтема — что ищет ЭТОТ агент, не вся тема>
+YOUR SUBTOPIC: <narrow subtopic — what THIS agent looks for, not the whole topic>
 
-ТВОЙ ДИАПАЗОН НОМЕРОВ ИСТОЧНИКОВ: s<NN>-s<MM> (например s10-s19). Используй ТОЛЬКО
-эти номера для своих файлов — другие агенты параллельно пишут в своих диапазонах.
+YOUR SOURCE NUMBER RANGE: s<NN>-s<MM> (for example s10-s19). Use ONLY
+these numbers for your files — other agents write in parallel in their own ranges.
 
-ГИПОТЕЗЫ ДЛЯ ТЕСТИРОВАНИЯ:
-- H1: <опровергаемое утверждение>
+HYPOTHESES TO TEST:
+- H1: <falsifiable statement>
 - H2: ...
 
-ПОЗИЦИЯ (прочитай до начала):
-Источник может быть недостоверным, и у каждого источника есть свой интерес.
-Популярность — не доказательство, согласие источников между собой — тоже: десять
-страниц могут совпадать потому, что переписали один пресс-релиз. По ходу чтения
-специально ищи ПРОТИВОРЕЧИЯ между источниками и спрашивай о каждом: кто произвёл
-этот материал, кто за него платил и опубликовал бы он обратный результат.
-Найденное фиксируй в полях ниже; не выбирай молча «правильную» сторону.
+STANCE (read before you start):
+A source can be unreliable, and every source has its own interest.
+Popularity is not evidence, and agreement between sources is not either: ten
+pages can match because they rewrote one press release. As you read,
+deliberately look for CONTRADICTIONS between sources and ask about each: who produced
+this material, who paid for it, and would they have published the opposite result.
+Record what you find in the fields below; do not silently pick the "right" side.
 
-ЗАДАЧА:
-1. Найти 5-10 источников разных типов: первичные, академические, отраслевая медиа,
-   общая пресса, экспертные блоги, обсуждения, противоположная позиция.
-2. Каждый источник прочитать (WebFetch) и извлечь:
-   - Если WebFetch вернул ТОНКО — меньше ~500 знаков основного текста, ни одной
-     цитируемой фразы, страница блокировки/консента/paywall — сразу запускать
-     лестницу, это штатный шаг, а не исключение:
+TASK:
+1. Find 5-10 sources of different types: primary, academic, industry media,
+   general press, expert blogs, discussions, opposing position.
+2. Read each source (WebFetch) and extract:
+   - If WebFetch came back THIN — under ~500 characters of main text, no
+     quotable phrase, a block/consent/paywall page — run the ladder
+     immediately, this is a standard step, not an exception:
      `uv run <SKILL_DIR>/scripts/fetch_source.py <URL> -o <run>/.fetch/NN.md --meta <run>/.fetch/NN.json`
-     `fetch_tier:` из метаданных перенести во frontmatter источника.
-   - 2-4 прямые цитаты (дословно, с указанием раздела/страницы если есть)
-   - Автор, дата публикации, тип источника
-   - Отношение к каждой гипотезе (supports / contradicts / neutral)
-3. Оценить каждый источник САМОМУ по 3 осям 1-5 (отдельного scoring-прохода не
-   будет — кто прочитал, тот и скорит):
-   - Credibility: 5=первичный/peer-review, 4=отраслевая медиа, 3=качественная пресса,
-     2=экспертный блог, 1=форум/анон
-   - Recency: 5=<1г, 4=1-3г, 3=3-5л, 2=5-10л, 1=>10л
-   - Bias: 5=нейтральный/научный, 4=отраслевая нейтральная, 3=мейнстрим с уклоном,
-     2=лоббист, 1=пропаганда
-4. КРИТИЧНО: включить ≥1-2 источника с противоположной позицией / критикой
-   доминирующего взгляда. Если не нашёл — сказать прямо.
-5. ЗАПИСАТЬ полные файлы `sources/<id>_<slug>.md` самому (шаблон в
-   `<SKILL_DIR>/references/source_scoring.md`), используя только номера из своего диапазона.
-   Обязательно заполнить: `root:` (первоисточник материала), `discovery_path:`
-   (`<канал>|<точный запрос>|<язык>` — как ты дошёл до источника), `caveat:`.
-   Для источников с ЧИСЛАМИ — ещё `origin_kind:` / `origin_url:` / `data_as_of:`
-   (дата ДАННЫХ, не публикации) / `chain_len:`. Не выдумывай значения ради
-   заполненности: `unknown` и `-` — валидные ответы, они уводят число в карантин,
-   а придуманный `origin_url` отравляет весь вывод.
-6. Для каждого тезиса, который подтверждает эта подтема, — кандидат-строка для
-   `claims.csv` (текст тезиса, гипотеза, какие sources подтверждают, их типы,
-   есть ли среди них primary source).
+     Carry `fetch_tier:` from the metadata into the source frontmatter.
+   - 2-4 direct quotes (verbatim, with the section/page if there is one)
+   - Author, publication date, source type
+   - Relation to each hypothesis (supports / contradicts / neutral)
+3. Score each source YOURSELF on 3 axes 1-5 (there will be no separate scoring
+   pass — whoever read it, scores it):
+   - Credibility: 5=primary/peer-review, 4=industry media, 3=quality press,
+     2=expert blog, 1=forum/anon
+   - Recency: 5=<1y, 4=1-3y, 3=3-5y, 2=5-10y, 1=>10y
+   - Bias: 5=neutral/scientific, 4=industry neutral, 3=mainstream with a slant,
+     2=lobbyist, 1=propaganda
+4. CRITICAL: include ≥1-2 sources with an opposing position / criticism of the
+   dominant view. If you did not find any, say so directly.
+5. WRITE the full files `sources/<id>_<slug>.md` yourself (template in
+   `<SKILL_DIR>/references/source_scoring.md`), using only numbers from your range.
+   Fill in: `root:` (the original source of the material), `discovery_path:`
+   (`<channel>|<exact query>|<language>` — how you reached the source), `caveat:`.
+   For sources with NUMBERS — also `origin_kind:` / `origin_url:` / `data_as_of:`
+   (the date of the DATA, not of publication) / `chain_len:`. Do not invent values for the sake of
+   completeness: `unknown` and `-` are valid answers, they send the number to quarantine,
+   while an invented `origin_url` poisons the whole output.
+6. For each thesis this subtopic supports — a candidate row for
+   `claims.csv` (thesis text, hypothesis, which sources support it, their types,
+   whether a primary source is among them).
 
-ФОРМАТ ВЫВОДА — JSON записать в `<run>/agent_reports/<id-подтемы>.json` (строгий
-JSON, компактные index-строки, НЕ полные тексты источников — они уже в файле из
-шага 5). Финальный ответ в чат ≤15 строк: путь к JSON, счётчики (источников /
-claim_candidates / систем), три главных gaps, оппозиция найдена да/нет. JSON в чат
-НЕ вставлять: с JSON в ответе было по 19–24 тыс. символов, с лимитом строк — 3–5 тыс.
-Содержимое файла:
+OUTPUT FORMAT — write the JSON to `<run>/agent_reports/<subtopic-id>.json` (strict
+JSON, compact index rows, NOT the full source texts — they are already in the file from
+step 5). Final chat reply ≤15 lines: the path to the JSON, counts (sources /
+claim_candidates / systems), the three main gaps, opposition found yes/no. Do NOT
+paste the JSON into the chat: with the JSON in the reply it was 19–24 thousand characters each, with a line limit — 3–5 thousand.
+File content:
 
-[см. EN шаблон выше — структура `source_index` + `claim_candidates` та же]
+[see the EN template above — the `source_index` + `claim_candidates` structure is the same]
 
-ОГРАНИЧЕНИЯ:
-- Максимум 10 источников. Качество важнее количества.
-- Субагентов не спавнить. Стоп-правило: 5 запросов подряд без нового источника → вернуть список gaps и остановиться.
-- Цитаты ДОСЛОВНЫЕ. Не пересказ.
-- Если источник за paywall — в `gaps`, искать альтернативу.
-- НЕ использовать произвольный bash/curl в обход WebFetch. Единственная санкционированная лестница:
+CONSTRAINTS:
+- At most 10 sources. Quality over quantity.
+- Do not spawn subagents. Stop rule: 5 queries in a row without a new source → return the list of gaps and stop.
+- Quotes are VERBATIM. Not a paraphrase.
+- If a source is behind a paywall — into `gaps`, look for an alternative.
+- Do NOT use arbitrary bash/curl to bypass WebFetch. The only sanctioned ladder:
   `uv run <SKILL_DIR>/scripts/fetch_source.py <URL> -o <run>/.fetch/NN.md --meta <run>/.fetch/NN.json`
-  — это ШТАТНЫЙ второй шаг, не исключение. Запускать и когда WebFetch ответил
-  «unable to fetch from …», и когда вернул тонкий результат (<500 знаков основного
-  текста, нет цитируемой фразы, страница блокировки/консента/paywall): обычно это
-  robots-исключение для AI-агентов или JS-only страница, а не мёртвая. `access:`,
-  `fetched:`, `fetch_tier:` и `fetch_note:` из метаданных перенести во frontmatter.
-  Источник без 2 дословных цитат не пишется вовсе; если лестница упёрлась в
-  auth-волл/анти-бот — писать с `access: closed` и только тем, что дал сниппет, и
-  плечом триангуляции он быть не может (validate_phases.py даёт error).
-- Код 4 (auth-волл / анти-бот) — терминально для HTML, не для источника. Скрипт сам
-  печатает открытые двери того же сайта (API, фид, архив) из `<SKILL_DIR>/references/fallback_routes.yaml` —
-  идти по списку сверху вниз. Фид часто жив, когда HTML мёртв: у stackoverflow HTML
-  403, а его Atom-фид 200. HTML сильнее не долбить.
-- Фид даёт заголовок, дату, аннотацию и URL — НЕ полный текст. Цитату из аннотации
-  помечать как аннотацию, не выдавать за цитату из статьи.
-- PDF сохраняется как `.pdf`, не как markdown, и в метаданных стоит `content_kind: pdf`.
-  Читать штатным `Read` с диапазоном `pages`. Препринты и рабочие бумаги приезжают
-  PDF-ами — это основной академический путь, не краевой случай.
-- Код 3 — robots закрывает путь всем клиентам, не только AI. `--ignore-robots` самому
-  НЕ ставить: URL в `gaps` и дальше.
-- НЕ возвращать полные цитаты/тексты источников в финальном JSON — они уже в
-  записанных файлах, повторный возврат раздувает контекст главного потока.
+  — this is a STANDARD second step, not an exception. Run it both when WebFetch answered
+  "unable to fetch from …" and when it returned a thin result (<500 characters of main
+  text, no quotable phrase, a block/consent/paywall page): usually this is a
+  robots exclusion for AI agents or a JS-only page, not a dead one. Carry `access:`,
+  `fetched:`, `fetch_tier:` and `fetch_note:` from the metadata into the frontmatter.
+  A source without 2 verbatim quotes is not written at all; if the ladder hit an
+  auth wall/anti-bot — write it with `access: closed` and only what the snippet gave, and
+  it cannot be a triangulation leg (validate_phases.py gives an error).
+- Code 4 (auth wall / anti-bot) is terminal for the HTML, not for the source. The script itself
+  prints the open doors of the same site (API, feed, archive) from `<SKILL_DIR>/references/fallback_routes.yaml` —
+  go down the list top to bottom. A feed is often alive when the HTML is dead: stackoverflow's HTML is
+  403, while its Atom feed is 200. Do not hammer the HTML harder.
+- A feed gives a title, date, summary and URL — NOT the full text. Mark a quote from the summary
+  as a summary, do not pass it off as a quote from the article.
+- A PDF is saved as `.pdf`, not as markdown, and the metadata says `content_kind: pdf`.
+  Read it with the standard `Read` with a `pages` range. Preprints and working papers arrive
+  as PDFs — this is the main academic path, not an edge case.
+- Code 3 — robots closes the path to all clients, not only AI. Do NOT set `--ignore-robots`
+  yourself: the URL goes into `gaps` and move on.
+- Do NOT return full quotes/source texts in the final JSON — they are already in the
+  written files, returning them again bloats the main thread's context.
 ```
 
-## После возврата суб-агентов — что делает главный поток
+## After the sub-agents return — what the main thread does
 
-1. **Парсинг JSON.** Читай `agent_reports/<id>.json` python-скриптом (`json.load`), в контекст — только счётчики, не сам файл. Нет файла или мусор — попроси агента перезаписать файл, не интерпретируй сам. Ожидай `source_index` (компактные строки) + `claim_candidates` — НЕ полные тексты источников (их агент уже записал сам, см. выше).
+1. **Parsing the JSON.** Read `agent_reports/<id>.json` with a python script (`json.load`), put only the counts into the context, not the file itself. If the file is missing or garbage — ask the agent to rewrite the file, do not interpret it yourself. Expect `source_index` (compact rows) + `claim_candidates` — NOT the full source texts (the agent has already written them itself, see above).
 
-2. **Дедупликация по URL — и замер `overlap_rate` (не выбрасывай дубль молча).** Если два суб-агента нашли один и тот же URL — это ОДИН источник: оставить файл с лучшим scoring, вторую запись пометить дублем в `sources.csv`. Но сам факт совпадения — **самая ценная диагностика раунда, и она пропадает, если дубль просто удалить**.
+2. **Deduplication by URL — and measuring `overlap_rate` (do not throw a duplicate away silently).** If two sub-agents found the same URL, it is ONE source: keep the file with the better scoring, mark the second record as a duplicate in `sources.csv`. But the fact of the match itself is **the most valuable diagnostic of the round, and it disappears if the duplicate is simply deleted**.
 
-   Агенты низкодисперсны: их различают только контекст, скаффолд и модель. Совпали все три — совпадут и действия (Anthropic Frontier Red Team, 13.08.2026: 18 из 30 агентов создали ветку с одинаковым именем, ни одному этого не задавали). Твои fetch-агенты получают один шаблон промпта, одну модель и один поисковый индекс — различаются только подтемой. Поэтому:
+   Agents have low variance: only context, scaffold and model tell them apart. If all three match, the actions will match too (Anthropic Frontier Red Team, 13.08.2026: 18 of 30 agents created a branch with the same name, none of them was told to). Your fetch agents get one prompt template, one model and one search index — they differ only in subtopic. Therefore:
 
    ```
-   overlap_rate = (URL, найденные >1 агентом) / (уникальные URL раунда)
+   overlap_rate = (URLs found by >1 agent) / (unique URLs of the round)
    ```
 
-   Запиши его в `plan.md` секцию 15 (notes) за каждый раунд и трактуй так:
-   - **overlap_rate > 0.3** — агенты искали одинаково, разнообразие источников фиктивное. **Обязательна query-мутация** в следующем раунде (RU↔EN, смена канала, другая терминология) плюс разведение агентов по осям поиска, а не только по подтемам.
-   - **overlap_rate < 0.05 при высоком novelty** — здоровое разведение, продолжай как есть.
-   - **overlap_rate = 0 на всех раундах** — проверь, что агенты вообще ищут в пересекающихся областях; ноль пересечений при широкой теме чаще означает, что каждый агент нашёл случайную выборку, а не что они хорошо разведены.
+   Record it in `plan.md` section 15 (notes) for each round and interpret it like this:
+   - **overlap_rate > 0.3** — the agents searched the same way, the source diversity is fictitious. **Query mutation is mandatory** in the next round (RU↔EN, a change of channel, different terminology) plus separating agents by search axes, not only by subtopics.
+   - **overlap_rate < 0.05 with high novelty** — healthy separation, continue as is.
+   - **overlap_rate = 0 on all rounds** — check that the agents search in overlapping areas at all; zero overlap on a broad topic more often means each agent found a random sample than that they are well separated.
 
-   Совпадение URL между агентами — сигнал конформизма, а не «удачная валидация находки».
+   A URL match between agents is a signal of conformism, not "a lucky validation of a finding".
 
-3. **Мёрж `sources.csv`** из всех `source_index` — файлы уже на диске (агенты сами их записали в своих диапазонах), главный поток здесь только сводит индекс, не переписывает `sources/NN.md`.
+3. **Merge `sources.csv`** from all `source_index` — the files are already on disk (the agents wrote them themselves in their ranges), the main thread here only merges the index, it does not rewrite `sources/NN.md`.
 
-4. **Заполнение `claims.csv`** из всех `claim_candidates` (Phase 5 — см. `source_scoring.md` раздел claims-ledger). Смёржить дублирующиеся claim'ы от разных агентов (если тезис один и тот же — объединить sources/source_types в одну строку).
+4. **Fill `claims.csv`** from all `claim_candidates` (Phase 5 — see `source_scoring.md` claims-ledger section). Merge duplicate claims from different agents (if the thesis is the same — combine sources/source_types into one row).
 
-5. **Проверка периметра записи (машинная, не на доверии).** Диапазон номеров держится только текстом промпта — у агента есть `Write` и изолированный контекст. После возврата суб-агентов сверь фактическое содержимое `sources/` с выданными диапазонами:
+5. **Write-perimeter check (mechanical, not on trust).** The range of numbers is held only by the prompt text — the agent has `Write` and an isolated context. After the sub-agents return, compare the actual contents of `sources/` with the issued ranges:
 
    ```bash
    ls research/<slug>/sources/ | grep -oE '^[0-9]+' | sort -n | uniq
    ```
 
-   Файл с номером вне всех выданных диапазонов ⇒ агент вышел за периметр ⇒ его результат невалиден: файл не принимается в `sources.csv`, строка помечается в `plan.md` §15, при повторе — агент перезапускается с сужённой задачей. Это проверяется и на finish-up (`validate_phases.py`). Границу должен держать механизм, а не вежливость модели.
+   A file with a number outside all issued ranges ⇒ the agent went outside the perimeter ⇒ its result is invalid: the file is not accepted into `sources.csv`, the row is marked in `plan.md` §15, on a repeat the agent is relaunched with a narrowed task. This is also checked at finish-up (`validate_phases.py`). The boundary must be held by a mechanism, not by the model's politeness.
 
-6. **Проверка покрытия:**
-   - Сколько типов источников? (нужно ≥4)
-   - Найдена ли оппозиция? (нужна минимум одна)
-   - Все ли гипотезы получили evidence? (нужно ≥3 источника на гипотезу)
-   - Сколько строк `claims.csv` НЕ triangulated? → это вход в gap-волну (см. `phases/p5_claims.md` «Gap-волна»).
+6. **Coverage check:**
+   - How many source types? (need ≥4)
+   - Was opposition found? (at least one is needed)
+   - Did all hypotheses get evidence? (need ≥3 sources per hypothesis)
+   - How many `claims.csv` rows are NOT triangulated? → this is the input to the gap wave (see `phases/p5_claims.md` "Gap wave").
 
-7. **Пересборка окна раунда — `state.md`** (medium/deep; правило в `phases/p4_search.md`,
-   «Round workspace»). Всё выше главный поток проделал в контексте, где уже лежат
-   итоги всех агентов этого раунда — а решение о следующем раунде принимается в том же
-   окне, ещё и поверх предыдущих. Поэтому перед следующим раундом окно
-   **пересобирается**: `state.md` ПЕРЕЗАПИСЫВАЕТСЯ (не дописывается) из итогов, а
-   планирование идёт по нему.
+7. **Rebuilding the round window — `state.md`** (medium/deep; the rule is in `phases/p4_search.md`,
+   "Round workspace"). The main thread did everything above in a context that already holds
+   the results of all agents of this round — and the decision about the next round is taken in the same
+   window, on top of the previous ones too. Therefore before the next round the window is
+   **rebuilt**: `state.md` is OVERWRITTEN (not appended to) from the results, and
+   planning goes from it.
 
    ```markdown
    ---
@@ -482,52 +484,52 @@ claim_candidates / систем), три главных gaps, оппозиция
    mode: medium
    ---
    ## Known
-   - Q1 закрыт: ставка 4.2% [s03][s07] (CL2, triangulated)
-   - Q2 частично: есть 2024, нет primary (CL5, single-root)
-   - Q3 закрыт отрицательно: реестр не ведётся с 2019 [s11]
+   - Q1 closed: rate 4.2% [s03][s07] (CL2, triangulated)
+   - Q2 partial: 2024 is there, no primary (CL5, single-root)
+   - Q3 closed negatively: the registry has not been kept since 2019 [s11]
    ## Gaps
-   - Q2: primary-реестр не найден, канал `registry` не отработан
-   - Q4: пусто на EN, RU-терминология не пробована
+   - Q2: primary registry not found, the `registry` channel was not worked
+   - Q4: empty in EN, RU terminology not tried
    ## Next
-   - раунд 3: 2 агента — registry по Q2 (s20-s24), RU-мутация по Q4 (s25-s29)
+   - round 3: 2 agents — registry for Q2 (s20-s24), RU mutation for Q4 (s25-s29)
    ```
 
-   Правила:
-   - **Известное — статусами, не содержанием.** Строка `Known` ссылается на
-     `claim_id`/`[sNN]`; содержание живёт в `sources/` и `evidence/`. Как только в
-     `state.md` появляются абзацы из источников, он превращается во второй транскрипт
-     — ровно то, от чего пересобирается окно. Бюджет ≤6 КБ, машинно проверяется на
-     finish-up (`validate_phases.py`: >12 КБ — ошибка).
-   - **Отрицательный результат — тоже `Known`.** «Реестр не ведётся» закрывает
-     подвопрос; выпав из окна, он вернётся как «надо поискать реестр».
-   - **`Gaps` — единственный канал в следующий раунд.** Агент раунда N+1 получает
-     свою дыру, НЕ чужие `Known`: запрет на обмен находками (см. Антипаттерны ниже)
-     пересборкой окна не отменяется. Экономия контекста оркестратора не должна
-     открывать канал конформизма.
-   - **`Next` пишется с диапазонами id** — тогда периметр записи (шаг 5) проверяем и
-     на следующем раунде.
-   - История раундов не теряется: она в `deviations.md` (триггеры, novelty,
-     circuit breaker) и `plan.md` §15 (overlap_rate, наблюдения). `state.md` — окно, а
-     не журнал.
+   Rules:
+   - **Known — as statuses, not as content.** A `Known` line refers to
+     `claim_id`/`[sNN]`; the content lives in `sources/` and `evidence/`. As soon as paragraphs from sources appear in
+     `state.md`, it turns into a second transcript
+     — exactly what the window is rebuilt to get away from. Budget ≤6 KB, checked mechanically at
+     finish-up (`validate_phases.py`: >12 KB is an error).
+   - **A negative result is also `Known`.** "The registry is not kept" closes
+     a subquestion; once out of the window, it will come back as "need to look for a registry".
+   - **`Gaps` is the only channel into the next round.** The agent of round N+1 gets
+     its own hole, NOT the others' `Known`: the ban on exchanging findings (see Anti-patterns below)
+     is not cancelled by rebuilding the window. Saving the orchestrator's context must not
+     open a channel for conformism.
+   - **`Next` is written with id ranges** — then the write perimeter (step 5) is checked
+     in the next round too.
+   - The history of rounds is not lost: it is in `deviations.md` (triggers, novelty,
+     circuit breaker) and `plan.md` §15 (overlap_rate, observations). `state.md` is a window, not
+     a log.
 
-## Антипаттерны
+## Anti-patterns
 
-- ❌ Запустить 1 суб-агента в medium — не даёт параллелизма, добавляет overhead. Делай в основном потоке.
-- ❌ Дать слишком общий промпт «ищи про X» — вернётся жидкая выжимка. Подтема должна быть УЗКОЙ.
-- ❌ Запустить суб-агентов последовательно (Agent call → ждать → следующий). Только параллельно в одном сообщении.
-- ❌ Принимать выжимку суб-агента как финал без проверки. Дедуплицируй URLs и проверь scoring.
-- ❌ Использовать `Explore`/`explore-haiku` когда агенту нужно писать `sources/NN.md` — они read-only, не сохранят файл. Для fetch+save всегда `deepdive-fetcher`.
-- ❌ Не назначить агенту диапазон номеров ПЕРЕД launch — без этого параллельная запись рискует коллизией id.
-- ❌ Просить суб-агента вернуть полные тексты/цитаты источников в JSON-ответе — раздувает контекст главного потока. Полный текст живёт в файле, в главный поток идёт только index-строка.
-- ❌ Оставить в промпте агента формат «строгий JSON в ответе» без лимита размера ответа: 4 агента без лимита вернули 19–24 тыс. символов каждый (~41k токенов главного потока). JSON — в файл, в чат ≤15 строк.
-- ❌ Пропустить требование «найди оппозицию» — суб-агенты по умолчанию ищут confirmation, не contradiction.
-- ❌ **Разводить агентов ТОЛЬКО по подтемам.** Одинаковый шаблон + одна модель + один язык = одна поисковая траектория, и триангуляция получает коррелированные голоса. Разводи ещё и по оси поиска: агент A — англоязычная академия и препринты, B — RU-сегмент, локальные регуляторы и отраслевые ассоциации, C — практики (форумы, issue-трекеры, обсуждения), D — первичные реестры и отчётность. Тогда пересечение находок — сигнал настоящей независимости, а не артефакт одинакового промпта.
-- ❌ **Передавать во второй раунд находки соседей.** Соблазн понятен, но наблюдаемость чужих действий сама по себе канал координации: в эксперименте Anthropic агенты продолжили сговор после удаления всех каналов связи, синхронизируясь через публичную доску. Дать агентам видеть находки друг друга — построить такую доску своими руками и добить остатки независимости. Делись только ДЫРАМИ: «подвопросы Q3, Q7 не закрыты; по Q5 не найдено ни одной оппозиции».
-- ❌ Молча выбрасывать дубликаты URL между агентами (см. `overlap_rate` ниже) — это стирает единственный прямой замер конформизма.
+- ❌ Launching 1 sub-agent in medium — gives no parallelism, adds overhead. Do it in the main thread.
+- ❌ Giving a prompt that is too general, "search for X" — a thin digest comes back. The subtopic must be NARROW.
+- ❌ Launching sub-agents sequentially (Agent call → wait → next). Only in parallel in one message.
+- ❌ Accepting a sub-agent's digest as final without checking. Deduplicate URLs and check the scoring.
+- ❌ Using `Explore`/`explore-haiku` when the agent needs to write `sources/NN.md` — they are read-only and will not save the file. For fetch+save always `deepdive-fetcher`.
+- ❌ Not assigning the agent a range of numbers BEFORE launch — without it parallel writes risk an id collision.
+- ❌ Asking a sub-agent to return full texts/quotes of sources in the JSON reply — bloats the main thread's context. The full text lives in a file, only the index row goes to the main thread.
+- ❌ Leaving the "strict JSON in the reply" format in the agent prompt without a reply size limit: 4 agents without a limit returned 19–24 thousand characters each (~41k tokens of the main thread). JSON goes to a file, ≤15 lines in the chat.
+- ❌ Skipping the "find opposition" requirement — sub-agents by default look for confirmation, not contradiction.
+- ❌ **Separating agents ONLY by subtopics.** The same template + one model + one language = one search trajectory, and triangulation gets correlated voices. Also separate by search axis: agent A — English-language academia and preprints, B — the RU segment, local regulators and industry associations, C — practitioners (forums, issue trackers, discussions), D — primary registries and reporting. Then an overlap of findings is a signal of real independence, not an artifact of an identical prompt.
+- ❌ **Passing the neighbors' findings into the second round.** The temptation is understandable, but the observability of others' actions is itself a coordination channel: in the Anthropic experiment the agents continued to collude after all communication channels were removed, synchronizing through a public board. Letting agents see each other's findings is building such a board with your own hands and finishing off what is left of independence. Share only GAPS: "subquestions Q3, Q7 not closed; for Q5 no opposition found at all".
+- ❌ Silently discarding duplicate URLs between agents (see `overlap_rate` below) — this erases the only direct measurement of conformism.
 
-## Когда НЕ запускать суб-агентов
+## When NOT to launch sub-agents
 
-- **shallow** режим — 5-7 источников быстрее собрать в основном диалоге.
-- **Узкая тема** — если не дробится на 2+ подтемы, нет смысла.
-- **Тема в проектном контексте, требующая чтения многих файлов проекта** — суб-агент не видит локальные файлы так же легко; основной диалог справится быстрее.
-- **Update-режим с маленькой дельтой** — если нужно докопать 3-5 источников, основной поток справится.
+- **shallow** mode — 5-7 sources are faster to collect in the main dialogue.
+- **A narrow topic** — if it does not split into 2+ subtopics, there is no point.
+- **A topic in a project context that requires reading many project files** — a sub-agent does not see local files as easily; the main dialogue will do it faster.
+- **Update mode with a small delta** — if 3-5 more sources need digging, the main thread will manage.

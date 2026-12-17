@@ -7,7 +7,7 @@
 - **Free tier:** 5 req/sec, 100k req/day
 - **Paid:** custom plans
 - **Docs:** https://docs.etherscan.io
-- **Coverage:** Ethereum mainnet (similar APIs для других chains)
+- **Coverage:** Ethereum mainnet (similar APIs for other chains)
 
 ## Sister APIs (same structure)
 
@@ -64,11 +64,11 @@ GET /api?module=token&action=tokeninfo&contractaddress=0x...&apikey={key}
 ## Limitations
 
 - Ethereum only (sister chains have separate APIs)
-- 100k/day хватает большинству, но heavy analytics нужен paid
-- Pricing data слабее чем у CoinGecko
+- 100k/day is enough for most, but heavy analytics needs paid
+- Pricing data is weaker than CoinGecko's
 
 ## Combine with
 
-- **DefiLlama** — для protocol-level metrics
-- **Dune Analytics** — для custom SQL queries on-chain
-- **CoinGecko** — для token prices
+- **DefiLlama** — for protocol-level metrics
+- **Dune Analytics** — for custom SQL queries on-chain
+- **CoinGecko** — for token prices

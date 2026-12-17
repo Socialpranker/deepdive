@@ -1,37 +1,37 @@
 # Capability Discovery — Phase 3.5
 
-## Содержание
+## Contents
 
-- Зачем фаза существует
-- Workflow фазы
-- Когда фаза опциональна / обязательна
-- Output фазы
-- Антипаттерны
-- Связь с другими фазами
-- Чек-лист фазы 3.5
+- Why the phase exists
+- Phase workflow
+- When the phase is optional / mandatory
+- Phase output
+- Anti-patterns
+- Link to other phases
+- Phase 3.5 checklist
 
-Фаза между Plan (3) и Search (4). Опциональная для shallow, **рекомендуется** для medium, **обязательна** для deep.
+A phase between Plan (3) and Search (4). Optional for shallow, **recommended** for medium, **mandatory** for deep.
 
-## Зачем фаза существует
+## Why the phase exists
 
-После того как plan.md написан с Information sourcing strategy (секция 12), скилл знает:
-- Какие channels будут использоваться
-- Какие stat sources и API endpoints запланированы
+Once plan.md is written with the Information sourcing strategy (section 12), the skill knows:
+- Which channels will be used
+- Which stat sources and API endpoints are planned
 
-**Но не знает:**
-- Какие API keys реально доступны в окружении (env vars)
-- Какие APIs живы / deprecated / rate-limited прямо сейчас
-- Покрывают ли запланированные источники все нужные подтемы
+**But it does not know:**
+- Which API keys are actually available in the environment (env vars)
+- Which APIs are alive / deprecated / rate-limited right now
+- Whether the planned sources cover all the needed subtopics
 
-Capability Discovery закрывает этот gap. **Прозрачность для пользователя:** что используется, что пропускается, что бы стоило настроить.
+Capability Discovery closes this gap. **Transparency for the user:** what is used, what is skipped, what would be worth configuring.
 
-**Второй поисковый движок.** Один движок = одна траектория поиска — конформизм, который правило триангуляции запрещает для источников и должно запрещать для самого канала поиска. Если в env есть `BRAVE_SEARCH_API_KEY`, `TAVILY_API_KEY`, `EXA_API_KEY` или `FIRECRAWL_API_KEY` — на medium/deep Phase 4 обязана выделить одну поисковую ось под него через `scripts/search_query.py --engine auto --qclass <qclass> --query "..."`, параллельно обычному WebSearch харнесса. Пересечение результатов между движками фиксируется как `overlap_rate` в `plan.md` §15 (низкий overlap — сигнал, что второй движок реально расширяет покрытие, а не дублирует первый).
+**A second search engine.** One engine = one search trajectory — a conformism that the triangulation rule forbids for sources and should forbid for the search channel itself. If env has `BRAVE_SEARCH_API_KEY`, `TAVILY_API_KEY`, `EXA_API_KEY` or `FIRECRAWL_API_KEY` — on medium/deep Phase 4 must allocate one search axis to it through `scripts/search_query.py --engine auto --qclass <qclass> --query "..."`, in parallel to the harness's regular WebSearch. The overlap of results between engines is recorded as `overlap_rate` in `plan.md` §15 (a low overlap is a signal that the second engine really widens coverage rather than duplicating the first).
 
-## Workflow фазы
+## Phase workflow
 
 ### Step 1: Audit env vars
 
-Скилл проверяет существование env vars для API ключей запланированных API:
+The skill checks that the env vars for the API keys of the planned APIs exist:
 
 ```bash
 # Check known env vars
@@ -40,75 +40,75 @@ if env $GITHUB_TOKEN exists → mark GitHub as 'authenticated'
 # ...
 ```
 
-Поддерживаемые env vars (см. полный список в `api_sources/README.md`):
+Supported env vars (see the full list in `api_sources/README.md`):
 
 | Env var | API | Required? |
 |---|---|---|
-| `FRED_API_KEY` | FRED economic data | optional (HTML fallback есть) |
-| `GITHUB_TOKEN` | GitHub Search | optional (60/h без, 5000/h с) |
-| `BRAVE_SEARCH_API_KEY` | Brave Search | второй поисковый движок, обязателен для одной оси Phase 4 если ключ есть |
-| `TAVILY_API_KEY` | Tavily | второй поисковый движок, обязателен для одной оси Phase 4 если ключ есть |
-| `EXA_API_KEY` | Exa.ai | второй поисковый движок, обязателен для одной оси Phase 4 если ключ есть |
-| `FIRECRAWL_API_KEY` | Firecrawl | второй поисковый движок, обязателен для одной оси Phase 4 если ключ есть |
-| `SERPAPI_KEY` | SerpAPI | **не используется** — платный, без free tier |
-| `NEWSAPI_KEY` | NewsAPI | для news |
-| `ALPHA_VANTAGE_KEY` | Alpha Vantage | для stock prices |
-| `CRUNCHBASE_API_KEY` | Crunchbase | для company data |
-| `OPENWEATHER_KEY` | OpenWeather | для weather |
-| `ETHERSCAN_KEY` | Etherscan | для on-chain |
-| `STACKEXCHANGE_KEY` | Stack Exchange | для programming Q&A |
-| `CENSUS_API_KEY` | US Census | для US demographics |
-| `COMPANIES_HOUSE_API_KEY` | Companies House UK | для UK registry |
-| `NCBI_API_KEY` | PubMed | optional (повышает rate limit) |
+| `FRED_API_KEY` | FRED economic data | optional (HTML fallback exists) |
+| `GITHUB_TOKEN` | GitHub Search | optional (60/h without, 5000/h with) |
+| `BRAVE_SEARCH_API_KEY` | Brave Search | second search engine, mandatory for one Phase 4 axis if the key is present |
+| `TAVILY_API_KEY` | Tavily | second search engine, mandatory for one Phase 4 axis if the key is present |
+| `EXA_API_KEY` | Exa.ai | second search engine, mandatory for one Phase 4 axis if the key is present |
+| `FIRECRAWL_API_KEY` | Firecrawl | second search engine, mandatory for one Phase 4 axis if the key is present |
+| `SERPAPI_KEY` | SerpAPI | **not used** — paid, no free tier |
+| `NEWSAPI_KEY` | NewsAPI | for news |
+| `ALPHA_VANTAGE_KEY` | Alpha Vantage | for stock prices |
+| `CRUNCHBASE_API_KEY` | Crunchbase | for company data |
+| `OPENWEATHER_KEY` | OpenWeather | for weather |
+| `ETHERSCAN_KEY` | Etherscan | for on-chain |
+| `STACKEXCHANGE_KEY` | Stack Exchange | for programming Q&A |
+| `CENSUS_API_KEY` | US Census | for US demographics |
+| `COMPANIES_HOUSE_API_KEY` | Companies House UK | for UK registry |
+| `NCBI_API_KEY` | PubMed | optional (raises the rate limit) |
 | `SEMANTIC_SCHOLAR_API_KEY` | Semantic Scholar | optional |
-| `DUNE_API_KEY` | Dune Analytics | для custom on-chain SQL |
-| `NASA_API_KEY` | NASA APIs | (DEMO_KEY работает) |
+| `DUNE_API_KEY` | Dune Analytics | for custom on-chain SQL |
+| `NASA_API_KEY` | NASA APIs | (DEMO_KEY works) |
 
 ### Step 2: Map subtopics to capabilities
 
-Для каждой подтемы из plan.md → таблица capabilities:
+For each subtopic from plan.md → a capabilities table:
 
 ```markdown
-### ST1: <название подтемы>
+### ST1: <subtopic name>
 
 | Planned source | Status | Notes |
 |---|---|---|
-| FRED API (macro context) | ✅ authenticated | $FRED_API_KEY есть |
-| Semantic Scholar (academic) | ✅ open-no-auth | работает без ключа |
-| Brave Search (search) | ⚠ fallback | $BRAVE_API_KEY нет → standard WebSearch |
-| Crunchbase (companies) | ❌ unavailable | paid, нет ключа → competitive-signals HTML |
-| Industry-specific (X) | ❓ to discover | искать в upstream awesome-lists |
+| FRED API (macro context) | ✅ authenticated | $FRED_API_KEY is present |
+| Semantic Scholar (academic) | ✅ open-no-auth | works without a key |
+| Brave Search (search) | ⚠ fallback | $BRAVE_API_KEY is absent → standard WebSearch |
+| Crunchbase (companies) | ❌ unavailable | paid, no key → competitive-signals HTML |
+| Industry-specific (X) | ❓ to discover | look in upstream awesome-lists |
 ```
 
 ### Step 3: Discovery for unknown gaps
 
-Если запланированная подтема не покрывается известными источниками — скилл идёт в **awesome_lists_registry.md** и ищет purpose-fit upstream.
+If a planned subtopic is not covered by the known sources, the skill goes to **awesome_lists_registry.md** and looks for a purpose-fit upstream.
 
-Алгоритм:
-1. Извлечь keywords из подтемы (e.g., "fashion industry market data")
-2. Перечислить релевантные awesome-lists из registry (например, `public-apis`, `awesome-public-datasets`)
-3. WebFetch на их README.md или специфичной категории
-4. Найти 1-3 candidate APIs/datasets
-5. Извлечь base URL и docs URL
-6. Добавить в plan.md как `ad-hoc:` источники (не сохраняются в каталог автоматически)
+Algorithm:
+1. Extract keywords from the subtopic (e.g., "fashion industry market data")
+2. List the relevant awesome-lists from the registry (for example, `public-apis`, `awesome-public-datasets`)
+3. WebFetch their README.md or a specific category
+4. Find 1-3 candidate APIs/datasets
+5. Extract the base URL and docs URL
+6. Add to plan.md as `ad-hoc:` sources (not saved to the catalog automatically)
 
-Пример:
+Example:
 
 ```markdown
 ST3: fashion industry market sizing
 
-Не нашёл fit в моём каталоге → searched upstream:
-- public-apis/Books → нет
+Found no fit in my catalog → searched upstream:
+- public-apis/Books → no
 - public-apis/Business → Lyst API (limited docs), ShopStyle Collective
-- awesome-public-datasets/Economics → нет специфики fashion
+- awesome-public-datasets/Economics → no fashion specifics
 
-Choose: Lyst API (для market activity), Vogue Business RSS (для trend signals)
-Mark as ad-hoc, not in catalog — contributor может добавить в `api_sources/fashion/` через PR.
+Choose: Lyst API (for market activity), Vogue Business RSS (for trend signals)
+Mark as ad-hoc, not in catalog — a contributor can add it to `api_sources/fashion/` via PR.
 ```
 
 ### Step 4: Report to user
 
-Финальная output фазы 3.5 — компактный сводный отчёт пользователю:
+The final output of phase 3.5 is a compact summary report to the user:
 
 ```
 Capability Discovery complete:
@@ -124,7 +124,7 @@ Capability Discovery complete:
   Tavily, Exa, Alpha Vantage — paid only
 
 ❓ Ad-hoc (from upstream awesome-lists):
-  Lyst API, Vogue Business RSS — для fashion industry subtopic
+  Lyst API, Vogue Business RSS — for the fashion industry subtopic
 
 To improve coverage next time, configure these env vars:
   export ALPHA_VANTAGE_KEY=... (25 free/day)
@@ -132,22 +132,22 @@ To improve coverage next time, configure these env vars:
 Continue with current capabilities? [Y/n]
 ```
 
-User может:
-- Согласиться → переход к Search (Phase 4)
-- Отказаться → пауза для настройки ключей → re-run discovery
-- Указать дополнительные источники вручную
+The user can:
+- Agree → move on to Search (Phase 4)
+- Decline → pause to configure keys → re-run discovery
+- Specify additional sources manually
 
-## Когда фаза опциональна / обязательна
+## When the phase is optional / mandatory
 
 | Depth | Phase 3.5 | Notes |
 |---|---|---|
-| shallow | optional | если простая тема, agent сам fall back |
-| medium | recommended | значимое повышение прозрачности |
-| deep | mandatory | без discovery риск пропустить ключевые источники |
+| shallow | optional | if the topic is simple, the agent falls back on its own |
+| medium | recommended | a noticeable increase in transparency |
+| deep | mandatory | without discovery there is a risk of missing key sources |
 
-## Output фазы
+## Phase output
 
-Capability Discovery дополняет `plan.md` секцию 12 (Information sourcing strategy) новым sub-блоком per subtopic:
+Capability Discovery extends `plan.md` section 12 (Information sourcing strategy) with a new sub-block per subtopic:
 
 ```markdown
 ## 12. Information sourcing strategy
@@ -166,26 +166,26 @@ Capability Discovery дополняет `plan.md` секцию 12 (Information s
 **Decision:** proceed with available; ad-hoc add Lyst API for ST3.
 ```
 
-## Антипаттерны
+## Anti-patterns
 
-- ❌ Запрашивать API ключи у пользователя inline — попросить добавить в env и перезапустить
-- ❌ Сохранять чужие keys в файлы каталога
-- ❌ Использовать paid API без проверки на доступность ключа
-- ❌ Использовать ad-hoc upstream APIs как single source (нужна триангуляция как обычно)
-- ❌ Делать фазу 3.5 в shallow режиме когда тема простая — overkill
+- ❌ Asking the user for API keys inline — ask them to add them to env and restart
+- ❌ Saving other people's keys into catalog files
+- ❌ Using a paid API without checking that a key is available
+- ❌ Using ad-hoc upstream APIs as a single source (triangulation is needed as usual)
+- ❌ Running phase 3.5 in shallow mode when the topic is simple — overkill
 
-## Связь с другими фазами
+## Link to other phases
 
-- **Фаза 3 (Plan):** задаёт plan.md → секцию 12 sourcing strategy
-- **Фаза 3.5 (Capability Discovery):** дополняет секцию 12 capabilities check
-- **Фаза 4 (Search):** использует только confirmed capabilities + ad-hoc upstream finds
-- **Фаза 5 (Score):** `sources/NN.md` фиксирует `access:` поле с реальным методом (api-direct / html-fallback / ad-hoc-upstream)
+- **Phase 3 (Plan):** sets plan.md → section 12 sourcing strategy
+- **Phase 3.5 (Capability Discovery):** extends section 12 with a capabilities check
+- **Phase 4 (Search):** uses only confirmed capabilities + ad-hoc upstream finds
+- **Phase 5 (Score):** `sources/NN.md` records the `access:` field with the real method (api-direct / html-fallback / ad-hoc-upstream)
 
-## Чек-лист фазы 3.5
+## Phase 3.5 checklist
 
-- [ ] Env vars проверены для всех planned APIs
-- [ ] Status каждой APIs зафиксирован (authenticated / fallback / unavailable)
-- [ ] Gaps в каталоге выявлены — discovery через upstream awesome-lists проведён
-- [ ] Сводный отчёт показан пользователю
-- [ ] Plan.md секция 12 дополнена Capabilities check блоком
-- [ ] User confirmation получен (или явное согласие "продолжай")
+- [ ] Env vars checked for all planned APIs
+- [ ] Status of each API recorded (authenticated / fallback / unavailable)
+- [ ] Gaps in the catalog identified — discovery through upstream awesome-lists done
+- [ ] Summary report shown to the user
+- [ ] Plan.md section 12 extended with the Capabilities check block
+- [ ] User confirmation received (or an explicit "continue")
