@@ -34,6 +34,8 @@ THEME = {
     "flowchart": {"curve": "linear"},
 }
 
+DIAGRAM_LABEL = {"ru": "Схема {num}.", "en": "Diagram {num}.", "zh": "示意图 {num}。"}
+
 FENCE = re.compile(r"^```mermaid[ \t]*\r?\n(.*?)^```[ \t]*$", re.S | re.M)
 CAPTION = re.compile(r"^\s*%%\s*caption:\s*(.+?)\s*$", re.M)
 DIA_TOKEN = re.compile(r"\{\{dia:(D\d+)\}\}")
@@ -85,8 +87,8 @@ def render(dias: list[dict], build_dir: Path, chrome: Path | None) -> list[str]:
         return []
     if not renderer_available():
         raise MermaidError(
-            "в отчёте есть ```mermaid, но `mmdc` не найден — "
-            "`npm i -g @mermaid-js/mermaid-cli puppeteer` (см. references/report_export.md)"
+            "the report has ```mermaid blocks but `mmdc` is not installed — "
+            "`npm i -g @mermaid-js/mermaid-cli puppeteer` (see references/report_export.md)"
         )
     build_dir.mkdir(parents=True, exist_ok=True)
     cfg = build_dir / "_mermaid.json"
@@ -128,7 +130,9 @@ def render(dias: list[dict], build_dir: Path, chrome: Path | None) -> list[str]:
     return failed
 
 
-def inline(body: str, build_dir: Path, dias: list[dict]) -> tuple[str, list[str]]:
+def inline(
+    body: str, build_dir: Path, dias: list[dict], lang: str = "ru"
+) -> tuple[str, list[str]]:
     """`{{dia:DN}}` → `<figure class="diagram">` с встроенным SVG. Вернуть потери."""
     caps = {d["dia_id"]: d["caption"] for d in dias}
     order = {d["dia_id"]: i + 1 for i, d in enumerate(dias)}
@@ -143,7 +147,8 @@ def inline(body: str, build_dir: Path, dias: list[dict]) -> tuple[str, list[str]
         svg = path.read_text(encoding="utf-8")
         cap = caps.get(did, "")
         num = order.get(did, "?")
-        caption = f"<figcaption><b>Схема {num}.</b> {cap}</figcaption>" if cap else ""
+        label = DIAGRAM_LABEL[lang].format(num=num)
+        caption = f"<figcaption><b>{label}</b> {cap}</figcaption>" if cap else ""
         return f'<figure class="diagram">{svg}{caption}</figure>'
 
     return DIA_TOKEN.sub(swap, body), sorted(set(missing))
@@ -158,15 +163,15 @@ def main(argv=None) -> int:
     """Отладочный вход: отрисовать схемы одного markdown-файла."""
     import argparse
 
-    ap = argparse.ArgumentParser(description="Отрисовать ```mermaid из markdown в SVG")
+    ap = argparse.ArgumentParser(description="Render ```mermaid blocks of a markdown file to SVG")
     ap.add_argument("md", type=Path)
-    ap.add_argument("--out", type=Path, default=None, help="куда класть SVG")
+    ap.add_argument("--out", type=Path, default=None, help="where to write the SVGs")
     args = ap.parse_args(argv)
     md = args.md.read_text(encoding="utf-8")
     _, dias = tokenize(md)
     out = args.out or Path(tempfile.mkdtemp(prefix="mermaid-"))
     failed = render(dias, out, None)
-    print(f"  схем: {len(dias)} · упало: {len(failed)} · {out}")
+    print(f"  diagrams: {len(dias)} · failed: {len(failed)} · {out}")
     return 1 if failed else 0
 
 

@@ -198,8 +198,8 @@ def test_counterarguments_are_numbered_apart_from_findings():
 
 def test_card_without_confidence_or_source_is_a_problem():
     _, _, problems = rd.cards("<h2>Находки</h2><h3>Голый вывод</h3><p>без ссылок</p>")
-    assert any("уверенности" in p for p in problems)
-    assert any("источника" in p for p in problems)
+    assert any("confidence level" in p for p in problems)
+    assert any("no source" in p for p in problems)
 
 
 def test_adjacent_refs_become_one_superscript_with_titles():
@@ -301,11 +301,11 @@ def test_map_lists_human_files_first_and_keeps_foreign_readme(tmp_path):
     (tmp_path / "claims.csv").write_text("x\n", encoding="utf-8")
     page = tmp_path / "2026-09-29_x.html"
     page.write_text("", encoding="utf-8")
-    m = rd.write_map(tmp_path, [page])
+    m = rd.write_map(tmp_path, [page], "ru")
     text = m.read_text(encoding="utf-8")
     assert text.index("Человеку") < text.index("Агенту") and "claims.csv" in text
     (tmp_path / "README.md").write_text("своё", encoding="utf-8")
-    assert rd.write_map(tmp_path, [page]) is None
+    assert rd.write_map(tmp_path, [page], "ru") is None
     assert (tmp_path / "README.md").read_text(encoding="utf-8") == "своё"
 
 
@@ -336,14 +336,14 @@ def test_validation_does_not_demand_a_separate_against_section():
 
 def test_decision_options_need_a_table():
     md = FRAME_MD + "## Варианты\n\n### А\n\nтекст\n\n## Что говорит против\n"
-    assert any("таблицы" in p for p in rd.lint_structure(md, "decision"))
+    assert any("no table of options" in p for p in rd.lint_structure(md, "decision"))
     md_ok = md.replace("### А", "| Вариант | Цена |\n|---|---|\n| А | дёшево |\n\n### А")
     assert rd.lint_structure(md_ok, "decision") == []
 
 
 def test_landscape_map_needs_players_under_categories():
     md = FRAME_MD + "## Карта\n\n### Сканеры\n\nтекст\n\n## Где пусто\n\n## Что говорит против\n"
-    assert any("игроков" in p for p in rd.lint_structure(md, "landscape"))
+    assert any("no players" in p for p in rd.lint_structure(md, "landscape"))
 
 
 def test_validation_cards_carry_strength_not_confidence():
@@ -354,7 +354,7 @@ def test_validation_cards_carry_strength_not_confidence():
     html, found, problems = rd.cards(body)
     assert [f["label"] for f in found] == ["За 1", "Против 1"]
     assert "сильный довод" in html
-    assert any("силы довода" in p and "Б" in p for p in problems)
+    assert any("argument strength" in p and "Б" in p for p in problems)
 
 
 def test_explainer_subsections_are_not_cards():
@@ -391,4 +391,4 @@ def test_genre_falls_back_to_the_technical_report(tmp_path):
 
 def test_answer_without_confidence_is_flagged():
     md = FRAME_MD.replace(" Уверенность: низкая.", "")
-    assert any("уверенност" in p for p in rd.lint_structure(md, "custom"))
+    assert any("no confidence stated" in p and "уверенность" in p for p in rd.lint_structure(md, "custom"))

@@ -161,7 +161,7 @@ def test_strict_build_refuses_a_diagram_that_did_not_render(tmp_path, monkeypatc
     monkeypatch.setattr(mf, "render", half_render)
     with pytest.raises(br.BuildError) as exc:
         br.build(run, {"html"}, strict=True)
-    assert "mmdc не отрисовал" in str(exc.value)
+    assert "mmdc did not render" in str(exc.value)
 
 
 def test_strict_build_refuses_a_diagram_whose_svg_vanished(tmp_path, monkeypatch):
@@ -169,7 +169,7 @@ def test_strict_build_refuses_a_diagram_whose_svg_vanished(tmp_path, monkeypatch
     monkeypatch.setattr(mf, "render", lambda dias, build_dir, chrome: [])
     with pytest.raises(br.BuildError) as exc:
         br.build(run, {"html"}, strict=True)
-    assert "схемы без SVG" in str(exc.value)
+    assert "diagrams without SVG" in str(exc.value)
 
 
 def test_no_strict_build_survives_without_a_renderer(tmp_path, monkeypatch):
