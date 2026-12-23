@@ -7,7 +7,7 @@ A knowledge base of statistical and information sources for deepdive. Progressiv
 1. Read this INDEX (always first).
 2. Determine the needed categories — `core/*` or `industries/*`.
 3. Load only the needed files — not the whole catalog.
-4. In the `plan.md` Information sourcing strategy name specific sources.
+4. In the search map (`plan.md` section 12) name specific sources.
 
 ## Structure
 

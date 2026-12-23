@@ -483,7 +483,7 @@ Patterns that update will use to find new entrants, new publications, new datase
 
 ## 4. Hypotheses to re-test
 
-Original report's H1-H4 (from plan.md section 9). Update will search for new opposing evidence to each.
+Original report's rows of plan.md section 9. Update will search for new opposing evidence to each hypothesis and new entries for each area.
 
 ### H1: «<verbatim hypothesis>»
 - **Status at last research:** <supported | contradicted | inconclusive> (confidence: <H/M/L>)
@@ -522,11 +522,11 @@ If specific sources are critical to the report's conclusions, they get extra re-
 
 **When:** Medium/deep, mandatory. A projection of the report's key conclusions onto the user's specific case — not an abstract "here is what we learned about the world".
 
-**Input:** `plan.md` section 0 (Decision Spec: decision / consumer→step / if-then forks + User context) + `claims.csv` (key theses with their confidence).
+**Input:** `plan.md` section 3 (Decision Spec: decision / consumer→step / if-then forks) and section 0 (User context) + `claims.csv` (key theses with their confidence).
 
 **What is inside:** For each key conclusion — what it means for the user's specific situation, a concrete action, the trade-off of this action, and kill-criteria (what must happen for the recommendation to stop being true).
 
-**Decision Spec mapping (mandatory):** each key claim is tied to the fork/decision criterion it affects. The result of the mapping is the **applicability ratio** = mapped claims / all key claims; the number goes into the frontmatter of `application.md` (Phase 8) and into the eval rubric as a descriptive metric. Claims that affect no fork are listed on a separate line with the honest question "why is it in the report?" — these are candidates for removal from scope in the next research on the topic. A low ratio is exactly the measured "uselessness of the wording": the report says a lot and affects the decision little.
+**Decision Spec mapping (mandatory):** each key claim is tied to the fork/decision criterion it affects. The result of the mapping is the **applicability ratio** = mapped claims / all key claims; the number goes into the frontmatter of `application.md` (Phase 8) and into the eval rubric as a descriptive metric. Claims that affect no fork are listed on a separate line with the honest question "why is it in the report?" — these are candidates for removal from scope in the next research on the topic. A low ratio is exactly the measured "uselessness of the wording": the report says a lot and affects the decision little. In a map a claim is tied to the area of `plan.md` §9 it fills, and the lines below say what the reader can do with that area next; no action is recommended where nobody asked for one.
 
 **Anti-pattern:** Repeating the TL;DR in other words. Z12 must add what is not in the TL;DR — personalization for the specific case from `plan.md` section 0, not a retelling of facts. A second anti-pattern: mapping all claims to forks formally ("relates to the decision as a whole") — the mapping is honest, only direct influence on the choice of a branch.
 
@@ -540,7 +540,7 @@ If specific sources are critical to the report's conclusions, they get extra re-
 Usage context (from plan.md §0): <who is asking, why, how they use it>
 
 ### Conclusion 1: <key thesis from claims.csv, confidence: high/medium/low>
-**Decision Spec fork:** <"if X → A" / — affects none (flag: why is it in the report?)>
+**Decision Spec fork:** <"if X → A" / in a map: the area it fills / — affects none (flag: why is it in the report?)>
 **What this means for your situation:** <a specific projection, not an abstraction>
 **Recommended action:** <what to do given this>
 **Trade-off:** <what you lose by choosing this action>

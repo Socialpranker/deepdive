@@ -7,7 +7,7 @@ How to use and extend the stat_sources catalog.
 1. The main thread or an agent first reads `INDEX.md` for navigation.
 2. Decides which core/* and industries/* files are relevant.
 3. Loads only those files (progressive loading — not the whole catalog).
-4. Uses the entries in `plan.md` Information sourcing strategy.
+4. Uses the entries in the search map (`plan.md` section 12).
 
 ## Writing each entry
 

@@ -64,6 +64,8 @@ WORDS: dict[str, dict[str, str]] = {
     "confidence": {"ru": r"уверенность", "en": r"confidence", "zh": r"置信度"},
     "hypothesis": {"ru": r"гипотез", "en": r"hypothes", "zh": r"假设"},
     "verdict": {"ru": r"вердикт", "en": r"verdict", "zh": r"判定"},
+    "area": {"ru": r"област|сфер|направлен", "en": r"area", "zh": r"领域"},
+    "status": {"ru": r"статус", "en": r"status", "zh": r"状态"},
     "default_pick": {
         "ru": r"по умолчанию|берите|выбирайте|начинать стоит|начните с|рекомендуем",
         "en": r"by default|go with|pick|choose|start with|we recommend",

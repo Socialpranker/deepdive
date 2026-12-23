@@ -44,7 +44,7 @@ Executor glossary: `main` (the main thread's model, Opus); `sub: deepdive-scout`
 | **Phase 2** | Genre selection, block selection | `main` | medium | A decision based on the preset table from genres.md |
 | **Phase 3** | Plan composition (17 sections) | `main` | medium | An architectural decision, documents all future choices |
 | **Phase 3.5** | Capability discovery — env vars audit, mapping | `sub: explore-haiku` | medium | Haiku 5.5 on low skips searches and checks |
-| **Phase 4.0** | Source Dispatch — running sub-questions through the matrix | `main` | medium | Lookup in `source_dispatch.md` + writing to plan.md |
+| **Phase 3** | Search map — running the rows of section 9 through the matrix, before the gate | `main` | medium | Lookup in `source_dispatch.md` + writing to plan.md section 12 |
 | **Phase 4.1** | Launch sub-agents (web search, simple lookups) | `sub: deepdive-fetcher` | medium | A narrow task and JSON output. Cheap × N agents. Scores itself, see Phase 5 |
 | **Phase 4.1** | Launch sub-agents (reading long sources, extracting quotes) | `sub: deepdive-fetcher` | medium | The Haiku 5.5 window is 1M (NOTES.md), long sources fit |
 | **Phase 4.1** | Launch sub-agents (api-direct: curl + jq + parse) | `sub: deepdive-fetcher` | medium | Bash work + mechanical JSON parsing |
@@ -56,7 +56,7 @@ Executor glossary: `main` (the main thread's model, Opus); `sub: deepdive-scout`
 | **Phase 5** | Scoring (credibility/recency/bias by rubric) | *(built into Phase 4.1, see above)* | — | A separate pass is not launched — it is scored by the agent that read the source |
 | **Phase 4** | Candidate pool `candidates.csv` (title+snippet, academic APIs, snowball) — without reading (medium/deep) | `sub: explore-haiku` | medium (frontmatter) | Selection by snippets needs no reasoning, but the pool is assembled by searching through APIs, and on low Haiku 5.5 skips searches; the expensive part is reading, which the fetchers do |
 | **Phase 5** | Triangulation check over `claims.csv` (mechanical: ≥3 sources AND ≥2 types AND ≥2 `root:` roots → triangulated) | `main`: `score_claims.py --write` | — | The rule is mechanical, a script counts it; no agent is needed |
-| **Phase 3.7** | Scout pass inside the plan gate — "which sub-questions did we not ask" | `sub: deepdive-scout` | medium (frontmatter) | A short reconnaissance without recording sources, does not create a separate phase. Cheap ×3-4 agents, see `plan_gate.md` step 1.5 |
+| **Phase 3.7** | Scouts inside the plan gate — three independent lists of areas, drawn up without seeing the plan's rows | `sub: deepdive-scout` | medium (frontmatter) | A short reconnaissance without recording sources, does not create a separate phase. A map on medium or deep, any purpose on deep; see `plan_gate.md` step 2 |
 | **Phase 5.5** | Evidence filter: relevance × authority on load-bearing pairs | `sub: explore-haiku` | medium | Two paired classifications on verbatim quotes; on low Haiku skips checks |
 | **Phase 6** | Multi-angle red team — N hostile roles as sub-agents (deep: R1–R5; medium: R1+R2+R4, +R5 on dissent) | `sub: deepdive-redteam` | high | **A strong model is mandatory here.** Attacking the hypotheses (Skeptic/Contrarian/Gap-hunter/Executor/Minority advocate) requires real reasoning, not pattern matching. The value comes from the DIFFERENCE OF ROLES and isolation of contexts, not from the model class — not "raise everyone to opus" but to separate the roles |
 | **Phase 6.5** | Verify — liveness + faithfulness of quotes | `sub: explore-haiku` | medium | Entailment claim⊨quote is a judgment; on low Haiku skips checks |
@@ -163,19 +163,9 @@ A built-in type without `model` inherits the main thread's model (currently Opus
 
 ## How to report to the user
 
-At the start of a medium/deep research, after Phase 3 (the plan is ready), once:
+On the card at the gate (Phase 3.7, `plan_gate.md`), in the "Size" line, in a few words: "cheap Haiku agents search, Opus writes and criticises". The user must be able to say "no, run everything on Opus" before the expensive phase starts. The table by phase is shown only when they ask for it.
 
-```
-Starting medium research. Routing:
-- Phase 1, 3, 6 (synthesis): main (Opus)
-- Phase 6 red team: deepdive-redteam (Opus/high)
-- Phase 4: 4 deepdive-fetcher (Haiku/medium)
-- Phase 3.5, 5, 5.5, 6.5: explore-haiku
-
-Estimated cost: ~$2 (vs ~$8 if everything were on Opus)
-```
-
-This is not marketing — this is **transparency**, the user must be able to say "no, I need quality, run everything on Opus".
+Price only if the run is billed per token. Four medium runs on 2026-10-28, each capped at $6, cost $5.34–5.63; a full run on Opus has not been measured.
 
 ---
 

@@ -9,7 +9,7 @@
 2. Extract **entities** from blocks M2 (profile-cards), M5 (white-spaces), C1-C5 (compare matrices): specific companies/projects with URLs.
 3. Extract **numbers** from blocks N1-N8: specific FRED series IDs, World Bank indicators, industry estimate refs.
 4. Extract **topic markers** from the plan: GitHub topics from awesome_lists_registry discovery, OpenAlex concept IDs.
-5. Extract **hypotheses H1-H4** from plan.md with the final status from A4 (hypotheses-outcome).
+5. Extract the **rows of section 9** (`H…`, `Q…`) from plan.md with the final verdict or status from the report; thin and empty areas go first.
 6. Write to `<root>/<slug>/refresh_targets.md` using the **Z11** template from `blocks/close.md`.
 
 **Refresh candidates — additional source:**

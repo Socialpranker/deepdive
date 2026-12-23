@@ -48,6 +48,16 @@ def write_breadth(d: Path, *, types=BREADTH_TYPES, contradicting=3, candidates=1
     (d / "candidates.csv").write_text("\n".join(rows) + "\n", encoding="utf-8")
 
 
+DESIGN = (
+    "\n## 9. Hypotheses and areas\n\n"
+    "| ID | Claim or area | Why the reader needs it | Refuted if / closed when | Web |\n|---|---|---|---|---|\n"
+    "| H1 | X is cheaper | the fork | a price list where it is not | direct: vendors |\n"
+    "\n## 12. Search map\n\n"
+    "| ID | What must be found | Where | Queries | qclass |\n|---|---|---|---|---|\n"
+    "| H1 | price at 10 TB | `web-general` | `x pricing` · `x price increase` | `pricing` |\n"
+)
+
+
 def make_run(root: Path, *, mode: str, phases: set[str]) -> Path:
     """Build a synthetic run dir containing artifacts for the given phase ids."""
     d = root / "run"
@@ -61,7 +71,7 @@ def make_run(root: Path, *, mode: str, phases: set[str]) -> Path:
         (d / "findings" / "redteam_2026-07-16.md").write_text("MED-1 x\n", encoding="utf-8")
     if "3" in phases:
         (d / "plan.md").write_text(
-            f"---\nmode: {mode}\n---\nplan\n\n### Запрос дословно\n\n> стоит ли нам переходить на X\n",
+            f"---\nmode: {mode}\n---\nplan\n\n### Запрос дословно\n\n> стоит ли нам переходить на X\n{DESIGN}",
             encoding="utf-8",
         )
     if "4" in phases:
@@ -993,6 +1003,32 @@ def test_remediation_gate_skips_shallow(tmp_path):
     d = make_run(tmp_path, mode="shallow", phases=FULL_SET)
     write_remediation(d, DRAFT, snapshot=False)
     assert not any("draft_pre_remediation" in e for e in run_validate(d, "shallow").errors)
+
+
+def test_plan_row_needs_queries_and_an_outcome_in_the_report(tmp_path):
+    d = make_run(tmp_path, mode="medium", phases=FULL_SET)
+    plan, report = d / "plan.md", next(d.glob("2026-*_*.md"))
+    area = "| Q1 | chatbots | second row | ≥2 tools with a study | proxy: vendor cases |\n| Q2 | our staff | pilot | - | none |\n"
+    ask = "| Q1 | tools with a study | `academic` | `x study` · `x withdrawn` | `players` |\n"
+    text = plan.read_text(encoding="utf-8").replace("| H1 | X", area + "| H1 | X").replace("| H1 | price", ask + "| H1 | price")
+    plan.write_text(text, encoding="utf-8")
+    assert ["no verdict or status row for Q1 " in e for e in run_validate(d, "medium").errors] == [True]
+    report.write_text(report.read_text(encoding="utf-8")
+                      + "\n| Область | Статус | Опора |\n|---|---|---|\n| Q1 чат-боты | закрыта | s01 |\n", encoding="utf-8")
+    assert run_validate(d, "medium").errors == []
+    plan.write_text(text.replace(ask, ""), encoding="utf-8")
+    assert any("§12 Q1: 0 literal queries" in e for e in run_validate(d, "medium").errors)
+
+
+def test_design_warns_when_rows_need_more_sources_than_the_mode_reads(tmp_path, capsys, monkeypatch):
+    rows = "".join(f"| Q{i}{' **deep**' if i < 4 else ''} | a | b | ≥2 tools | direct: x |\n" for i in range(1, 11))
+    asks = "".join(f"| Q{i} | tools | `academic` | `a{i}` · `b{i}` | `players` |\n" for i in range(1, 11))
+    design = DESIGN.replace("| H1 | X", rows + "| H1 | X").replace("| H1 | price", asks + "| H1 | price")
+    for depth, warned in (("medium", True), ("deep", False)):
+        (tmp_path / "plan.md").write_text(f"---\ndepth: {depth}\n---\n{design}", encoding="utf-8")
+        monkeypatch.setattr(sys, "argv", ["x", "--research-dir", str(tmp_path), "--design"])
+        assert vp.main() == 0
+        assert ("11 rows need about 32 sources" in capsys.readouterr().out) is warned
 
 
 def _write_fit(d: Path, *items: tuple[str, str, str]) -> None:

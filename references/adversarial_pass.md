@@ -73,11 +73,13 @@ R3 — Gap hunter + anti-sycophancy:
   without trade-off/kill-criteria."
 
 R4 — Executor (a test of applicability, not of the text):
-  "You are the consumer from the Decision Spec (plan.md §0: who reads it and what they do next).
+  "You are the consumer from the Decision Spec (plan.md §3: who reads it and what they do next).
   EXECUTE the decision using ONLY the report and memo.md: go through every if-then
   fork and try to make a choice. Every place where you get stuck is a finding: the
   needed number is missing; there is no recommendation; a recommendation without conditions of applicability;
-  a fork that cannot be resolved from the collected data. Plus a hedge lint on memo.md and the TL;DR:
+  a fork that cannot be resolved from the collected data. A map has no forks: take the step
+  that §3 names under "The reader can" with the filled table in hand; an empty area or cell
+  you need for it is a finding, a missing recommendation is not. Plus a hedge lint on memo.md and the TL;DR:
   every occurrence of evasive wording ("may help", "worth considering",
   "in some cases", "potentially", "it depends" with no resolved conditions)
   is a finding: either make it concrete (direction + magnitude
@@ -122,4 +124,4 @@ R5 — Minority advocate (mandatory for deep, recommended for medium):
 - refresh_targets.md: R2's counter-hypotheses → hypotheses-to-track.
 - claims.csv: HIGH defects about overclaim/<3 sources overlap with status ≠ triangulated — the red team may highlight a row that the gap wave (Phase 5) did not close.
 - R5 findings: a confirmed minority position → the `claims.csv` row is moved to `contested`, both positions go into the report with an explicit basis for the choice (see the dissent rule in `source_scoring.md`). If R5 showed that the majority reduces to one root or one discovery path, that is a HIGH: the status was issued by mistake, recompute the triangulation instead of appending a caveat. **Fixing the ledger to suit the report is not allowed in the reverse direction either:** lowering the `credibility` of the dissenting source so that the dissent rule does not fire is fitting.
-- R4 findings: a Decision Spec fork that cannot be resolved from the data → HIGH (targeted follow-up search or an explicit blocked); hedge language in memo/TL;DR → MED (make it concrete or move it to Open Questions). Phase 8 (`decision_walkthrough.md`) inherits unresolved R4 findings as candidates for `blocked` — the walkthrough must not "open" them again.
+- R4 findings: a Decision Spec fork that cannot be resolved from the data (in a map: the step from §3 that cannot be taken with the table) → HIGH (targeted follow-up search or an explicit blocked); hedge language in memo/TL;DR → MED (make it concrete or move it to Open Questions). Phase 8 (`decision_walkthrough.md`) inherits unresolved R4 findings as candidates for `blocked` — the walkthrough must not "open" them again.

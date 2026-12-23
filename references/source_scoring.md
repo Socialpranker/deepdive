@@ -160,7 +160,7 @@ number and the date of the measurement.
 
 **Do not go to the web for numbers if there is a registry.** If a metric is covered by a catalogue
 (`stat_sources/`, `api_sources/`), a web article with that figure cannot be a root —
-it is a pointer to the root. The rule is enforced in Phase 4.0 (`source_dispatch.md`):
+it is a pointer to the root. The rule is enforced when the search map is built (`source_dispatch.md`):
 quantitative sub-question → the primary channel must be a registry/API. It is cheaper not to
 filter junk at the output than to produce it at the input.
 
@@ -379,7 +379,7 @@ chain_len: 0                     # 0 produced the number itself, 1 retelling of 
 used: Y                          # Y basis of the conclusions, N context only
 hypothesis_evidence:
   H1: supports                   # supports | contradicts | partial | neutral, reason in one phrase in the "Analysis"
-  H2: contradicts
+  Q3: contradicts                # an area row: the thing failed, was withdrawn or showed no effect
 # written below by stamp_sources.py
 access: OPEN                     # OPEN | PARTIAL | PAYWALLED | paywalled-abstract-only | closed | archive-restored | GRAY-AREA-SOURCE
 fetched: 2026-05-21
@@ -406,7 +406,7 @@ text: <run>/.fetch/s03.md        # `-` if the page text is not saved
 
 ## Analysis
 
-- **Hypotheses:** H1 supports, because q1 directly states X; H2 contradicts, the author states the opposite (q2).
+- **Rows:** H1 supports, because q1 directly states X; Q3 contradicts, the hospital stopped using the tool (q2).
 - **Claim type:** measurement | opinion | marketing, for the thesis we rely on.
 - **Method and data:** how it was obtained (measurement, sample N, survey, a single company's case, "in our experience"); if there is no method, say so.
 - **Where applicable:** version, scale, industry, year; where the conclusion no longer works.

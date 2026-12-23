@@ -21,6 +21,8 @@ are complementary: run both.
 Checks (errors fail --strict; warnings never do):
   - every phase mandatory for the mode emitted its artifact(s)
   - medium/deep: read-set size and sphere quotas, candidates.csv breadth
+  - medium/deep: every plan.md §9 row can be refuted or closed, has queries in §12
+    and a verdict in the report (`--design` runs this check alone, before the gate)
   - mode is known explicitly (--mode) or read from the report/plan frontmatter
   - the phase->artifact table still covers every file-emitting phase in phases.yaml
     (a self-check: adding such a phase without updating this table warns loudly)
@@ -30,6 +32,7 @@ Usage:
     python scripts/validate_phases.py --research-dir research/<slug> --mode deep
     python scripts/validate_phases.py --research-dir research/<slug> --strict   # exit 1 on errors
     python scripts/validate_phases.py --research-dir research/<slug> --json
+    python scripts/validate_phases.py --research-dir research/<slug> --design   # plan only, exit 1 on errors
 """
 
 from __future__ import annotations
@@ -111,7 +114,7 @@ PHASE_ARTIFACTS: dict[str, dict[str, list[str]]] = {
 NO_FILE_PHASES = {"1", "2", "3.5", "3.7"}
 
 REPORT_RE = re.compile(r"^\d{4}-\d{2}-\d{2}_[a-z]+\.md$")
-MODE_RE = re.compile(r"^mode:\s*(\w+)", re.MULTILINE)
+MODE_RE = re.compile(r"^(?:mode|depth):\s*(\w+)", re.MULTILINE)
 DIR_ARTIFACTS = {"sources", "evidence"}
 
 
@@ -128,7 +131,7 @@ class Report:
 
 
 def detect_mode(d: Path) -> str | None:
-    """Read `mode:` from the report frontmatter, falling back to plan.md."""
+    """Read `mode:` from the report frontmatter, falling back to `mode:` or `depth:` of plan.md."""
     dated = sorted(p for p in d.glob("*.md") if REPORT_RE.match(p.name))
     for candidate in (*dated, d / "plan.md"):
         if candidate.is_file():
@@ -429,6 +432,7 @@ def collect_thin_sources(d: Path) -> tuple[dict[str, str], set[str]]:
 # 2026-10-28: 6 of 6 runs had 16–19 sources, 0 Academic, 3–4 types — the search
 # stopped at whatever the first queries returned.
 MIN_READ = {"medium": 25, "deep": 35}
+MAX_READ = {"medium": 30, "deep": 45}
 MIN_CANDIDATES = {"medium": 60, "deep": 100}
 TYPE_QUOTAS = {
     "academic": ({"academic"}, 2),
@@ -452,7 +456,10 @@ SOURCE_CARD_RE = i18n.heading_re("source_card", levels="2")
 
 
 VERDICT_TABLE_RE = re.compile(
-    rf"^\|[^\n]*(?:{i18n.words_re('hypothesis').pattern})[^\n]*\|[^\n]*(?:{i18n.words_re('verdict').pattern})",
+    "|".join(
+        rf"^\|[^\n]*(?:{i18n.words_re(row).pattern})[^\n]*\|[^\n]*(?:{i18n.words_re(outcome).pattern})"
+        for row, outcome in (("hypothesis", "verdict"), ("area", "status"))
+    ),
     re.IGNORECASE | re.MULTILINE,
 )
 
@@ -461,8 +468,79 @@ def check_verdict_table(d: Path, r: Report) -> None:
     """Benchmark 2026-10-28: explicit hypothesis verdicts in 2 of 6 reports."""
     dated = sorted(p for p in d.glob("*.md") if REPORT_RE.match(p.name))
     if dated and not VERDICT_TABLE_RE.search(dated[-1].read_text(encoding="utf-8")):
-        r.err(f"{dated[-1].name}: no `| Hypothesis | Verdict | Support |` table (or its run-language form) — every "
-              f"plan hypothesis needs an explicit verdict (phases/p6_synthesis.md)")
+        r.err(f"{dated[-1].name}: no `| Hypothesis | Verdict | Support |` or `| Area | Status | Support |` table "
+              f"(or its run-language form) — every plan row needs an explicit outcome (phases/p6_synthesis.md)")
+
+
+ROW_ID_RE = re.compile(r"[*`]*([HQ]\d+)\b")
+BLANK_CELL_RE = re.compile(r"[-—–.…\s]*|<[^>]*>")
+MIN_ROW_QUERIES = 2
+SOURCES_PER_HYPOTHESIS, SOURCES_PER_DEEP_ROW, SOURCES_PER_ROW = 3, 5, 2
+
+
+def _rows_by_id(table: str) -> dict[str, list[str]]:
+    """-> {row id: the other cells} for the table rows that start with H1, Q1, …"""
+    rows = {}
+    for line in table.splitlines():
+        if line.startswith("|"):
+            head, *cells = (c.strip() for c in re.split(r"(?<!\\)\|", line.strip().strip("|")))
+            if m := ROW_ID_RE.match(head):
+                rows[m.group(1)] = cells
+    return rows
+
+
+def _plan_section(plan: str, number: int) -> str:
+    m = re.search(rf"^## {number}\.[^\n]*\n(.*?)(?=^## |\Z)", plan, re.MULTILINE | re.DOTALL)
+    return m.group(1) if m else ""
+
+
+def check_design(d: Path, mode: str, r: Report) -> None:
+    """Of 143 hypotheses in 40 runs before 2026-12-23, 10 ended confirmed or refuted:
+    what a plan row lacked showed up only in the finished report, as 'little data'."""
+    plan = d / "plan.md"
+    if GATE_RANK[mode] < GATE_RANK["medium"] or not plan.is_file():
+        return
+    text = plan.read_text(encoding="utf-8")
+    design = _plan_section(text, 9)
+    rows = _rows_by_id(design)
+    if not rows:
+        r.err("plan.md §9 has no table with H1… or Q1… rows — each hypothesis and area needs "
+              "what refutes or closes it and a web grade (plan_template.md §9)")
+        return
+    search_map = _rows_by_id(_plan_section(text, 12))
+    searched = []
+    for row_id, cells in rows.items():
+        closing, web = (cells + [""] * 4)[2:4]
+        grade = web.strip("*` ").lower()
+        if grade.startswith("none"):
+            continue
+        if BLANK_CELL_RE.fullmatch(closing):
+            r.err(f"plan.md §9 {row_id}: nothing written in 'refuted if / closed when'")
+        if not grade.startswith(("direct", "proxy")):
+            r.err(f"plan.md §9 {row_id}: web grade is '{web or 'empty'}', needs direct, proxy or none")
+        searched.append(row_id)
+        queries = set(re.findall(r"`[^`]+`", (search_map.get(row_id, []) + [""] * 3)[2]))
+        if len(queries) < MIN_ROW_QUERIES:
+            r.err(f"plan.md §12 {row_id}: {len(queries)} literal queries in backticks, needs ≥{MIN_ROW_QUERIES}, "
+                  f"one of them for the opposite result")
+
+    dated = sorted(p for p in d.glob("*.md") if REPORT_RE.match(p.name))
+    if not dated:
+        deep_rows = set(re.findall(r"^\|\s*[*`]*(Q\d+)\b[^|\n]*\bdeep\b", design, re.MULTILINE))
+        need = sum(SOURCES_PER_HYPOTHESIS if row_id.startswith("H")
+                   else SOURCES_PER_DEEP_ROW if row_id in deep_rows
+                   else SOURCES_PER_ROW for row_id in searched)
+        if need > MAX_READ[mode]:
+            r.warn(f"plan.md §9: {len(searched)} rows need about {need} sources, {mode} reads up to "
+                   f"{MAX_READ[mode]} — merge rows, name some under 'Not included', or offer deep or two runs")
+        return
+    report = dated[-1].read_text(encoding="utf-8")
+    closed: set[str] = set()
+    for m in VERDICT_TABLE_RE.finditer(report):
+        closed |= _rows_by_id(re.split(r"\n(?!\|)", report[m.start():], maxsplit=1)[0]).keys()
+    if still_open := [row_id for row_id in searched if row_id not in closed]:
+        r.err(f"{dated[-1].name}: no verdict or status row for {', '.join(still_open)} from plan.md §9 — "
+              f"a row with nothing found is closed as 'searched, nothing found', not dropped")
 
 
 # WHY: Han characters count as \w, so the word-boundary guards that keep «по умолчанию»
@@ -630,13 +708,13 @@ def check_source_breadth(d: Path, mode: str, r: Report) -> None:
         fields = dict(FIELD_RE.findall(front))
         types.append(fields.get("type", "").strip("\"'").lower())
         vendor += fields.get("caveat", "").strip("\"'").lower() == "vendor"
-        contradicting += bool(re.search(r"^\s+H\d+:\s*contradicts\b", front, re.MULTILINE))
+        contradicting += bool(re.search(r"^\s+[HQ]\d+:\s*contradicts\b", front, re.MULTILINE))
     for key, (kinds, need) in TYPE_QUOTAS.items():
         have = sum(t in kinds for t in types)
         if have < need:
             gate(key, f"{have} {key} sources (type {'/'.join(sorted(kinds))}), quota ≥{need}")
     if contradicting < MIN_CONTRADICTING:
-        gate("against", f"{contradicting} sources contradict a hypothesis "
+        gate("against", f"{contradicting} sources contradict a plan row "
                         f"(hypothesis_evidence: contradicts), quota ≥{MIN_CONTRADICTING}")
     if files and vendor * 2 > len(files):
         gate("vendor", f"{vendor} of {len(files)} sources are vendor material — "
@@ -1059,6 +1137,7 @@ def validate(d: Path, mode: str, phases: list[dict], r: Report) -> None:
     check_outline_coverage(d, mode, r)
     check_constructs(d, r)
     check_request_verbatim(d, mode, r)
+    check_design(d, mode, r)
     check_heading_lang(d, r)
     check_question_fit(d, r)
     check_wiki_ingest(d, r)
@@ -1086,6 +1165,8 @@ def main() -> int:
     ap.add_argument("--strict", action="store_true", help="Exit 1 if any error")
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--verbose", action="store_true", help="print every warning, not the first few")
+    ap.add_argument("--design", action="store_true",
+                    help="check only the plan's hypotheses, areas and search map; exit 1 on errors")
     args = ap.parse_args()
 
     d = args.research_dir
@@ -1094,6 +1175,17 @@ def main() -> int:
         return 2
 
     r = Report()
+    if args.design:
+        if not (d / "plan.md").is_file():
+            r.err("no plan.md — the design is checked after Phase 3")
+        check_design(d, "deep" if (args.mode or detect_mode(d)) == "deep" else "medium", r)
+        for line in capped((f"  ERROR   {m}" for m in r.errors), CAP_ERRORS, args.verbose):
+            print(line)
+        for line in capped((f"  warn    {m}" for m in r.warnings), CAP_WARNINGS, args.verbose):
+            print(line)
+        print(f"Design of {d.name}: " + (f"{len(r.errors)} error(s)." if r.errors else "OK"))
+        return 1 if r.errors else 0
+
     mode = resolve_mode(d, args.mode, r)
 
     phases = phases_manifest.load_phases(

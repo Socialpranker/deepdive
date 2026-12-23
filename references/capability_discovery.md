@@ -10,11 +10,11 @@
 - Link to other phases
 - Phase 3.5 checklist
 
-A phase between Plan (3) and Search (4). Optional for shallow, **recommended** for medium, **mandatory** for deep.
+A phase between Plan (3) and Search (4). Optional for shallow, on medium when the search map relies on a key, **mandatory** for deep.
 
 ## Why the phase exists
 
-Once plan.md is written with the Information sourcing strategy (section 12), the skill knows:
+Once plan.md is written with the search map (section 12), the skill knows:
 - Which channels will be used
 - Which stat sources and API endpoints are planned
 
@@ -106,9 +106,9 @@ Choose: Lyst API (for market activity), Vogue Business RSS (for trend signals)
 Mark as ad-hoc, not in catalog — a contributor can add it to `api_sources/fashion/` via PR.
 ```
 
-### Step 4: Report to user
+### Step 4: Summary
 
-The final output of phase 3.5 is a compact summary report to the user:
+The subagent returns a compact summary to the main thread:
 
 ```
 Capability Discovery complete:
@@ -128,34 +128,26 @@ Capability Discovery complete:
 
 To improve coverage next time, configure these env vars:
   export ALPHA_VANTAGE_KEY=... (25 free/day)
-
-Continue with current capabilities? [Y/n]
 ```
 
-The user can:
-- Agree → move on to Search (Phase 4)
-- Decline → pause to configure keys → re-run discovery
-- Specify additional sources manually
+The user is not asked here. A missing key that leaves a row without a strong source goes on the card at the gate, into that row's "Where" cell: what we use instead and what the key would add. If they decide to add the key, wait for it and rerun this step.
 
 ## When the phase is optional / mandatory
 
 | Depth | Phase 3.5 | Notes |
 |---|---|---|
 | shallow | optional | if the topic is simple, the agent falls back on its own |
-| medium | recommended | a noticeable increase in transparency |
+| medium | when the search map relies on a key | otherwise there is nothing to check |
 | deep | mandatory | without discovery there is a risk of missing key sources |
 
 ## Phase output
 
-Capability Discovery extends `plan.md` section 12 (Information sourcing strategy) with a new sub-block per subtopic:
+Capability Discovery adds one block under the table of `plan.md` section 12 (search map); a source that turned out unavailable is replaced in the table itself:
 
 ```markdown
-## 12. Information sourcing strategy
+## 12. Search map
 
-### ST1: <subtopic>
-
-**Channels:** web-general, academic, api-direct
-**Stat sources:** core/gov_macro.md, core/science.md
+<the table>
 
 **Capabilities check (Phase 3.5):**
 - ✅ FRED API: authenticated, will use directly
@@ -163,7 +155,7 @@ Capability Discovery extends `plan.md` section 12 (Information sourcing strategy
 - ⚠ Brave Search: no key → fallback to standard WebSearch
 - ❓ Niche topic — searching upstream...
 
-**Decision:** proceed with available; ad-hoc add Lyst API for ST3.
+**Decision:** proceed with available; Lyst API added to the row Q3.
 ```
 
 ## Anti-patterns
@@ -176,7 +168,7 @@ Capability Discovery extends `plan.md` section 12 (Information sourcing strategy
 
 ## Link to other phases
 
-- **Phase 3 (Plan):** sets plan.md → section 12 sourcing strategy
+- **Phase 3 (Plan):** sets plan.md → section 12, the search map
 - **Phase 3.5 (Capability Discovery):** extends section 12 with a capabilities check
 - **Phase 4 (Search):** uses only confirmed capabilities + ad-hoc upstream finds
 - **Phase 5 (Score):** `sources/NN.md` records the `access:` field with the real method (api-direct / html-fallback / ad-hoc-upstream)
@@ -186,6 +178,5 @@ Capability Discovery extends `plan.md` section 12 (Information sourcing strategy
 - [ ] Env vars checked for all planned APIs
 - [ ] Status of each API recorded (authenticated / fallback / unavailable)
 - [ ] Gaps in the catalog identified — discovery through upstream awesome-lists done
-- [ ] Summary report shown to the user
 - [ ] Plan.md section 12 extended with the Capabilities check block
-- [ ] User confirmation received (or an explicit "continue")
+- [ ] What a missing key costs is ready for the card, not asked separately

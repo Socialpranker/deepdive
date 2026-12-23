@@ -18,7 +18,7 @@ Channels are **named search strategies** for different types of sources. Each ch
 ## How to use
 
 1. After Phase 2 (genre & block selection) — determine which channels are relevant for each subtopic.
-2. In `plan.md` the Information sourcing strategy section lists channels per subtopic.
+2. In `plan.md` the search map (section 12) lists channels and queries per row.
 3. The sub-agent prompt gets `channels: [list]` — the agent knows where to search.
 4. In `sources/NN.md` the `channel:` field is recorded — which channel gave the source.
 
@@ -309,8 +309,10 @@ A channel says WHERE to search; the specific verified addresses per signal are i
 **See also:** stat_sources/core/gov_macro.md
 
 #### 20. `product-analytics`
-**What:** Open stat sites for apps, SaaS, web products.
+**What:** App stores and open stat sites for apps, SaaS, web products.
 **Query patterns:**
+- `https://itunes.apple.com/search?term=<topic>&entity=software&country=<cc>&limit=50` — App Store search, no key, about 20 calls a minute: price, rating, number of ratings, last update, description; the app's page (`trackViewUrl`) adds in-app prices, version history and a few reviews
+- `https://play.google.com/store/search?q=<topic>&c=apps&gl=<CC>` — Google Play search; the app's page has downloads, number of reviews, update date and a few reviews, but WebFetch returns it empty (2026-12-23): read it through `fetch_ladder.md`
 - `site:sensortower.com/blog <app>` — mobile
 - `site:similarweb.com/website/<domain>`
 - `site:crunchbase.com/organization/<co>`
@@ -320,7 +322,7 @@ A channel says WHERE to search; the specific verified addresses per signal are i
 - `<company> "MAU" OR "DAU" OR "ARR"` — leaked stats
 
 **Returns:** product analytics, traffic, tech stacks, user reviews.
-**When:** competitive-signals, profile-card in landscape, market sizing of apps/SaaS, validation of popularity.
+**When:** which apps already do X, competitive-signals, profile-card in landscape, market sizing of apps/SaaS, validation of popularity.
 **See also:** stat_sources/core/consumer_digital.md
 
 #### 21. `crypto-analytics`

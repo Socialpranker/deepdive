@@ -11,7 +11,7 @@ claim_id, claim, hypothesis, sources, source_types, roots, paths, status, confid
 ```
 
 - `claim` — the thesis in one line.
-- `hypothesis` — H1-H4 or `-` if not tied to a hypothesis.
+- `hypothesis` — id of the row in `plan.md` section 9 (`H1`, `Q3`) or `-`.
 - `sources` — a list of ids (`s01;s07;s12`).
 - `source_types` — source types through `;` (`primary;academic;industry`).
 - `roots` — roots through `;`, the same order as `sources` (`own;study-smith-2024;own`); from `root:` in the frontmatter of each source. Without this column there is nothing to check the third triangulation condition against.

@@ -9,11 +9,11 @@
 - Discovery patterns — when the catalog is not enough
 - Decomposition recipes — typical topic decompositions
 - When to go into repositories explicitly
-- Output: what to write to plan.md
+- Output: the search map in plan.md §12
 - Prior when choosing a channel beyond the mandatory minimum
 - Anti-patterns
 
-**When used:** at the start of Phase 4 (Search). Once `plan.md` is ready and the sub-questions are decomposed, run **each sub-question** through this file and write the dispatch decision into plan.md section 12 "Information sourcing strategy".
+**When used:** in Phase 3, before the gate, so that the user approves what will be searched and where. Run **each row of `plan.md` section 9** (hypothesis or area, a "sub-question" below) through this file and write the decision into the search map, section 12. Rows graded `none` are not searched.
 
 **What it does:** turns a sub-question ("what is the market share of X in the EU") into an **ordered list of channels and concrete sources**: primary → secondary → fallback. Without it Claude guesses "where to get the data" from scratch every time.
 
@@ -39,8 +39,10 @@ Signals in the sub-question → primary/secondary/fallback channels. Channels co
 | "trend of X over time", "time series" | `api-direct` (FRED, World Bank, OECD, Eurostat) | `data-statistical-gov` (national statistics sites) | `news-current` (GDELT for a qualitative chronology) |
 | "is X true scientifically" | `academic` (OpenAlex, Semantic Scholar) + `preprint-servers` (arXiv, bioRxiv, medRxiv, SSRN) | Cochrane reviews + Crossref for citations | `web-general` for popular science |
 | "who are the players in the X space" | `competitive-signals` (Crunchbase, OpenCorporates, Companies House) | `code-github` (for tech) + `industry-reports` | `forum-discussion` (Reddit, HN — community knowledge about the players) |
+| "which apps do X, what users praise and complain about" | `product-analytics` (App Store and Google Play search, app pages) | `forum-discussion` (Reddit, Product Hunt) | `web-general` (reviews, developers' sites) |
 | "X in country Y" | `data-statistical-gov` of country Y (national statistics office, central bank) | `api-direct` (World Bank, IMF, OECD by country code) | `news-current` + local press |
 | "how X works technically" | `code-github` (reference implementations) + `academic` (foundational papers) | `forum-discussion` (Stack Exchange, technical blogs) | `web-general` (official product docs) |
+| "which approach, library or tool fits task X" | `code-github` (docs, open issues and releases of each candidate) | `forum-discussion` + `expert-individual` (teams that run it or have left it) | `web-general` (comparison posts, vendor pages) |
 | "recent changes in X", "recent" | `news-current` (NewsAPI, GDELT, Currents) + `industry-reports` | `forum-discussion` (Reddit, HN — discussions of the news) | `api-direct` regulatory feeds |
 | "regulation of X in jurisdiction Y" | `regulatory-legal` (regulator of country Y, EUR-Lex for EU, CFR for US) | `news-current` (legal press, Law360, Reuters Legal) | `academic` (legal scholarship) |
 | "performance of X", "benchmark" | `code-github` (paperswithcode, lmarena, leaderboards) + `academic` | `forum-discussion` (HN threads, Reddit r/MachineLearning, ML twitter) | `news-current` |
@@ -48,7 +50,7 @@ Signals in the sub-question → primary/secondary/fallback channels. Channels co
 | "adoption / usage data" | `product-analytics` (SimilarWeb, App Annie, Sensor Tower public data) | `code-github` (for open source — stars/downloads via PyPI/npm stats) | `industry-reports` |
 | "price / cost of X", pricing | official sites + `web-general` | `competitive-signals` (price comparison sites) | `forum-discussion` (reddit threads about pricing) |
 | "crypto/DeFi project X" | `crypto-analytics` (DefiLlama, Etherscan, Dune) + `api-direct` (CoinGecko) | `code-github` (project repo + audits) | `forum-discussion` (Crypto Twitter, r/cryptocurrency, governance forums) |
-| "health/clinical X" | `domain-specific` (PubMed, ClinicalTrials.gov, EMA) | `academic` (Cochrane, OpenAlex) | `news-current` (medical press, STAT, Endpoints) |
+| "health/clinical X" | `api-direct` (PubMed, ClinicalTrials.gov, EMA: `api_sources/domain_specific/`) | `academic` (Cochrane, OpenAlex) | `news-current` (medical press, STAT, Endpoints) |
 | «environmental / climate X» | `data-statistical-gov` (NASA, NOAA, ESA, Copernicus, IEA) | `academic` (Nature, Science) + `api-direct` (OpenWeather) | `news-current` (climate journalism) |
 | «job market / hiring X» | `data-statistical-gov` (BLS, Eurostat labor) | `competitive-signals` (LinkedIn — HTML, Glassdoor) | `industry-reports` (HR firms — Korn Ferry, Mercer) |
 | «philosophical / qualitative / framework» | `academic` + `web-general` (long-form essays — substack, blogs, books online) | `forum-discussion` (LessWrong, Marginal Revolution, philosopher's stone) | own community archives |
@@ -68,10 +70,11 @@ Signals in the sub-question → primary/secondary/fallback channels. Channels co
 a registry, dataset or official reporting. A web article with a figure cannot be the root of a number; it is
 a pointer to the root.
 
-Note: two rows of the matrix above currently contradict this rule:
-"market size of X" leads to `industry-reports`, "price / cost of X" to `web-general`.
-For a quantitative formulation the rule overrides the matrix: the registry is searched first,
-and the industry report comes second.
+Two rows of the matrix above lead elsewhere. "Market size of X" names `industry-reports`: for a
+number the registry is searched first and the industry report comes second. "Price / cost of X"
+names official sites: a product's list price exists only on the seller's own page, so that page is
+its registry (`origin_kind: registry`, `data_as_of` the day it was read); tariffs and market
+averages follow the rule.
 
 **Why.** It is cheaper not to produce garbage at the input than to filter it at the output. Web search
 returns the SEO top, and the figures there live their own life: market-sizing from firms that sell
@@ -79,7 +82,7 @@ reports; "74% of companies..." from a 2011 slide deck whose original source is d
 a vendor benchmark retold by four publications. Neither `recency` nor `bias` catches them:
 a fresh reprint gets honest scores on both scales.
 
-**How to execute at step 4.0:**
+**How to execute:**
 
 1. Mark each sub-question: quantitative / qualitative.
 2. For a quantitative one, check coverage in `stat_sources/INDEX.md` and
@@ -123,7 +126,7 @@ https://github.com/search?q=topic:<keyword>+sort:stars
 **Example:** topic "satellite imagery" → `github.com/topics/satellite-imagery` → `awesome-satellite-imagery-datasets` → 30+ dataset links that are not in our catalog.
 
 ### 2. Awesome-lists registry
-`references/awesome_lists_registry.md` already contains 25+ curated lists. **In Phase 4, first** check it for the topic:
+`references/awesome_lists_registry.md` already contains 25+ curated lists. **First** check it for the topic:
 - Tier 1: `public-apis`, `awesome-public-datasets` (universal)
 - Tier 2: domain-specific (finance, science, crypto, health)
 - Tier 3-4: niche and aggregators
@@ -176,7 +179,7 @@ If the topic is narrow, ask the USER whether they have a hint.
 
 ## Decomposition recipes — typical topic decompositions
 
-Not every sub-question is visible from the wording. These recipes are **typical breakdowns of large topics**, to get the full set of sub-questions before dispatching.
+Not every sub-question is visible from the wording. These recipes are **typical breakdowns of large topics**. Compare the matching one with your section 9: a line you have no row for is either a missing row or a deliberate cut. An overview of a field ("how X is used in Y") has no recipe, its rows come from `question_reframing.md` item 5.
 
 ### «Market analysis of X»
 1. **Size & growth** → industry-reports + gov_macro
@@ -255,9 +258,22 @@ What to look for in a repository:
 
 ---
 
-## Output: what to write to plan.md
+## Output: the search map in plan.md §12
 
-Once all sub-questions have been run through this file, fill in section 12 of plan.md in this format:
+One table row per row of section 9:
+
+| ID | What must be found | Where: primary → secondary → fallback | Queries | qclass |
+|---|---|---|---|---|
+| H1 | production cost per kg of lettuce, vertical farm against greenhouse, same country and year | `academic` (OpenAlex, "controlled environment agriculture") → `industry-reports` → `forum-discussion` (r/verticalfarming) | `vertical farm lettuce production cost per kg greenhouse comparison` · `vertical farm bankruptcy energy cost per kg` | `pricing` |
+| Q1 | area or output of vertical farms in the EU, by country and year | `data-statistical-gov` (Eurostat, protected cultivation) → `industry-reports` → `competitive-signals` (annual reports of the growers) | `Eurostat greenhouse protected cultivation area by country` · `vertical farming Europe production tonnes 2025` · `vertical farm closures Europe 2025` | `market-size` |
+| Q2 | which permits and subsidies apply to a vertical farm in Germany and Italy | `regulatory-legal` (EUR-Lex, CAP) → `web-general` (the two ministries) → `news-current` | `CAP Verordnung Vertical Farming Förderung` · `agricoltura verticale autorizzazione fuori suolo` · `vertical farm excluded from CAP payments` | `regulation` |
+
+Rules for a row:
+
+- **What must be found is an object, not a topic**: a number with its unit and boundary, a clause, a product with a study, a list. A fetcher that gets "data on costs" returns ten pages about costs.
+- **Queries: 2–3 literal strings, as they will be typed**, in the words from the quick look and in the language the evidence is published in (a German ministry in German, an FDA register in English). One of them looks for the opposite result: the closure, the withdrawal, the study that found no effect.
+- **Where**: two channels of different types before the fallback; a concrete registry, series or endpoint instead of a bare channel name when there is one.
+- Below the table: what Discovery found, and which rows have no strong channel.
 
 ### The `qclass` field
 
@@ -268,44 +284,11 @@ accumulate. It is set together with the dispatch decision and written in §12 ne
 `how-it-works` · `recent-change` · `regulation` · `benchmark` · `sentiment` ·
 `adoption` · `pricing` · `crypto` · `health` · `climate` · `jobs` · `qualitative`
 
-A class corresponds to a matrix row above. A sub-question that matches no row
+A class corresponds to a matrix row above; "which approach, library or tool fits" takes
+`how-it-works`. A sub-question that matches no row
 gets `qclass: qualitative` and is marked ad-hoc, as it is now.
 
-Line format in §12:
-
-- **qclass:** `market-size`
-
-```markdown
-## 12. Information sourcing strategy
-
-### Sub-question Q1: "What's the EU vertical farming market size and growth rate?"
-- **Primary:** industry-reports → search "EU vertical farming market" agri-tech analyst houses (AgFunder, Plenty/Infarm public summaries)
-- **Secondary:** data-statistical-gov → Eurostat agricultural production NACE codes A.01 for greenhouse/protected cultivation
-- **Fallback:** web-general → top EU vertical farming company annual reports (Infarm, Jungle, Nordic Harvest)
-- **Decomposition note:** classic «market analysis» recipe — adding Q1b «top EU players» and Q1c «forecast 2025-2030»
-
-### Sub-question Q2: "Is vertical farming economically viable at scale?"
-- **Primary:** academic → OpenAlex + Semantic Scholar with API key, "controlled environment agriculture" reviews
-- **Secondary:** industry-reports → unit economics analyses from AgFunder Network, McKinsey AgTech
-- **Fallback:** forum-discussion → r/verticalfarming, AgTech Twitter, conference proceedings (Indoor Ag-Con)
-- **Adversarial pre-flag:** bankruptcies (Infarm 2024 restructuring, AeroFarms Chapter 11), failure-mode papers
-
-### Sub-question Q3: "What's the regulatory status of vertical farming across EU member states?"
-- **Primary:** regulatory-legal → EUR-Lex CAP (Common Agricultural Policy) on controlled environment, EFSA food safety guidance
-- **Secondary:** per-country → national agriculture ministries (BMEL Germany, MASAF Italy, DEFRA UK for post-Brexit context)
-- **Fallback:** news-current → Reuters Sustainability, Politico EU on AgTech policy
-
-### Discovery executed:
-- ✓ Checked awesome_lists_registry → found `awesome-agtech` and `awesome-agriculture` (Tier 2)
-- ✓ GitHub topic search `topic:vertical-farming` → 8 datasets, 2 with EU focus
-- ✓ HuggingFace datasets search → 1 controlled-environment-agriculture dataset
-
-### Gaps noted:
-- No EU-wide vertical-farming production tracker — accepting industry-report estimates with caveat
-- No real-time regulatory feed — manual check per member state needed
-```
-
-**This is the deliverable** of the Source Dispatch step. Without it Phase 4 is chaotic searching.
+Without this map Phase 4 is chaotic searching.
 
 ---
 
@@ -348,7 +331,7 @@ candidates for promotion to the catalog by the same step.
 
 ## Anti-patterns
 
-**❌ "Just googling"** — `web-general` is always a **fallback**, never primary. If it is primary, you did not run the topic through dispatch.
+**❌ "Just googling"** — `web-general` as the only channel before the fallback. Where the matrix names it in Primary, it stands next to a named channel or site; otherwise you did not run the topic through dispatch.
 
 **❌ One channel per sub-question** — violates the triangulation requirement of Phase 5. At least 2 channels of different types.
 

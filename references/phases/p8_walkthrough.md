@@ -7,7 +7,7 @@ the user through the if-then forks of the Decision Spec one at a time — "the r
 — does fork A trigger? your decision?". Outcomes per fork: **accepted** (decision + next
 action with a date) / **blocked by data** (one targeted gap wave, max 1 round →
 a second pass, if not closed — honestly `blocked`) / **deferred** (`deferred`, no
-pressing). Full mechanics, the `application.md` template, the global ledger and anti-patterns
+pressing). A map has no forks: walk the reader's next step over the covered, thin and empty areas. Full mechanics, the `application.md` template, the global ledger and anti-patterns
 are in `references/decision_walkthrough.md`.
 
 **Output:** `<slug>/application.md` (any status — the gate requires the file, not an accepted
@@ -27,7 +27,7 @@ decision) + a row in `~/.claude/research/applications_ledger.csv`.
 - [ ] Every statement has a link to a specific [sNN] or is marked `[unconfirmed]`
 - [ ] Channel coverage ≥3 different types (see plan.md section 14)
 - [ ] Multi-angle red team is done (roles per the depth gate), Z1 counter-arguments are written, the log `findings/redteam_<date>.md` is created
-- [ ] The hypotheses outcome table is filled — all H1-H4 have a status
+- [ ] The outcome tables are filled — every row of plan.md section 9 (`H…`, `Q…`) has a verdict or a status
 - [ ] The risk register from plan.md (section 10) is checked — risks that materialized are marked, did the mitigation work?
 - [ ] Open questions are listed (Z2)
 - [ ] Next research suggestions — 2–3 items (Z3)

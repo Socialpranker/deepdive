@@ -92,11 +92,11 @@ If there are 2 sub-agents — no background needed (faster per round).
 
 - `SUBTOPIC` ← the planned subtopic (from `plan.md` section 11 — the "Subtopics ↔ Blocks mapping" table)
 - `BLOCKS THIS SUBTOPIC FEEDS` ← from the same table (which blocks we collect for)
-- `HYPOTHESES TO TEST` ← from `plan.md` section 9 (only those relevant to the subtopic)
-- `CHANNELS TO USE` ← from `plan.md` section 12 after Phase 4.0 Source Dispatch: already laid out into **primary / secondary / fallback** through the `source_dispatch.md` matrix. The sub-agent does NOT choose channels itself — it follows the already fixed dispatch strategy.
+- `ROWS TO CLOSE` ← from `plan.md` sections 9 and 12 (only the rows of this subtopic): the claim or area, its "refuted if / closed when", and what must be found
+- `CHANNELS TO USE` ← from `plan.md` section 12, the search map the user approved: channels laid out into **primary / secondary / fallback** with literal queries. The sub-agent does NOT choose channels itself — it follows the map.
 - `STAT-SOURCES TO USE` ← from the same section 12 → stat sources (specific files from `stat_sources/`)
 - `API ENDPOINTS TO USE` ← from the same section 12 → specific APIs from `api_sources/` (noting which auth env vars are needed)
-- `DISCOVERY EXECUTED` ← from section 12: what was already found through the awesome-lists registry / GitHub topics / HuggingFace at step 4.0 — the sub-agent can rely on it and not repeat discovery in vain
+- `DISCOVERY EXECUTED` ← from section 12: what was already found through the awesome-lists registry / GitHub topics / HuggingFace — the sub-agent can rely on it and not repeat discovery in vain
 - `CRITICAL GAPS` ← from section 12 → critical gaps to address for this subtopic
 - `SOURCE ID RANGE` ← the range of source numbers pinned to this agent, assigned by the main thread BEFORE launch: agent #1 → `s01-s09`, #2 → `s10-s19`, #3 → `s20-s29`, and so on (a step of 9-10 numbers with a margin). The ranges do not overlap — this removes conflicts during parallel writes of `sources/NN.md`.
 
@@ -123,14 +123,15 @@ BLOCKS THIS SUBTOPIC FEEDS:
 - <block-id>: <what data the block needs>
 (from plan.md section 11 — subtopic↔blocks mapping)
 
-HYPOTHESES TO TEST:
-- H1: <falsifiable statement>
-- H2: ...
-- (only the hypotheses relevant to THIS subtopic)
+ROWS TO CLOSE (only the rows of THIS subtopic, from plan.md sections 9 and 12):
+- H1: <claim>. Refuted if: <condition>. Find: <the object: a number with its unit, a clause, a product with a study>
+- Q3: <area>. Closed when: <condition>. Find: <the object>
+A row is done when its condition is met or when its queries came back empty; an
+empty row goes into `gaps` with the queries you tried.
 
-SOURCING STRATEGY (already dispatched via source_dispatch.md — DO NOT re-pick):
+SOURCING STRATEGY (approved search map — DO NOT re-pick):
 - Primary channel: <channel-name> — <what specifically>
-  Query template: `<...>`
+  Queries: `<literal query>` · `<query for the opposite result>`
   Specific endpoints: <api_sources/.../X.md> if api-direct
 - Secondary channel: <channel-name> — <what>
   Query template: `<...>`
@@ -174,7 +175,8 @@ TASK:
      Primary | Academic | Industry-media | General-media | Expert-blog | Forum | Other.
      Triangulation counts DISTINCT types, so a free-form label silently inflates
      type diversity and turns a one-type claim into a "triangulated" one.
-   - How it relates to each hypothesis (supports / contradicts / neutral)
+   - How it relates to each row (supports / contradicts / neutral). For an area,
+     `contradicts` means: it failed, was withdrawn or showed no effect
 3. Score each source YOURSELF on three axes 1-5 (no separate scoring pass follows —
    you are the one who read it, you score it):
    - Credibility: 5=primary/peer-review, 4=industry-authority, 3=quality general media,
@@ -228,7 +230,7 @@ TASK:
    and is treated as a quarantine flag downstream. A fabricated `origin_url` is
    far worse than an honest `-`.
 6. For each claim/thesis this subtopic supports, note it as a candidate row for
-   `claims.csv` (claim text, hypothesis id if any, which source ids back it, source
+   `claims.csv` (claim text, row id from ROWS TO CLOSE, which source ids back it, source
    types, whether at least one is Primary — the "primary_source" flag).
 
 OUTPUT FORMAT — write the JSON below to `<run>/agent_reports/<subtopic-id>.json`
@@ -350,9 +352,9 @@ YOUR SUBTOPIC: <narrow subtopic — what THIS agent looks for, not the whole top
 YOUR SOURCE NUMBER RANGE: s<NN>-s<MM> (for example s10-s19). Use ONLY
 these numbers for your files — other agents write in parallel in their own ranges.
 
-HYPOTHESES TO TEST:
-- H1: <falsifiable statement>
-- H2: ...
+ROWS TO CLOSE:
+- H1: <claim>. Refuted if: <condition>. Find: <the object>
+- Q3: <area>. Closed when: <condition>. Find: <the object>
 
 STANCE (read before you start):
 A source can be unreliable, and every source has its own interest.
@@ -373,7 +375,7 @@ TASK:
      Carry `fetch_tier:` from the metadata into the source frontmatter.
    - 2-4 direct quotes (verbatim, with the section/page if there is one)
    - Author, publication date, source type
-   - Relation to each hypothesis (supports / contradicts / neutral)
+   - Relation to each row (supports / contradicts / neutral; for an area `contradicts` = failed, withdrawn, no effect)
 3. Score each source YOURSELF on 3 axes 1-5 (there will be no separate scoring
    pass — whoever read it, scores it):
    - Credibility: 5=primary/peer-review, 4=industry media, 3=quality press,
@@ -392,7 +394,7 @@ TASK:
    completeness: `unknown` and `-` are valid answers, they send the number to quarantine,
    while an invented `origin_url` poisons the whole output.
 6. For each thesis this subtopic supports — a candidate row for
-   `claims.csv` (thesis text, hypothesis, which sources support it, their types,
+   `claims.csv` (thesis text, row id, which sources support it, their types,
    whether a primary source is among them).
 
 OUTPUT FORMAT — write the JSON to `<run>/agent_reports/<subtopic-id>.json` (strict
@@ -468,7 +470,7 @@ CONSTRAINTS:
 6. **Coverage check:**
    - How many source types? (need ≥4)
    - Was opposition found? (at least one is needed)
-   - Did all hypotheses get evidence? (need ≥3 sources per hypothesis)
+   - Is every row of `plan.md` section 9 closed by its own condition? (a hypothesis needs ≥3 sources)
    - How many `claims.csv` rows are NOT triangulated? → this is the input to the gap wave (see `phases/p5_claims.md` "Gap wave").
 
 7. **Rebuilding the round window — `state.md`** (medium/deep; the rule is in `phases/p4_search.md`,
