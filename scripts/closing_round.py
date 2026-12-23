@@ -50,6 +50,8 @@ HEADING_RE = re.compile(r"^(#{2,4}) +(.+)$")
 TOP_BULLET_RE = re.compile(r"^(?:[-*]|\d+[.)]) +(.+)$")
 SOURCE_FILE_RE = re.compile(r"^[sS]?(\d+)_")
 URL_RE = re.compile(r"https?://[^\s,;|]+")
+NO_PAGE_HOLDS_IT = ("measurement", "people")
+UNREAD_RE = re.compile(r"не\s+(?:про)?чита|непрочит|\bunread\b|\bnot\s+(?:been\s+)?read\b|未读|没有?读|未阅读|没有阅读", re.I)
 
 
 def last_log(run: Path) -> Path | None:
@@ -116,6 +118,8 @@ def new_row(gap_id: str, text: str) -> dict[str, str]:
 def row_problem(row: dict[str, str], source_numbers: set[int]) -> str:
     if row["closes_by"] not in CLOSES_BY:
         return f"closes_by is '{row['closes_by'] or 'empty'}', needs one of {', '.join(CLOSES_BY)}"
+    if row["closes_by"] in NO_PAGE_HOLDS_IT and UNREAD_RE.search(row["gap"]):
+        return f"closes_by is '{row['closes_by']}', but the gap says its sources were not read — mark it '{PAGE}' and open one"
     if row["closes_by"] != PAGE or row["result"] == OVER_CAP:
         return ""
     if row["result"] not in RESULTS:

@@ -1019,6 +1019,7 @@ def test_closing_round_covers_every_gap_the_critics_named(tmp_path, monkeypatch)
     cr.cmd_init(d)
     mark("HIGH-1 | page | closed | s77\nOQ-1 | page | over the cap\nMED-2 | people\n")
     assert "HIGH-1: closed by 's77', no such file" in errors() and "after 0 pages" in errors() and "MED-2" not in errors()
+    assert "not read" in cr.row_problem(cr.new_row("OQ-2", "Закон: источников не читали") | {"closes_by": "people"}, set())
 
     mark("HIGH-1 | page | closed | s01\nOQ-1 | page | not found | | http://x/register\n")
     cr.cmd_init(d)
