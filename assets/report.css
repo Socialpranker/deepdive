@@ -129,6 +129,12 @@ th, td { text-align: left; padding: 0.42rem 0.7rem 0.42rem 0; border-bottom: 1px
 th { font-family: var(--sans); font-size: 8pt; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); border-bottom-color: var(--ink); }
 td.num { font-variant-numeric: tabular-nums; text-align: right; }
 tr.gap td { color: var(--muted); font-style: italic; }
+/* WHY: пять столбцов в колонке текста дают по шесть строк на ячейку. Где на поле нет
+   сносок, таблица занимает и поле, а ширину столбцов задаёт содержимое: pandoc делит
+   поровну. */
+.doc:not(:has(.sidenote)) > table { max-width: none; break-inside: auto; }
+.doc:not(:has(.sidenote)) > table col { width: auto !important; }
+.doc:not(:has(.sidenote)) > table tr { break-inside: avoid; }
 
 /* ── Врезка «что бы изменило вывод» ──────────────────────────────── */
 
