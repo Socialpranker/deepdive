@@ -27,7 +27,8 @@ We select broadly and cheaply, read narrowly and deeply. Benchmark 2026-10-28: 6
 
 - Run the queries of row `OBJ`: `uv run scripts/found_objects.py search --research-dir <run> --in appstore --country us "<query>" "<query>"`. Every result becomes a row of `found.csv`; what the script has no catalogue for goes in with `add` (`source_dispatch.md`, "Where objects are listed"). Then "alternatives to <name>" for the two or three closest.
 - A `closed-list:` from §3 has nothing to search for: enter every member with `add --via closed-list`, mark it `direct`, go on to reading.
-- `mark` every row: `direct` does the job from `Objects:`, `adjacent` does a part of it or does it for other people, `off`, `dup`. Stop searching when a new query brings no new `direct` row.
+- `mark` every row: `direct` does the job from `Objects:`, `adjacent` does a part of it or does it for other people, `off`, `dup`.
+- Go on with new queries, each with another verb or another word for the thing, until two in a row bring no new `direct` row. One dry query proves nothing: in the run of 2026-12-23 the third was dry at 79 direct apps, and the next ten brought 44 more. If the words run out first, note in `plan.md` §15 that the list is incomplete.
 - From here on every agent that meets an object missing from the list adds it (`add --via web`), including the ones named inside a "best of" article: the article is one source, the ten things in it are ten objects.
 - For reading take the direct ones first, the closest and the heaviest: ≥12 on medium, ≥20 on deep, or all of them if there are fewer, inside the same number of pages; in `candidates.csv` they get `sphere=object`. A page about an object that lives at another address (a country's law, a firm in a register) is linked with `mark s12=O7`.
 - `status` prints the direct ones nobody has read. "Nobody", "only" and "empty" are written only against this list.

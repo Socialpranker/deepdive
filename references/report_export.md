@@ -126,6 +126,7 @@ ones nobody opened.
   `found.csv`). A cell without data says "not stated"; an empty one reads as "no".
 - Under the table one line: how many were found (direct and adjacent), how many read, and the direct ones nobody
   read, by name, or their number if there are more than 15. `found_objects.py status` prints all three.
+  If `plan.md` §15 says the list is incomplete, the line says so too.
 - A map without objects has a row per area of §9 except `none`: what was found, confidence, source. An area
   with nothing found says so.
 - In decision the table is "Options"; when §3 names `Objects:`, the same line stands under it.
