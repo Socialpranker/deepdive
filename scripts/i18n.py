@@ -32,6 +32,7 @@ HEADINGS: dict[str, dict[str, list[str]]] = {
     },
     "source_card": {"ru": ["Разбор"], "en": ["Analysis"], "zh": ["分析"]},
     "not_opened": {"ru": ["Не открылось:"], "en": ["Not opened:"], "zh": ["未能打开："]},
+    "found": {"ru": ["Что нашлось"], "en": ["What was found"], "zh": ["找到了什么"]},
     "do": {"ru": ["Делать"], "en": ["Do"], "zh": ["应做"]},
     "dont": {"ru": ["Не делать"], "en": ["Don't"], "zh": ["不应做"]},
     "what_changes_decision": {

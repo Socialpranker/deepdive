@@ -27,8 +27,10 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 import build_report as br
+import found_objects
 import i18n
 import report_charts
+import validate_phases as vp
 
 READOUT = "readout.md"
 
@@ -319,11 +321,18 @@ DROPPED_STATUS = {"dropped", "rejected", "removed"}
 LEDGER_ID = re.compile(r"(?<![A-Za-z0-9_])(?:CL|H|R|N)\d+(?![A-Za-z0-9_])")
 JARGON = {
     "ru": re.compile(
-        r"\b(?:вилк\w*|contested|triangulated|faithfulness|credibility|claim\w*|ledger|леджер\w*)\b",
+        r"\b(?:вилк\w*|contested|triangulated|faithfulness|credibility|claim\w*|ledger|леджер\w*"
+        r"|дословн\w*\s+цитат\w*|цитат\w*\s+дословн\w*|карточк\w*\s+источник\w*|разбор\w*\s+карточк\w*"
+        r"|источник\w*\s+(?:этого\s+)?прогона|(?:в\s+)?этом\s+прогоне|этот\s+прогон|в\s+прогон\w*\s+не"
+        r"|прогон\w*\s+не\s+(?:оценив|провер|собир|иска|открыва|чита|наш[леё]|изуч)\w*)\b",
         re.I,
     ),
-    "en": re.compile(r"\b(?:forks?|ledger|claim\s+id|triangulated)\b", re.I),
-    "zh": re.compile("分叉|台账|三角验证"),
+    "en": re.compile(
+        r"\b(?:forks?|ledger|claim\s+id|triangulated|verbatim\s+quotes?|source\s+cards?"
+        r"|sources\s+(?:of|in)\s+this\s+run|this\s+run\s+(?:did|has|could)\s+not)\b",
+        re.I,
+    ),
+    "zh": re.compile("分叉|台账|三角验证|逐字引文|来源卡|本次运行中?(?:未|没有)"),
 }
 
 FRONTMATTER = re.compile(r"\A---\n(.*?)\n---\n", re.S)
@@ -401,9 +410,9 @@ def human_refs(body: str, sources: dict[str, dict]) -> tuple[str, list[str]]:
 # жанры переписывал бы карту рынка в пять «находок» — ровно тот шаблонный текст,
 # от которого уходим.
 FRAME = ["answer", "do", "dont", "what_changes_decision", "unknowns"]
-# WHY: обзор (цель `map` в plan.md §3) не подводит к выбору. Пока эти разделы были обязательны,
-# советы писались ради проверки, а читатель принимал их за вывод исследования.
-OPTIONAL_IN_MAP = {"do", "dont", "what_changes_decision"}
+# WHY: обзор и проверка утверждения (цели `map` и `check` в plan.md §3) не подводят к выбору. Пока эти
+# разделы были обязательны, советы писались ради проверки, а читатель принимал их за вывод исследования.
+ADVICE = {"do", "dont", "what_changes_decision"}
 GENRES: dict[str, list[str]] = {
     "decision": ["options", "against"],
     "landscape": ["map", "white_space", "against"],
@@ -427,16 +436,6 @@ CARD_RULES = [
     ("findings", 3, "finding", "conf"),
     ("map", 4, "player", None),  # ### — категория карты, #### — игрок
 ]
-
-
-PURPOSE_FIELD = re.compile(r"^\s*(?:[-*]\s*)?\**Purpose\**\s*[:：]\s*\**\s*(decide|check|map)(?![a-z])", re.I | re.M)
-
-
-def plan_purpose(run: Path) -> str | None:
-    """Цель из plan.md §3; None, если плана или строки нет. Незаполненный шаблон читается как decide."""
-    plan = run / "plan.md"
-    m = PURPOSE_FIELD.search(plan.read_text(encoding="utf-8")) if plan.is_file() else None
-    return m.group(1).lower() if m else None
 
 
 def genre_of(meta: dict, run: Path) -> str:
@@ -474,15 +473,19 @@ def section_body(sections: dict[str, str], key: str) -> str:
     return next((v for k, v in sections.items() if starts_with_heading(k, key)), "")
 
 
+def needs_found_table(plan: str, genre: str) -> bool:
+    return genre != "decision" and (found_objects.has_objects(plan) or found_objects.plan_purpose(plan) == "map")
+
+
 def lint_structure(
-    md: str, genre: str, lang: str | None = None, strict_lang: bool = False, purpose: str | None = None
+    md: str, genre: str, lang: str | None = None, strict_lang: bool = False, plan: str = ""
 ) -> list[str]:
     """`strict_lang`: `lang` is declared in plan.md, so a section in another language is a problem."""
     lang = lang or i18n.detect_lang(md)
     sections = h2_sections(md)
     problems = []
-    optional = OPTIONAL_IN_MAP if purpose == "map" else set()
-    for need in FRAME + GENRES[genre]:
+    optional = ADVICE if found_objects.plan_purpose(plan) in ("map", "check") else set()
+    for need in FRAME + GENRES[genre] + ["found"] * needs_found_table(plan, genre):
         names = [n for n in sections if starts_with_heading(n, need)]
         if not names and need not in optional:
             problems.append(f'{genre}: missing section "{i18n.heading(need, lang)}"')
@@ -508,6 +511,49 @@ def lint_structure(
                 f'landscape: section "{i18n.heading("map", lang)}" has no players (####) under categories (###)'
             )
     return problems
+
+
+TABLE_RULE = re.compile(r"[|\s:-]*-[|\s:-]*")
+MAX_ROWS_ASKED = 12
+
+
+def table_rows(body: str) -> list[str]:
+    rows = []
+    for line in (x.strip() for x in body.splitlines() if x.lstrip().startswith("|")):
+        if TABLE_RULE.fullmatch(line):
+            rows = rows[:-1]  # WHY: the line above the rule is the header, not a finding
+        else:
+            rows.append(line)
+    return rows
+
+
+# WHY: до 23.12.2026 таблица была на 17 страницах из 41. На остальных найденное лежало россыпью по тексту,
+# и читатель не видел ни сколько всего нашлось, ни что из этого никто не открывал.
+def lint_found(run: Path, md: str, genre: str, lang: str, plan: str) -> list[str]:
+    objects = found_objects.has_objects(plan)
+    key = "options" if genre == "decision" else "found"
+    sections = h2_sections(md)
+    name = next((n for n in sections if starts_with_heading(n, key)), None)
+    if name is None or not (objects or needs_found_table(plan, genre)):
+        return []
+    problems = found_objects.missing_from_page(run, sections[name]) if objects else []
+    if key == "found":
+        rows = table_rows(sections[name])
+        if objects:
+            each = "direct object somebody read about"
+            asked = sum(bool(o["source"]) for o in found_objects.load(run) if o["fit"] == "direct")
+        else:
+            each = "area of plan.md §9"
+            asked = len(vp.rows_to_search(plan))
+        need = max(1, min(asked, MAX_ROWS_ASKED))
+        if len(rows) < need:
+            problems.append(f"has a table of {len(rows)} rows, needs ≥{need}: one per {each}")
+        for row in rows:
+            if not re.search(r"\[s\d{2,3}\]", row) and (objects or not vp.NOTHING_FOUND_RE.search(row)):
+                problems.append(f"has a row without a source: {row[:60]}")
+        if list(sections).index(name) != 1:
+            problems.append(f'does not stand right after "{i18n.heading("answer", lang)}"')
+    return [f'section "{i18n.heading(key, lang)}" {why}' for why in problems]
 
 
 HEADING_SPLIT = re.compile(r"(?=<h[234][\s>])")
@@ -908,8 +954,11 @@ def build(run: Path, formats: set[str], strict: bool = True) -> dict:
     build_dir.mkdir(parents=True, exist_ok=True)
 
     genre = genre_of(meta, run)
-    problems = lint_readout(text, lang) + lint_structure(
-        text, genre, lang, strict_lang=declared is not None, purpose=plan_purpose(run)
+    plan = (run / "plan.md").read_text(encoding="utf-8") if (run / "plan.md").is_file() else ""
+    problems = (
+        lint_readout(text, lang)
+        + lint_structure(text, genre, lang, strict_lang=declared is not None, plan=plan)
+        + lint_found(run, text, genre, lang, plan)
     )
     body_md = build_dir / "_readout_body.md"
     body_md.write_text(text, encoding="utf-8")

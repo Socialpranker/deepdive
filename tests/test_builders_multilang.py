@@ -214,6 +214,10 @@ def test_jargon_list_follows_the_run_language():
     assert rd.lint_readout("Вилка 2 и ledger.", "ru")
     assert rd.lint_readout("We fork the repository and claim nothing.", "ru") != rd.lint_readout("...", "ru")
     assert rd.lint_readout("Plain prose with claims and sources.", "en") == []
+    assert rd.lint_readout("Дословной цитаты в источниках этого прогона нет.", "ru")
+    assert rd.lint_readout("This run did not check the price.", "en")
+    assert rd.lint_readout("本次运行未核查价格。", "zh")
+    assert rd.lint_readout("Прогон тестов занял час, красная команда нашла дыру.", "ru") == []
 
 
 PAGE_LABELS = {

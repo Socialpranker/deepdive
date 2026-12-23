@@ -39,6 +39,7 @@ understandable by swapping words. Order:
 1. Reread `plan.md` §0 "Request verbatim" and write `readout.md` from the template below, using the
    technical report and `memo.md`. The first sentence of the "Answer" answers the question asked
    with the user's conditions, rather than retelling what was found.
+   "Only", "nobody" and "empty" name their base: "of 44 apps found, 12 read, none does both".
    The claims are the same ones that passed verify; no new facts appear here.
    A claim with a `[sNN]` reference contains only what is in that source's quote:
    a detail from elsewhere gets its own reference or goes. In the eval of 02.12.2026 a review of
@@ -70,10 +71,19 @@ date: 2026-09-29
 ---
 
 ## Answer
-2–3 sentences: what was found out and what to do about it (a map: which areas to look at first). The last line — "Confidence: high | medium | low — why".
+2–3 sentences. The first one is the answer: to "what is there", how many were found and the closest ones
+by name; to "which one", the pick and its condition; to "is it true", the verdict.
+The last line — "Confidence: high | medium | low — why".
 
-## Do               ← in a map this section and the next two are optional
-- An action — and why [sNN].
+## What was found      ← when §3 names `Objects:` or the purpose is `map`; in decision "Options" does its job
+| App | What it takes in | Reminds | Works on | How widely used |
+|---|---|---|---|---|
+| Name [s01] | links, screenshots | by date | iOS, Android | 3,500 ratings, 4.7 |
+
+Found 44, read 12. Close to the question but not read: Alpha, Beta, Gamma.
+
+## Do                  ← this section and the next two: only for the purpose `decide` or if the request asks for advice
+- An action of the reader — and why [sNN]. "Study X further" is not one: a page that answers X was read in the closing round.
 
 ## Don't
 - What not to do — and why [sNN]: what the data advises against.
@@ -93,8 +103,8 @@ Where it is a forecast or our framing — say so.
 ### <Counterargument as a statement> {.contested claims="CL6"}
 Who thinks so and why [s67].
 
-## What we don't know
-- A gap — and the cheapest way to close it (a measurement, a quote, an interview), with a price in hours or money.
+## What we don't know   ← only the rows of `findings/closing.csv` that stayed open
+- A gap, what was tried, and the cheapest way to close it (a measurement, a quote, an interview), with a price in hours or money.
 
 ## Glossary            ← only if the term cannot be avoided
 ```
@@ -102,13 +112,31 @@ Who thinks so and why [s67].
 ### Frame + core by genre
 
 The template above is the frame and the core of `custom`. **The frame is common to all genres** — "Answer",
-"Do", "Don't", "What would change the decision", "What we don't know" and (except validation)
-"What argues against". The frame is checked by `build_readout.py` (`lint_structure`).
-If the purpose in `plan.md` §3 is `map`, "Do", "Don't" and "What would change the decision" are
-optional: nobody asked for a choice, and advice written to pass the check reads as a finding of the
-research. Write them only if the request asks for advice.
-This is a layer of trust: any report reads the same way. **The core is by genre**: what
-the reader opens a report of this genre for. One template for all genres would rewrite
+"What we don't know" and (except validation) "What argues against". This is a layer of trust: any report
+reads the same way. Two parts of the frame depend on `plan.md` §3; `build_readout.py` checks all of it
+(`lint_structure`, `lint_found`).
+
+**"What was found"** is mandatory when §3 names `Objects:` or the purpose is `map`. It stands right after the
+"Answer": the reader came for this table, and prose about ten apps hides how many there are and which
+ones nobody opened.
+
+- Rows: the direct objects that were read, the closest and most used first (the build asks for all of them up to
+  12), then the adjacent ones that matter. `[sNN]` stands next to the name.
+- Columns: 3–6 things the question asks about, one of them how widely the object is used (`weight` in
+  `found.csv`). A cell without data says "not stated"; an empty one reads as "no".
+- Under the table one line: how many were found (direct and adjacent), how many read, and the direct ones nobody
+  read, by name, or their number if there are more than 15. `found_objects.py status` prints all three.
+- A map without objects has a row per area of §9 except `none`: what was found, confidence, source. An area
+  with nothing found says so.
+- In decision the table is "Options"; when §3 names `Objects:`, the same line stands under it.
+
+The cards of the core say what the table means; they do not retell its cells.
+
+**"Do", "Don't" and "What would change the decision"** are mandatory only for the purpose `decide`. With `map` and
+`check` nobody asked for a choice, and advice written to pass a check reads as a finding of the research:
+write them only if the request asks for advice.
+
+**The core is by genre**: what the reader opens a report of this genre for. One template for all genres would rewrite
 a market map into five "findings" and lose the options table — verified on the Skeleton v4
 run: the most useful part disappeared, the table of candidates.
 
@@ -118,7 +146,7 @@ In the eval of 02.12.2026 a review of vector DBs missed S3 Vectors, Oracle and A
 and a CDC comparison dismissed Debezium in one phrase, and the judges noted this in both.
 
 The genre is taken from `genre:` in the frontmatter, otherwise from the name of the technical report.
-The core is placed **between** "What would change the decision" and "What argues against".
+The core is placed right before "What argues against".
 
 | Genre | Mandatory core | Cards | Label on the card |
 |---|---|---|---|
@@ -138,13 +166,16 @@ items of the evidence base ("→ option 2"); the attribute is not visible to the
 
 **The build fails (strict) if** the text for a human contains ledger codes (`CL`,
 `H`, `R`, `N` with a number), service words of the skill (fork [вилка], contested, triangulated,
-faithfulness, credibility, claim, ledger [леджер]); there is no mandatory frame section or genre core; in
+faithfulness, credibility, claim, ledger [леджер]) or the checker's words (verbatim quote [дословная цитата],
+source card [карточка источника], sources of this run [источники прогона]): say what is known or not known about the
+subject; there is no mandatory frame section or genre core; "What was found" is not the second section, has fewer
+rows than it should, a row without a source, or no count of what was found and not read; in
 decision there is no options table; in landscape there are no players on the map; a card has no
 mandatory label or no `[sNN]`; a link leads to a nonexistent source.
 
 ### What ends up where
 
-- **HTML page:** title → answer → what would change the decision → genre core → against →
+- **HTML page:** title → answer → what was found → advice, if it was asked for → genre core → against →
   what we don't know. In landscape — only the key players (`{.key}`). At the end a collapsed "For specialists" block: how the research was done and
   the source index. A source number in the text is a superscript link, on hover
   the title, author and date.

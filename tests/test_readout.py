@@ -321,6 +321,45 @@ def test_frame_is_required_for_every_genre():
         assert any("Чего не знаем" in p for p in problems), genre
 
 
+FOUND_MD = (
+    "## Ответ\n\nНашлось три. Уверенность: средняя.\n\n"
+    "## Что нашлось\n\n| Приложение | Напоминает |\n|---|---|\n| Альфа | да [s01] |\n| Бета | нет [s02] |\n\n"
+    "Нашли 4, разобрали 2. Не разобрали: Гамма.\n\n## Чего не знаем\n\n- в\n"
+)
+
+
+def test_what_was_found_is_a_table_right_after_the_answer(tmp_path):
+    fits = {"Альфа": ("direct", "s01"), "Бета": ("direct", "s02"), "Гамма: заметки": ("direct", ""), "Дельта": ("adjacent", "")}
+    write_csv(tmp_path / "found.csv", [
+        {"id": f"O{i}", "name": n, "url": f"https://a.example/{i}", "fit": fit, "source": source}
+        for i, (n, (fit, source)) in enumerate(fits.items(), 1)
+    ])
+    plan = "## 3. Purpose\n- **Purpose:** {}\n- **Objects:** {}\n\n## 9. Design\n| Q1 | a | b | direct |\n| Q2 | a | b | none |\n"
+    apps = plan.format("**map**", "приложения, которые напоминают")
+
+    def lint(md, plan=apps):
+        return rd.lint_found(tmp_path, md, "custom", "ru", plan)
+
+    assert lint(FOUND_MD) == []
+    needed = [p for p in rd.lint_structure(FOUND_MD, "custom", plan=apps)]
+    assert len(needed) == 2 and "Находки" in needed[0] and "Что говорит против" in needed[1]
+    assert any("Что нашлось" in p for p in rd.lint_structure(FRAME_MD, "custom", plan=apps))
+    assert any("Делать" in p for p in rd.lint_structure(FOUND_MD, "custom", plan=plan.format("decide", "приложения")))
+    for old, new, why in (
+        ("| Бета | нет [s02] |\n", "", "1 rows, needs ≥2"),
+        ("нет [s02]", "нет", "row without a source"),
+        ("Нашли 4", "Нашли много", "4 in found.csv"),
+        ("Не разобрали: Гамма.", "", "Гамма"),
+        ("## Что нашлось", "## Делать\n\n- д\n\n## Что нашлось", "right after"),
+    ):
+        assert any(why in p for p in lint(FOUND_MD.replace(old, new))), why
+
+    areas = plan.format("map", "- области, а не вещи")
+    assert lint(FOUND_MD, areas) == []
+    assert lint(FOUND_MD.replace("нет [s02]", "искали, не нашли"), areas) == []
+    assert lint(FOUND_MD, plan.format("check", "-")) == [] == lint(FRAME_MD, "")
+
+
 def test_each_genre_demands_its_core():
     cores = {"decision": "Варианты", "landscape": "Карта", "validation": "Доводы за",
              "explainer": "Как устроено", "qa": "Вопросы", "custom": "Находки"}

@@ -27,6 +27,7 @@ Write the first column of your language exactly. The gates in `validate_phases.p
 | adversarial_review | Adversarial review | Adversarial review | 对抗审查 |
 | source_card | Разбор | Analysis | 分析 |
 | not_opened (line marker) | Не открылось: | Not opened: | 未能打开： |
+| found | Что нашлось | What was found | 找到了什么 |
 | do | Делать | Do | 应做 |
 | dont | Не делать | Don't | 不应做 |
 | what_changes_decision | Что поменяет решение | What would change the decision | 什么会改变决策 |
@@ -66,6 +67,7 @@ A card in `readout.md` starts with its label and a colon, for example `**Option:
 These are in `WORDS` in `scripts/i18n.py`; write them in your language where the instructions ask for them.
 
 - Hypothesis table header: `| Гипотеза | Вердикт | Опора |`, `| Hypothesis | Verdict | Support |`, `| 假设 | 判定 | 依据 |`. Areas of a map: `| Область | Статус | Опора |`, `| Area | Status | Support |`, `| 领域 | 状态 | 依据 |`.
+- A plan row or a table row with nothing found says «искали, не нашли», "searched, nothing found", "未找到".
 - A default pick in the answer is named as one: «по умолчанию берите X», "go with X by default", "默认选 X". A condition that flips it starts with «если», "if/unless/when", "如果/除非".
 - A `quota_waiver:` line in `plan.md` never gives money as the reason; the gate rejects «бюджет», "budget", "cost", "预算", "成本" there.
 - An appendix that overrides the text says so: «поправки ниже имеют приоритет над текстом», "the corrections below take precedence over the text", "以下更正为准".
