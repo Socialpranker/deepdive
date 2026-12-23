@@ -376,7 +376,11 @@ research/<topic-slug>/
 │   └── question_fit.json                # Layer 5 — answer vs the verbatim request
 ├── memo.md                              # One-page decision memo (always)
 ├── application.md                       # Decision walkthrough verdict (always)
-└── 2026-05-21_decision.md               # Final report
+├── 2026-05-21_decision.md               # Final report
+├── readout.md                           # The same answer in plain words, for people
+├── figures.csv                          # Its drawings: a form and rows of numbers.csv
+├── 2026-05-21_<topic-slug>.html         # The page people read, built from the two above
+└── 2026-05-21_<topic-slug>_full.pdf     # That page plus every claim and source (also .docx)
 ```
 
 Final report structure (assembled from the blocks chosen in plan.md):

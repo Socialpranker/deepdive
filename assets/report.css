@@ -8,13 +8,18 @@
   --muted: #6f6a62;
   --rule: #d8d2c6;
   --accent: #0072a8;
-  --warn: #c9560c;
   --serif: Charter, "Iowan Old Style", Georgia, "Times New Roman", serif;
   --sans: "Avenir Next", "Helvetica Neue", Helvetica, Arial, sans-serif;
 
   --measure: 62ch;           /* колонка 60–75 знаков */
   --margin-col: 15rem;       /* поле Тафти под сноски и рисунки */
   --gutter: 2.2rem;
+
+  /* то, что берет assets/figures.css */
+  --mark: var(--accent); --off: #ddd8cc; --mut: var(--muted); --line: var(--rule); --dash: #6f6a62;
+  --head: "Helvetica Neue", Helvetica, Arial, sans-serif; --fig-title: 13pt;
+  /* WHY: ems() в report_charts.py меряет узкий шрифт человеческой страницы, здесь «%» шире в 1,32 раза */
+  --broad: 1.32;
 }
 
 @page { size: A4; margin: 20mm 16mm 18mm 16mm; }
@@ -31,39 +36,23 @@ body {
   line-height: 1.62;
   -webkit-font-smoothing: antialiased;
   hanging-punctuation: first last;
+  overflow-wrap: break-word;
 }
 
 /* ── Сетка: текстовая колонка + поле ─────────────────────────────── */
 
 .doc { max-width: calc(var(--measure) + var(--gutter) + var(--margin-col)); margin: 0 auto; }
 
-section, .lede, .panel, figure, table, h1, h2, h3, p, ul, ol, blockquote {
+section, .lede, figure, table, h1, h2, h3, p, ul, ol, blockquote {
   max-width: var(--measure);
 }
 
-/* ── Титул ───────────────────────────────────────────────────────── */
-
-.title-block { padding: 3.5rem 0 1.6rem; border-bottom: 1px solid var(--rule); margin-bottom: 2rem; }
-h1 {
-  font-size: 30pt; line-height: 1.12; font-weight: 400;
-  letter-spacing: -0.015em; margin: 0 0 0.7rem;
-}
-.subtitle { font-size: 13pt; color: var(--muted); margin: 0 0 1.4rem; font-style: italic; }
-.byline { font-family: var(--sans); font-size: 8.5pt; color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; }
-
-/* ── Панель доверия (F10) ────────────────────────────────────────── */
-
-.panel {
-  font-family: var(--sans); font-size: 9pt; line-height: 1.5;
-  border: 1px solid var(--rule); border-left: 3px solid var(--accent);
-  padding: 0.85rem 1.1rem; margin: 0 0 2.4rem; color: var(--ink);
-}
-.panel b { font-weight: 600; }
-.panel .axes { display: flex; flex-wrap: wrap; gap: 0 1.4rem; margin-top: 0.35rem; color: var(--muted); }
-.panel .flag { color: var(--warn); }
-
 /* ── Заголовки: размер и ритм, не цвет и не вес 800 ──────────────── */
 
+h1 {
+  font-size: 30pt; line-height: 1.12; font-weight: 400;
+  letter-spacing: -0.015em; margin: 3.5rem 0 0.7rem;
+}
 h2 {
   font-size: 17pt; font-weight: 400; line-height: 1.25;
   margin: 2.8rem 0 0.2rem; letter-spacing: -0.01em;
@@ -100,14 +89,6 @@ p { margin: 0 0 0.85rem; }
   padding-left: 0.1em; white-space: nowrap;
 }
 
-/* ── Уверенность: носитель — засечка, не цвет ────────────────────── */
-
-.conf { font-family: var(--sans); font-size: 7.5pt; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
-.conf::before { content: ""; display: inline-block; width: 0.5rem; height: 0.5rem; margin-right: 0.3rem; vertical-align: 0.02em; border: 1px solid var(--muted); }
-.conf.high::before { background: var(--ink); border-color: var(--ink); }
-.conf.medium::before { background: linear-gradient(90deg, var(--muted) 50%, transparent 50%); }
-.conf.low::before { background: transparent; }
-
 /* ── Рисунки ─────────────────────────────────────────────────────── */
 
 figure { margin: 1.9rem 0; break-inside: avoid; }
@@ -120,7 +101,7 @@ figcaption {
   font-family: var(--sans); font-size: 8.5pt; line-height: 1.45; color: var(--muted);
   margin-top: 0.5rem; padding-top: 0.4rem; border-top: 1px solid var(--rule);
 }
-figcaption b { color: var(--ink); font-weight: 600; }
+figcaption b, figcaption .cap { color: var(--ink); }
 
 /* ── Таблицы: линии только горизонтальные ───────────────────────── */
 
@@ -157,70 +138,18 @@ tr.gap td { color: var(--muted); font-style: italic; }
   /* Chrome красит фон только внутри полей @page — тонированный лист выходит
      в белой рамке. На бумаге тон даёт сама бумага. */
   body { padding: 0; font-size: 10.5pt; background: #fff; }
-  details.specialist > * { display: block; }
   .sidenote { font-size: 7.5pt; }
   h2 { break-after: avoid; }
   figure, table, .callout { break-inside: avoid; }
   a { color: inherit; text-decoration: none; }
 }
 
-/* ── Человеческая версия: карточки находок ───────────────────────── */
-
-.title-block .subtitle { font-style: normal; }
-.card {
-  max-width: var(--measure);
-  border-top: 1px solid var(--rule);
-  padding: 1.1rem 0 0.4rem; margin: 0 0 0.6rem;
-  break-inside: avoid;
+@media screen and (max-width: 1000px) {
+  table { display: block; overflow-x: auto; }
 }
-.card h3 { margin: 0.35rem 0 0.45rem; font-size: 13pt; line-height: 1.35; }
-.card-meta { display: flex; gap: 1rem; align-items: baseline; }
-.card-n { font-family: var(--sans); font-size: 7.5pt; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
-.conf.contested::before { background: var(--warn); border-color: var(--warn); }
-.conf.contested { color: var(--warn); }
-
-sup.refs { font-family: var(--sans); font-size: 7.5pt; line-height: 0; white-space: nowrap; }
-sup.refs a { color: var(--accent); text-decoration: none; font-weight: 600; }
-
-/* ── Доказательная база ──────────────────────────────────────────── */
-
-.lead-note { color: var(--muted); font-size: 10pt; }
-.ev {
-  max-width: var(--measure);
-  display: grid; grid-template-columns: 2.2rem 1fr; column-gap: 0.4rem;
-  padding: 0.55rem 0; border-bottom: 1px solid var(--rule);
-  break-inside: avoid;
-}
-.ev > p { grid-column: 2; margin: 0; }
-.ev-n { grid-row: 1 / span 3; font-family: var(--sans); font-size: 8.5pt; color: var(--muted); font-variant-numeric: tabular-nums; padding-top: 0.2rem; }
-.ev-head { font-size: 11pt; }
-.ev-detail { font-size: 10pt; color: var(--ink); margin-top: 0.15rem !important; }
-.ev-meta, .ev-to { font-family: var(--sans); font-size: 8pt; color: var(--muted); }
-.ev-meta a { color: var(--accent); text-decoration: none; font-weight: 600; }
-.ev-to { margin-left: 0.4rem; white-space: nowrap; }
-table.numbers { break-inside: auto; }
-table.numbers tr { break-inside: avoid; }
-table.numbers td.num b { font-size: 11pt; white-space: nowrap; }
-
-/* ── Указатель источников и блок для специалиста ─────────────────── */
-
-.index { font-size: 9.5pt; max-width: var(--measure); display: grid; grid-template-columns: 2.2rem 1fr; gap: 0.5rem 0.4rem; }
-.index dt { font-family: var(--sans); font-size: 8.5pt; font-weight: 600; color: var(--accent); padding-top: 0.15rem; }
-.index dd { margin: 0; color: var(--muted); font-family: var(--sans); font-size: 8.5pt; line-height: 1.45; }
-.index dd b { font-family: var(--serif); font-size: 10pt; font-weight: 400; color: var(--ink); }
-.index a { color: var(--accent); }
-
-details.specialist { max-width: var(--measure); margin: 3rem 0 0; border-top: 1px solid var(--ink); padding-top: 0.8rem; }
-details.specialist summary { font-family: var(--sans); font-size: 9pt; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); cursor: pointer; }
 
 @media (max-width: 640px) {
   body { padding: 0 16px 3rem; font-size: 11pt; }
   h1 { font-size: 22pt; }
   .sidenote { float: none; width: auto; margin: 0.3rem 0 0.9rem; display: block; }
-  table { display: block; overflow-x: auto; }
 }
-
-/* Игрок на карте landscape — компактнее находки: их десятки */
-.card.player { padding: 0.7rem 0 0.2rem; }
-.card h4 { margin: 0.25rem 0 0.3rem; font-size: 11.5pt; font-weight: 600; }
-.card.player p { font-size: 10pt; margin-bottom: 0.4rem; }
