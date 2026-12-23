@@ -211,7 +211,7 @@ NUMBERS_CORE = (
     "sources",
     "as_of",
 )
-NUMBERS_OPTIONAL = ("label",)
+NUMBERS_OPTIONAL = ("label", "members")
 # LLM-judge verdict files: one shape, so faithfulness is comparable across runs
 # (audit: 0.26–1.0 across runs was not comparable — each run invented its own form).
 VERDICT_FILES = {
