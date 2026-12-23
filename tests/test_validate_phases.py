@@ -970,8 +970,12 @@ def test_remediation_fixed_in_body_passes(tmp_path):
     d = make_run(tmp_path, mode="medium", phases=FULL_SET)
     fixed = DRAFT.replace("ставки Fivetran нет", "порядок ~500 USD/1M MAR [s28]").replace(
         "ставки нет", "пример вендора 424.54 USD [s28]")
-    write_remediation(d, fixed + "\n## Adversarial review\n\n- HIGH-1 → §Ответ (TL;DR), §Цена: ставка из примера\n")
+    review = "\n## Adversarial review\n\n- HIGH-1 → §Ответ (TL;DR), §Цена: ставка из примера\n"
+    write_remediation(d, fixed + review)
     assert remediation_msgs(d) == ([], [])
+    in_subsection = DRAFT.replace("ставки нет\n", "ставки нет\n\n### Вендор\n\nпример 424.54 USD [s28]\n")
+    write_remediation(d, in_subsection + review.replace("§Ответ (TL;DR), ", ""))
+    assert remediation_msgs(d)[0] == []
 
 
 def test_remediation_appendix_fails(tmp_path):

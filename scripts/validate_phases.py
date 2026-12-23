@@ -654,11 +654,20 @@ FIX_TARGET_RE = re.compile(r"§\s*([^§|:：\n]+?)\s*(?=[,，]\s*§|[§|:：\n]|
 
 def _sections(text: str) -> dict[str, str]:
     parts = re.split(r"^(#{2,3} .+)$", text, flags=re.MULTILINE)
-    return {h.lstrip("# ").strip().casefold(): body for h, body in zip(parts[1::2], parts[2::2])}
+    sections: dict[str, str] = {}
+    parent = ""
+    for heading, body in zip(parts[1::2], parts[2::2]):
+        name = heading.lstrip("# ").strip().casefold()
+        sections[name] = body
+        if heading.startswith("### ") and parent:
+            sections[parent] += heading + body
+        else:
+            parent = name
+    return sections
 
 
 def _same(a: str | None, b: str | None) -> bool:
-    return a is not None and b is not None and a.split() == b.split()
+    return a is not None and b is not None and a.replace("ё", "е").split() == b.replace("ё", "е").split()
 
 
 def _find_section(sections: dict[str, str], target: str) -> str | None:
