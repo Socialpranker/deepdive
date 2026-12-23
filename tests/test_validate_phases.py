@@ -10,6 +10,7 @@ import pytest
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "scripts"))
 
+import closing_round as cr  # noqa: E402
 import found_objects as fo  # noqa: E402
 import validate_phases as vp  # noqa: E402
 
@@ -999,6 +1000,30 @@ def test_remediation_open_questions_and_tldr_warning(tmp_path):
     errs, warns = remediation_msgs(d)
     assert errs == []
     assert any("ответ (tl;dr)" in w for w in warns)
+
+
+def test_closing_round_covers_every_gap_the_critics_named(tmp_path, monkeypatch):
+    d = make_run(tmp_path, mode="medium", phases=FULL_SET)
+    write_remediation(d, DRAFT, log="HIGH-1 Skeptic: ставка есть\nMED-2 Gap-hunter: нет реестра\n")
+    snapshot = d / "findings" / "draft_pre_remediation.md"
+    snapshot.write_text(DRAFT + "\n## Открытые вопросы\n\n- **OQ1.** Сколько банков в реестре?\n  - Type: x\n", encoding="utf-8")
+
+    def errors() -> str:
+        return " | ".join(e for e in run_validate(d, "medium").errors if "closing.csv" in e)
+
+    def mark(lines: str) -> None:
+        monkeypatch.setattr(sys, "stdin", io.StringIO(lines))
+        cr.cmd_mark(d)
+
+    assert "name 2 gaps" in errors()
+    cr.cmd_init(d)
+    mark("HIGH-1 | page | closed | s77\nOQ-1 | page | over the cap\nMED-2 | people\n")
+    assert "HIGH-1: closed by 's77', no such file" in errors() and "after 0 pages" in errors() and "MED-2" not in errors()
+
+    mark("HIGH-1 | page | closed | s01\nOQ-1 | page | not found | | http://x/register\n")
+    cr.cmd_init(d)
+    assert errors() == ""
+    assert cr.load(d)["OQ-1"]["gap"] == "OQ1. Сколько банков в реестре?"
 
 
 def test_remediation_gate_skips_shallow(tmp_path):

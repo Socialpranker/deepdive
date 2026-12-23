@@ -46,6 +46,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check_source_quotes  # noqa: E402
+import closing_round  # noqa: E402
 import found_objects  # noqa: E402
 import i18n  # noqa: E402
 import phases_manifest  # noqa: E402
@@ -638,8 +639,7 @@ def check_not_opened_in_memo(d: Path, r: Report) -> None:
               f"the run language is {lang} (plan.md `lang:`) — references/languages.md")
 
 
-PRE_REMEDIATION = "findings/draft_pre_remediation.md"
-HIGH_ID_RE = re.compile(r"^\W*(?:HIGH|H)-(\d+)\b", re.MULTILINE)
+PRE_REMEDIATION = closing_round.PRE_REMEDIATION
 REVIEW_HEADING_RE = re.compile(
     "|".join(map(re.escape, i18n.all_forms("adversarial_review"))) + r"|ремедиац|red team", re.IGNORECASE
 )
@@ -673,7 +673,9 @@ def check_remediation_in_body(d: Path, mode: str, r: Report) -> None:
         # N6 (2026-10-28) kept no log, so nothing below could check its remediation.
         r.err("findings/redteam_<date>.md missing — red team triage log (adversarial_pass.md)")
         return
-    highs = sorted(set(HIGH_ID_RE.findall(logs[-1].read_text(encoding="utf-8"))), key=int)
+    for problem in closing_round.problems(d):
+        r.err(problem)
+    highs = [gap_id.removeprefix("HIGH-") for gap_id in closing_round.findings(logs[-1].read_text(encoding="utf-8"), "HIGH")]
     if not highs:
         return
     report = dated[-1]

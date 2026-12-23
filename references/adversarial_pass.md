@@ -35,8 +35,9 @@ All roles are one model family, so shared blind spots remain.
    - roles do NOT see each other (independent context).
    - model: `deepdive-redteam` (Opus, high) for medium and deep; shallow — R1 inline on `main`.
 4. Triage: merge defects, dedupe, severity (section 3). Log `findings/redteam_<date>.md`, one line per finding: `HIGH-1 <role>: <defect>`, `MED-2 …`, `LOW-3 …`. Then a snapshot of the draft: `cp <date>_<genre>.md findings/draft_pre_remediation.md`.
-5. Remediation — ONE round (a cap against an endless loop):
-   - HIGH → fix the body section where the wrong thesis stands, and every place where it is repeated (TL;DR/"Answer", the verdict table, confidence), — through a targeted follow-up search (Phase 4 only for these sub-questions) or an explicit caveat in the section itself.
+5. Closing round, then remediation — ONE of each (a cap against an endless loop):
+   - The closing round (`phases/p6_synthesis.md`, "Orchestration" step 4) reads the open pages that answer a HIGH or an open question, up to 10, and records every gap in `findings/closing.csv`.
+   - HIGH → fix the body section where the wrong thesis stands, and every place where it is repeated (TL;DR/"Answer", the verdict table, confidence), with what the round found. An explicit caveat in the section itself is for a gap the round tried and could not close, or one that needs money, people, a measurement or closed data.
    - MED → into counter-arguments / caveats.
    - LOW → optional.
    There is NO recursive red-teaming of the fixes; closing a HIGH is visible in the report diff.
@@ -117,7 +118,7 @@ R5 — Minority advocate (mandatory for deep, recommended for medium):
 
 | Severity | Criterion | Action |
 |---|---|---|
-| HIGH | a load-bearing thesis with <3 sources; OR overclaim; OR a strong unrefuted counter-finding | blocks the final → 1 round of follow-up search or an explicit caveat |
+| HIGH | a load-bearing thesis with <3 sources; OR overclaim; OR a strong unrefuted counter-finding | blocks the final → the closing round; a caveat only if it could not close the gap |
 | MED  | a secondary thesis with weak support; selection bias; an uncovered cost/stakeholder | into counter-arguments / caveats |
 | LOW  | wording, a weak hedge, a small gap | optional |
 
@@ -129,4 +130,4 @@ R5 — Minority advocate (mandatory for deep, recommended for medium):
 - refresh_targets.md: R2's counter-hypotheses → hypotheses-to-track.
 - claims.csv: HIGH defects about overclaim/<3 sources overlap with status ≠ triangulated — the red team may highlight a row that the gap wave (Phase 5) did not close.
 - R5 findings: a confirmed minority position → the `claims.csv` row is moved to `contested`, both positions go into the report with an explicit basis for the choice (see the dissent rule in `source_scoring.md`). If R5 showed that the majority reduces to one root or one discovery path, that is a HIGH: the status was issued by mistake, recompute the triangulation instead of appending a caveat. **Fixing the ledger to suit the report is not allowed in the reverse direction either:** lowering the `credibility` of the dissenting source so that the dissent rule does not fire is fitting.
-- R4 findings: a Decision Spec fork that cannot be resolved from the data (in a map: the step from §3 that cannot be taken with the table) → HIGH (targeted follow-up search or an explicit blocked); hedge language in memo/TL;DR → MED (make it concrete or move it to Open Questions). Phase 8 (`decision_walkthrough.md`) inherits unresolved R4 findings as candidates for `blocked` — the walkthrough must not "open" them again.
+- R4 findings: a Decision Spec fork that cannot be resolved from the data (in a map: the step from §3 that cannot be taken with the table) → HIGH (closing round, or an explicit blocked); hedge language in memo/TL;DR → MED (make it concrete or move it to Open Questions). Phase 8 (`decision_walkthrough.md`) inherits unresolved R4 findings as candidates for `blocked` — the walkthrough must not "open" them again.

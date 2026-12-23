@@ -51,7 +51,7 @@ Input source: the red team log from Phase 6 (`findings/redteam_<date>.md`). HIGH
 
 **What is inside:** A list of open questions with a type.
 
-Input source: the red team log from Phase 6 (`findings/redteam_<date>.md`). HIGH defects without closure → Open Questions.
+Input source: `findings/closing.csv` from Phase 6, the rows that were not closed. A question that an open page answers does not belong here: the closing round reads that page (`phases/p6_synthesis.md`, "Orchestration" step 4).
 
 **Anti-pattern:** "Much remains unclear" without specifics. An Open Q must be actionable for the next research.
 
@@ -63,8 +63,8 @@ Input source: the red team log from Phase 6 (`findings/redteam_<date>.md`). HIGH
 ## Open questions
 
 - **OQ1.** <specific question>
-  - Type: "no data" | "contradictory sources" | "a different expert is needed" | "methodologically hard"
-  - What would help: <type of source or approach>
+  - Type: "nobody publishes it" | "contradictory sources" | "needs people, money or a measurement" | "looked, not found"
+  - What would help: <who to ask, what to measure, what it costs>; for "looked, not found" also where we looked
 
 - **OQ2.** <question>
   - Type: ...
