@@ -40,7 +40,7 @@ Three `deepdive-scout` agents (Haiku, web search, no source files) in ONE messag
 2. the specialist who classifies the field: the sections of handbooks, reviews and professional societies, including the ones usually left out;
 3. whoever has to get it running: buy or build, connect, get permission, pay, maintain.
 
-**Do not show them the plan's rows.** On one plan (2026-12-23, equal searches) three scouts that saw the rows returned 16 "missing" ones, and all but one only refined what was there; three that did not see them named six areas the plan lacked.
+**Do not show them the plan's rows.** On one plan (2026-12-23, equal searches) three scouts that saw the rows returned 16 "missing" ones, and all but one only refined what was there; three that did not see them named six areas the plan lacked, and six again on a second plan.
 
 ```
 lang: <run language>
@@ -60,7 +60,7 @@ Do NOT save files. Do NOT collect sources.
 
 For decide ask for the options and the criteria that can flip the choice instead of areas; for check, for the ways the claim could turn out false.
 
-Compare the lists with §9 yourself. An area the plan lacks becomes a row, a part of a neighbouring row or a column while the sources last (`question_reframing.md` item 5); the rest go by name into "Not included" on the card, where the user can bring them back. `wrong_framing` → recheck the question and the boundary. Nothing goes into `sources/` or claims: a scout confirms nothing, it raises questions. No subagents → run two searches per viewpoint yourself, list the areas the results name, and note in §15 that no second eye looked at the plan.
+Compare the lists with §9 yourself, starting with the areas that two or three scouts named. An area the plan lacks becomes a row, a part of a neighbouring row or a column while the sources last (`question_reframing.md` item 5); the rest go by name into "Not included" on the card, where the user can bring them back. `wrong_framing` → recheck the question and the boundary. Nothing goes into `sources/` or claims: a scout confirms nothing, it raises questions. No subagents → run two searches per viewpoint yourself, list the areas the results name, and note in §15 that no second eye looked at the plan.
 
 ## Step 3 — The card
 
