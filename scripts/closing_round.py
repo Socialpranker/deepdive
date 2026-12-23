@@ -4,8 +4,8 @@ findings/closing.csv: what became of every gap the critics named, before the fin
 
 In 16 of 36 runs of October-December 2026 not one page was read after the critics' log, and
 about a quarter of the «what we don't know» items on the final pages asked for an open page:
-a register, a law, a price list. This round reads such pages; what money, people, a measurement
-or closed data would answer stays an open question.
+a register, a law, a price list. This round reads such pages. What money, people, a measurement
+or closed data would answer stays an open question, once a try has shown that no open page does.
 
     init     one row per HIGH of the last red-team log and per open question of the draft;
              run it after the snapshot findings/draft_pre_remediation.md:
@@ -17,7 +17,7 @@ or closed data would answer stays an open question.
                  HIGH-1 | text
                  HIGH-2 | page | closed | s31 | https://example.org/register
                  OQ-4 | page | not found | | https://example.org/prices, "x price list 2026"
-                 OQ-5 | people
+                 OQ-5 | people | | | "x pilot participants 2026"
     status   the rows and what is still to do; exit 1 while something is
 """
 
@@ -38,7 +38,8 @@ CLOSING = "findings/closing.csv"
 PRE_REMEDIATION = "findings/draft_pre_remediation.md"
 COLUMNS = ("id", "gap", "closes_by", "tried", "result", "source")
 PAGE = "page"
-CLOSES_BY = ("text", PAGE, "measurement", "people", "paid", "closed-data")
+TEXT = "text"
+CLOSES_BY = (TEXT, PAGE, "measurement", "people", "paid", "closed-data")
 CLOSED, OVER_CAP = "closed", "over the cap"
 RESULTS = (CLOSED, "not found", "not opened", OVER_CAP)
 PAGE_CAP = 10
@@ -50,8 +51,7 @@ HEADING_RE = re.compile(r"^(#{2,4}) +(.+)$")
 TOP_BULLET_RE = re.compile(r"^(?:[-*]|\d+[.)]) +(.+)$")
 SOURCE_FILE_RE = re.compile(r"^[sS]?(\d+)_")
 URL_RE = re.compile(r"https?://[^\s,;|]+")
-NO_PAGE_HOLDS_IT = ("measurement", "people")
-UNREAD_RE = re.compile(r"не\s+(?:про)?чита|непрочит|\bunread\b|\bnot\s+(?:been\s+)?read\b|未读|没有?读|未阅读|没有阅读", re.I)
+TRIED_RE = re.compile(r"https?://|«[^»]+»|\"[^\"]+\"|“[^”]+”|「[^」]+」")
 
 
 def last_log(run: Path) -> Path | None:
@@ -118,16 +118,18 @@ def new_row(gap_id: str, text: str) -> dict[str, str]:
 def row_problem(row: dict[str, str], source_numbers: set[int]) -> str:
     if row["closes_by"] not in CLOSES_BY:
         return f"closes_by is '{row['closes_by'] or 'empty'}', needs one of {', '.join(CLOSES_BY)}"
-    if row["closes_by"] in NO_PAGE_HOLDS_IT and UNREAD_RE.search(row["gap"]):
-        return f"closes_by is '{row['closes_by']}', but the gap says its sources were not read — mark it '{PAGE}' and open one"
-    if row["closes_by"] != PAGE or row["result"] == OVER_CAP:
+    if row["closes_by"] == TEXT or row["result"] == OVER_CAP:
         return ""
+    tried = TRIED_RE.search(row["tried"])
+    if row["closes_by"] != PAGE:
+        return "" if tried else (f"'{row['closes_by']}' with nothing tried — look for an open page first (a register, a law, a study), "
+                                 "then write its address or the query in quotes")
     if row["result"] not in RESULTS:
         return f"an open page may close it, result is '{row['result'] or 'empty'}' — read the page, then one of {', '.join(RESULTS)}"
     if row["result"] == CLOSED:
         numbers = {int(n) for n in re.findall(r"s(\d+)", row["source"])}
         return "" if numbers and numbers <= source_numbers else f"closed by '{row['source'] or 'nothing'}', no such file in sources/"
-    return "" if row["tried"] else f"'{row['result']}' without the address or query that was tried"
+    return "" if tried else f"'{row['result']}' without the address, or the query in quotes, that was tried"
 
 
 def problems(run: Path) -> list[str]:
