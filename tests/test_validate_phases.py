@@ -115,7 +115,8 @@ def make_run(root: Path, *, mode: str, phases: set[str]) -> Path:
         )
         (vd / "qualifiers.json").write_text(
             '{"results": [{"claim_id": "c1", "location": "F1", '
-            '"verdict": "PRESERVED", "model": "haiku"}]}',
+            '"verdict": "PRESERVED", "model": "haiku"}, '
+            '{"claim_id": "c1", "location": "readout.md", "verdict": "PRESERVED", "model": "opus"}]}',
             encoding="utf-8",
         )
         (vd / "constructs.json").write_text(
@@ -1204,6 +1205,19 @@ def test_question_fit_must_cover_readout(tmp_path):
     d = make_run(tmp_path, mode="medium", phases=FULL_SET)
     _write_fit(d, ("question", "memo.md", "ANSWERED"))
     assert any("never checked it" in e for e in run_validate(d, "medium").errors)
+
+
+@pytest.mark.parametrize(
+    "where,verdict,said",
+    [("memo.md", "PRESERVED", "never compared it"), ("readout.md (card 2)", "SCOPE-DROPPED", "something else than its source")],
+)
+def test_readout_is_held_against_its_sources(tmp_path, where, verdict, said):
+    d = make_run(tmp_path, mode="medium", phases=FULL_SET)
+    (d / ".verify" / "qualifiers.json").write_text(
+        json.dumps({"results": [{"claim_id": "s01", "location": where, "verdict": verdict, "model": "opus"}]}),
+        encoding="utf-8",
+    )
+    assert any(said in e for e in run_validate(d, "medium").errors)
 
 
 def test_empty_question_fit_fails(tmp_path):

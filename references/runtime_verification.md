@@ -115,8 +115,9 @@ re-scan `sources/NN.md` deciding which quote belongs to which claim (that would 
    access to the draft's reasoning. Haiku is not a faithfulness judge: D1 (2026-10-28)
    got 15/16 SUPPORTED from it while the external judge found 3/8 theses unsupported.
    **Unit = a report sentence, not a ledger row:** every sentence of the dated report
-   and `readout.md` carrying `[sNN]` is a claim, paired with that source's quotes; the
-   ledger row passing says nothing about how the sentence restated it. NOTE: this is an LLM judge with its own error rate — judge
+   carrying `[sNN]` is a claim, paired with that source's quotes; the ledger row passing says
+   nothing about how the sentence restated it. `readout.md` does not exist yet: it is held against the
+   quotes after Phase 6.9, Layer 3 step 6. NOTE: this is an LLM judge with its own error rate — judge
    against the verbatim quote (not the summary), default to PARTIAL when unsure, and
    treat one UNSUPPORTED verdict as a flag to re-check, not as ground truth.
 3. Act, don't just score:
@@ -177,7 +178,8 @@ compares two artifacts you already have on disk.
 where the text is read first and quoted onward, and short texts are cheap to check:
 - block F1 (TL;DR),
 - `memo.md`,
-- block Z12 (`so-what-for-you`).
+- block Z12 (`so-what-for-you`),
+- after Phase 6.9, `readout.md` with the texts of `figures.csv`, by a second call ("After Phase 6.9" below).
 
 Everything else is out of scope for this layer — the adversarial pass (Phase 6) covers
 the body. Checking the full report here would swap a cheap mechanical pass for an
@@ -248,6 +250,19 @@ expensive one and duplicate red team.
    ```
    `qualifier_integrity = PRESERVED / total`. Also render `.verify/qualifiers.md` for the
    header link. **Single source of truth for this axis** — the F10 header READS it.
+
+   **After Phase 6.9** the layer is run on `readout.md` and `figures.csv`, by `deepdive-verifier` in one call
+   with Layer 5. This is the text people read, and it was cut to 110 words for the answer and 100 for a card after
+   every other check. Three differences from the first call:
+   - the unit is a sentence, a table row, a drawing (title, subtitle, labels, notes, legend, caption); all of them, not a
+     sample;
+   - many of them have no ledger row, so each is held against the claim **and** the quotes of its `[sNN]` in
+     `sources/`; where there is no claim, `claim_id` is the source id (`s12`);
+   - `location` is `readout.md` for both files, and `reason` starts with the place ("row Name, column Price"). A cell that
+     says something else than its quote is `SCOPE-DROPPED`. Clean rows of one card or table may share one `PRESERVED` result.
+
+   After the fix the verdict of the changed place is replaced, not added: `validate_phases.py` fails on a
+   `SCOPE-DROPPED` left in `readout.md` and on a `readout.md` nobody checked.
 
 7. Depth gate:
    - `shallow` — optional; if run, informational (F1 is tiny, `memo.md` is 5-10 lines).
@@ -427,7 +442,7 @@ nothing produced them — a circular reference to a missing artifact. The contra
 |---|---|---|
 | `.verify/citations.json` | Phase 6.5 Layer 1 (`eval/check_citations.py`) | F10 header, `rubric.md` axis "citation" |
 | `.verify/faithfulness.json` | Phase 6.5 Layer 2 (this file, step 4) | F10 header (2nd axis), `rubric.md` axis 3 "Factual accuracy" |
-| `.verify/qualifiers.json` | Phase 6.5 Layer 3 (this file, step 6) | F10 header (3rd axis) |
+| `.verify/qualifiers.json` | Phase 6.5 Layer 3 (this file, step 6), appended after 6.9 (`readout.md`) | F10 header (3rd axis), phase-gate for `readout.md` |
 | `.verify/constructs.json` | Phase 6.5 Layer 4 (this file, step 4) | F10 header (4th axis), phase-gate. Absent ⇒ axis never ran, NOT "nothing fabricated" |
 | `.verify/question_fit.json` | Phase 6.5 Layer 5 (F1, `memo.md`), appended after 6.9 (`readout.md`) | phase-gate. Absent ⇒ nobody compared the answer with the request |
 | `numbers.csv` | Phase 6 (synthesis, `source_scoring.md`) | `check_number_arithmetic.py`, F10 second line (`numbers dated`) |
