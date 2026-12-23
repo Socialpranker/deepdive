@@ -364,6 +364,14 @@ def coverage_problems(run: Path, mode: str) -> list[tuple[str, str]]:
     return problems
 
 
+def first_step(run: Path, plan: str) -> str:
+    if not has_objects(plan) or load(run):
+        return ""
+    how = "add --via closed-list, every member at once" if is_closed_list(plan) else "search with the OBJ queries of §12"
+    return (f"Next, after the plan is approved and before any other search: {FOUND} is empty, fill it with found_objects.py "
+            f"{how} (phases/p4_search.md 4.1, 'Objects first'; open that file with the Read tool)")
+
+
 def missing_from_page(run: Path, section: str) -> list[str]:
     rows = load(run)
     problems = []

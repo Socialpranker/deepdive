@@ -1236,6 +1236,8 @@ def main() -> int:
         for line in capped((f"  warn    {m}" for m in r.warnings), CAP_WARNINGS, args.verbose):
             print(line)
         print(f"Design of {d.name}: " + (f"{len(r.errors)} error(s)." if r.errors else "OK"))
+        if not r.errors and (step := found_objects.first_step(d, (d / "plan.md").read_text(encoding="utf-8"))):
+            print(step)
         return 1 if r.errors else 0
 
     mode = resolve_mode(d, args.mode, r)

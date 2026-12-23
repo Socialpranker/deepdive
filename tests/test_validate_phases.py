@@ -1114,6 +1114,21 @@ def test_design_warns_when_rows_need_more_sources_than_the_mode_reads(tmp_path, 
         assert ("11 rows need about 32 sources" in capsys.readouterr().out) is warned
 
 
+def test_design_ends_with_the_list_to_build_before_any_search(tmp_path, capsys, monkeypatch):
+    monkeypatch.setattr(sys, "argv", ["x", "--research-dir", str(tmp_path), "--design"])
+
+    def printed(objects: str, queries: str = "") -> str:
+        (tmp_path / "plan.md").write_text(f"---\ndepth: medium\n---\n- **Objects:** {objects}\n{DESIGN}{queries}", encoding="utf-8")
+        assert vp.main() == 0
+        return capsys.readouterr().out
+
+    assert "add --via closed-list" in printed("closed-list: the 15 countries of the request")
+    assert "search with the OBJ queries" in printed("apps that remind you of what you saved", OBJECT_QUERIES)
+    assert "Next" not in printed("- the answer names no things")
+    write_found(tmp_path, ("http://x/1", "", "closed-list", "direct"))
+    assert "Next" not in printed("closed-list: the 15 countries of the request")
+
+
 def _write_fit(d: Path, *items: tuple[str, str, str]) -> None:
     results = [
         {"item": "q", "kind": kind, "location": loc, "verdict": verdict, "model": "opus"}

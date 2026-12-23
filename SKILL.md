@@ -31,7 +31,7 @@ Do not start a subagent for what the main thread closes in a few calls or what a
 
 ## Workflow: <!--gen:count:phases-->13<!--/gen--> phases
 
-Contents and gates are in `phases.yaml` (step 6.9 is not a gate phase: the gate checks the `readout.md` artifact). Each phase's details are in its own file under `references/phases/`, indexed in `workflow.md`; on entering a phase read only its file. Executor: `main` is the main thread, `sub` a subagent.
+Contents and gates are in `phases.yaml` (step 6.9 is not a gate phase: the gate checks the `readout.md` artifact). Each phase's details are in its own file under `references/phases/`, indexed in `workflow.md`; on entering a phase read only its file. Open the skill's files with the Read tool, not with `cat`: a shell command returns a long file as a 2 KB preview, and on 2026-12-23 a run went on without nine tenths of the search phase. Executor: `main` is the main thread, `sub` a subagent.
 
 1. **Reframing** [`main`]: the run language; purpose: **decide**, **check** or **map**; Decision Spec: the decision or use, consumer→next step, for decide and check ≥1 fork "shows X → I do A" (neither a fork nor a reader with a next step ⇒ shallow out loud). After a quick look at the field, decide and check get 2–4 hypotheses that pass four tests, a map gets areas with a closing condition each. What the web will not answer is written down now, with a way to find it out. `question_reframing.md`, `languages.md`
 2. **Genre & blocks** [`main`]: genre and blocks; the user sees them in words on the card of phase 3.7. `genres.md`, `blocks/INDEX.md`
