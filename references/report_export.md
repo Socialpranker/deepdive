@@ -70,9 +70,9 @@ date: 2026-09-29
 ---
 
 ## Answer
-2–3 sentences: what was found out and what to do about it. The last line — "Confidence: high | medium | low — why".
+2–3 sentences: what was found out and what to do about it (a map: which areas to look at first). The last line — "Confidence: high | medium | low — why".
 
-## Do
+## Do               ← in a map this section and the next two are optional
 - An action — and why [sNN].
 
 ## Don't
@@ -104,6 +104,9 @@ Who thinks so and why [s67].
 The template above is the frame and the core of `custom`. **The frame is common to all genres** — "Answer",
 "Do", "Don't", "What would change the decision", "What we don't know" and (except validation)
 "What argues against". The frame is checked by `build_readout.py` (`lint_structure`).
+If the purpose in `plan.md` §3 is `map`, "Do", "Don't" and "What would change the decision" are
+optional: nobody asked for a choice, and advice written to pass the check reads as a finding of the
+research. Write them only if the request asks for advice.
 This is a layer of trust: any report reads the same way. **The core is by genre**: what
 the reader opens a report of this genre for. One template for all genres would rewrite
 a market map into five "findings" and lose the options table — verified on the Skeleton v4
@@ -135,7 +138,7 @@ items of the evidence base ("→ option 2"); the attribute is not visible to the
 
 **The build fails (strict) if** the text for a human contains ledger codes (`CL`,
 `H`, `R`, `N` with a number), service words of the skill (fork [вилка], contested, triangulated,
-faithfulness, credibility, claim, ledger [леджер]); there is no frame section or genre core; in
+faithfulness, credibility, claim, ledger [леджер]); there is no mandatory frame section or genre core; in
 decision there is no options table; in landscape there are no players on the map; a card has no
 mandatory label or no `[sNN]`; a link leads to a nonexistent source.
 

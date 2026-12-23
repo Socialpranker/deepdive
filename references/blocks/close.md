@@ -114,7 +114,7 @@ Input source: the red team log from Phase 6 (`findings/redteam_<date>.md`). HIGH
 
 ## Z4 — `actionable-next-steps`
 
-**When:** Decision, validation. When the research must turn into action.
+**When:** Decision, validation. When the research must turn into action. With the purpose `map` it is optional: Z12 already says where the reader can go next, so write actions only if the request asks for them.
 
 **What is inside:** The first 3 actions after the research.
 

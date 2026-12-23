@@ -401,6 +401,9 @@ def human_refs(body: str, sources: dict[str, dict]) -> tuple[str, list[str]]:
 # жанры переписывал бы карту рынка в пять «находок» — ровно тот шаблонный текст,
 # от которого уходим.
 FRAME = ["answer", "do", "dont", "what_changes_decision", "unknowns"]
+# WHY: обзор (цель `map` в plan.md §3) не подводит к выбору. Пока эти разделы были обязательны,
+# советы писались ради проверки, а читатель принимал их за вывод исследования.
+OPTIONAL_IN_MAP = {"do", "dont", "what_changes_decision"}
 GENRES: dict[str, list[str]] = {
     "decision": ["options", "against"],
     "landscape": ["map", "white_space", "against"],
@@ -424,6 +427,16 @@ CARD_RULES = [
     ("findings", 3, "finding", "conf"),
     ("map", 4, "player", None),  # ### — категория карты, #### — игрок
 ]
+
+
+PURPOSE_FIELD = re.compile(r"^\s*(?:[-*]\s*)?\**Purpose\**\s*[:：]\s*\**\s*(decide|check|map)(?![a-z])", re.I | re.M)
+
+
+def plan_purpose(run: Path) -> str | None:
+    """Цель из plan.md §3; None, если плана или строки нет. Незаполненный шаблон читается как decide."""
+    plan = run / "plan.md"
+    m = PURPOSE_FIELD.search(plan.read_text(encoding="utf-8")) if plan.is_file() else None
+    return m.group(1).lower() if m else None
 
 
 def genre_of(meta: dict, run: Path) -> str:
@@ -461,14 +474,17 @@ def section_body(sections: dict[str, str], key: str) -> str:
     return next((v for k, v in sections.items() if starts_with_heading(k, key)), "")
 
 
-def lint_structure(md: str, genre: str, lang: str | None = None, strict_lang: bool = False) -> list[str]:
+def lint_structure(
+    md: str, genre: str, lang: str | None = None, strict_lang: bool = False, purpose: str | None = None
+) -> list[str]:
     """`strict_lang`: `lang` is declared in plan.md, so a section in another language is a problem."""
     lang = lang or i18n.detect_lang(md)
     sections = h2_sections(md)
     problems = []
+    optional = OPTIONAL_IN_MAP if purpose == "map" else set()
     for need in FRAME + GENRES[genre]:
         names = [n for n in sections if starts_with_heading(n, need)]
-        if not names:
+        if not names and need not in optional:
             problems.append(f'{genre}: missing section "{i18n.heading(need, lang)}"')
         elif strict_lang:
             problems += [f"{genre}: {why}" for n in names if (why := i18n.wrong_lang(n, need, lang))]
@@ -892,7 +908,9 @@ def build(run: Path, formats: set[str], strict: bool = True) -> dict:
     build_dir.mkdir(parents=True, exist_ok=True)
 
     genre = genre_of(meta, run)
-    problems = lint_readout(text, lang) + lint_structure(text, genre, lang, strict_lang=declared is not None)
+    problems = lint_readout(text, lang) + lint_structure(
+        text, genre, lang, strict_lang=declared is not None, purpose=plan_purpose(run)
+    )
     body_md = build_dir / "_readout_body.md"
     body_md.write_text(text, encoding="utf-8")
 

@@ -180,6 +180,22 @@ def test_missing_section_is_named_in_the_run_language():
     assert any("选项" in p for p in rd.lint_structure(md, "decision", "zh"))
 
 
+@needs_pandoc
+def test_a_map_builds_without_advice_and_a_choice_does_not(tmp_path):
+    run, t = make_run(tmp_path, "en"), TEXT["en"]
+    md = readout("en")
+    for key, body in (("do", t["do"]), ("dont", t["dont"]), ("what_changes_decision", t["changes"])):
+        md = md.replace(f"## {i18n.heading(key, 'en')}\n\n{body}\n", "")
+    (run / "readout.md").write_text(md, encoding="utf-8")
+    plan = "lang: en\n\n## 3. Purpose and Decision Spec\n- **Purpose:** {}\n"
+    (run / "plan.md").write_text(plan.format("map. Two disputed points are hypotheses."), encoding="utf-8")
+    rd.build(run, {"html"})
+    for purpose in ("decide", "decide | check | map"):
+        (run / "plan.md").write_text(plan.format(purpose), encoding="utf-8")
+        with pytest.raises(br.BuildError, match="What would change the decision"):
+            rd.build(run, {"html"})
+
+
 def test_do_heading_is_not_satisfied_by_dont():
     md = rd.split_frontmatter(readout("en", drop="do"))[1]
     assert any('"Do"' in p for p in rd.lint_structure(md, "decision", "en"))

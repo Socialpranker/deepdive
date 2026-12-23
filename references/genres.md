@@ -71,7 +71,7 @@ If the signals point to several genres, take the one that fits the purpose, othe
 
 **When:** A series of related questions, meta-research, a topic without an explicit genre.
 
-**Required blocks:** `tldr`, `qa-list`, `map-of-sources`, `metadata`. For medium/deep — also mandatory: `background` [F9], `so-what-for-you` [Z12], `actionable-next-steps` [Z4], `confidence-summary` [Z7].
+**Required blocks:** `tldr`, `qa-list`, `map-of-sources`, `metadata`. For medium/deep — also mandatory: `background` [F9], `so-what-for-you` [Z12], `actionable-next-steps` [Z4] (optional if the purpose is `map`), `confidence-summary` [Z7].
 
 **Recommended order:**
 ```
@@ -100,7 +100,7 @@ If the signals point to several genres, take the one that fits the purpose, othe
 
 **When:** To understand how the topic works, a mental model, not a decision.
 
-**Required blocks:** `tldr`, `mental-model`, `stepwise`, `map-of-sources`, `metadata`. For medium/deep — also mandatory: `background` [F9], `so-what-for-you` [Z12], `actionable-next-steps` [Z4], `confidence-summary` [Z7].
+**Required blocks:** `tldr`, `mental-model`, `stepwise`, `map-of-sources`, `metadata`. For medium/deep — also mandatory: `background` [F9], `so-what-for-you` [Z12], `actionable-next-steps` [Z4] (optional if the purpose is `map`), `confidence-summary` [Z7].
 
 **Recommended order:**
 ```
@@ -183,7 +183,7 @@ If the signals point to several genres, take the one that fits the purpose, othe
 
 **When:** Players/solutions in a field, without a priority of choice.
 
-**Required blocks:** `tldr`, `scope`, `categories`, `profile-card`, `map-of-sources`, `metadata`. For medium/deep — also mandatory: `background` [F9], `so-what-for-you` [Z12], `actionable-next-steps` [Z4], `confidence-summary` [Z7].
+**Required blocks:** `tldr`, `scope`, `categories`, `profile-card`, `map-of-sources`, `metadata`. For medium/deep — also mandatory: `background` [F9], `so-what-for-you` [Z12], `actionable-next-steps` [Z4] (optional if the purpose is `map`), `confidence-summary` [Z7].
 
 **Recommended order:**
 ```
@@ -264,7 +264,7 @@ If the signals point to several genres, take the one that fits the purpose, othe
 
 **When:** The question fits none of the standard genres. Hybrid questions. Specific analytical tasks.
 
-**Required (always):** `tldr`, `map-of-sources`, `metadata`. For medium/deep — also mandatory: `background` [F9], `so-what-for-you` [Z12], `actionable-next-steps` [Z4], `confidence-summary` [Z7].
+**Required (always):** `tldr`, `map-of-sources`, `metadata`. For medium/deep — also mandatory: `background` [F9], `so-what-for-you` [Z12], `actionable-next-steps` [Z4] (optional if the purpose is `map`), `confidence-summary` [Z7].
 
 **Block selection heuristic:**
 
@@ -356,7 +356,7 @@ counter-args, open-q, sources, metadata]
 - `tldr` [F1] — the first block (but written LAST)
 - `map-of-sources` [Z5] — mandatory
 - `metadata` [F5] — last (footer)
-- For medium/deep in ALL genres — mandatory: `background` [F9], `so-what-for-you` [Z12], `actionable-next-steps` [Z4], `confidence-summary` [Z7] (see the genre sections above).
+- For medium/deep in ALL genres — mandatory: `background` [F9], `so-what-for-you` [Z12], `actionable-next-steps` [Z4] (optional if the purpose is `map`), `confidence-summary` [Z7] (see the genre sections above).
 
 ### Mutually exclusive (do not use together)
 - `glossary-mini` OR `glossary-full` OR `glossary-link` — choose ONE

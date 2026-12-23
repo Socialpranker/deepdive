@@ -34,7 +34,7 @@ decision) + a row in `~/.claude/research/applications_ledger.csv`.
 - [ ] If update mode: the changelog (plan.md section 16) is finalized
 - [ ] If there is `memory/` — memory candidates are proposed
 - [ ] **`refresh_targets.md` is generated** (Phase 7, for medium/deep) — entities/numbers/hypotheses/topic markers are filled per the Z11 template
-- [ ] **`memo.md` is assembled** (Phase 6, always) — a recommendation without "it depends", forks, 3 numbers with [sNN]+as_of, a risk, next actions
+- [ ] **`memo.md` is assembled** (Phase 6, always) — a recommendation without "it depends", forks, 3 numbers with [sNN]+as_of, a risk, next actions; for a map, instead of the recommendation and the forks, what the table shows and the thin and empty areas
 - [ ] **Decision walkthrough is done** (Phase 8, always) — forks are resolved (accepted/blocked/deferred), `application.md` is written with status and applicability_ratio
 - [ ] A row is added to `~/.claude/research/applications_ledger.csv`
 - [ ] Files are saved, the path is shown to the user as a markdown link
