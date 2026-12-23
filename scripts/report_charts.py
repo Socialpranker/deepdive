@@ -884,7 +884,7 @@ def render(fig: dict, nums: dict[str, dict], page: Page | None = None, order: st
     rows = resolve(fig, nums)
     drawing = FORMS[form](rows, fig, page)
     under = [esc(fig["subtitle"])] if fig.get("subtitle") else []
-    under += [esc(fig["legend"]) if fig.get("legend") else dot_means(form, rows, page)]
+    under.append(esc(fig.get("legend") or dot_means(form, rows, page)))
     if page.accent and form in ("fields", "groups", "columns") and "lit" not in [r["mark"] for r in rows] and ' lit"' in drawing:
         under.append(page.say("same", n=len(page.accent)))
     number = f"{order} " if order else ""

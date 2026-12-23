@@ -241,6 +241,19 @@ def test_a_field_that_slides_off_its_numbers_is_refused(form, over, said):
         rc.render(figure(form=form, **over), counted(N1=128, N2=31))
 
 
+@pytest.mark.parametrize("form", rc.FORMS)
+def test_no_form_lets_markup_out_of_the_ledger(form):
+    evil = "<img src=x onerror=alert(1)>"
+    first = 9000 if form in ("wall", "columns") else 60
+    nums = counted(N1=first, N2=20, N3=10)
+    for row in nums.values():
+        row |= {"unit": evil, "label": evil * 2, "as_of": evil, "sources": evil, "formula": evil, "kind": "derived"}
+    texts = dict.fromkeys(("title", "subtitle", "caption", "notes"), evil)
+    row = figure(form=form, numbers="N1;N2" if form == "slope" else "N1;N2;N3", labels="", **texts)
+    for page in (rc.Page(), rc.Page(human=True)):
+        assert "<img" not in rc.render(row, nums, page) + rc.as_table(row, nums, page)
+
+
 @pytest.mark.parametrize("many, line", [(7, "Из 7 источников, "), (21, "Из 21 источника, ")])
 def test_a_long_list_of_sources_is_counted(many, line):
     nums = counted(N1=5)
