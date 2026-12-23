@@ -74,10 +74,9 @@ TEXT: dict[str, dict] = {
         },
         "cred": {"high": "высокая", "mid": "средняя", "low": "низкая"},
         "landscape_note": (
-            '<p class="lead-note">На странице — ключевые игроки. Полная карта: {n} '
-            "в PDF-версии исследования.</p>"
+            '<p class="lead-note">Здесь показаны {shown} из {total}, '
+            "остальные в PDF-версии исследования.</p>"
         ),
-        "players": "{n} игроков",
         "ev_title": "Доказательная база",
         "ev_lead": (
             "Все, на чем стоят находки, разложено по типу материала. "
@@ -165,10 +164,9 @@ TEXT: dict[str, dict] = {
         },
         "cred": {"high": "high", "mid": "medium", "low": "low"},
         "landscape_note": (
-            '<p class="lead-note">The page shows the key players. The full map: {n} '
-            "in the PDF version of the research.</p>"
+            '<p class="lead-note">{shown} of {total} are shown here, '
+            "the rest are in the PDF version of the research.</p>"
         ),
-        "players": "{n} players",
         "ev_title": "Evidence",
         "ev_lead": (
             "Everything the findings rest on, laid out by type of material. "
@@ -256,9 +254,8 @@ TEXT: dict[str, dict] = {
         },
         "cred": {"high": "高", "mid": "中", "low": "低"},
         "landscape_note": (
-            '<p class="lead-note">页面仅列出关键参与者。完整格局图：{n}，见研究报告的 PDF 版。</p>'
+            '<p class="lead-note">此处列出 {total} 项中的 {shown} 项，其余见研究报告的 PDF 版。</p>'
         ),
-        "players": "{n} 位参与者",
         "ev_title": "证据库",
         "ev_lead": (
             "结论所依据的全部材料，按材料类型排列。每一项都有编号、用文字表述的置信度、"
@@ -567,12 +564,15 @@ def card_rule(section: str, level: int):
     return None
 
 
+MAP_PREFIX = re.compile(rf"^\s*(?:{'|'.join(map(re.escape, i18n.CARD_LABELS['player'].values()))})\s*[:：]\s*", re.I)
+
+
 def cards(body: str, lang: str = "ru") -> tuple[str, list[dict], list[str]]:
     """Заголовки ядра и рамки — карточки. Возвращает html, реестр карточек и проблемы.
 
     Подпись и обязательная метка берутся из раздела: «Вариант 2», «За 1»,
-    «Против 1», «Игрок 7». Нумерация у каждой подписи своя — иначе «находка 6»
-    оказывалась доводом против находок 1–5.
+    «Против 1». Нумерация у каждой подписи своя — иначе «находка 6»
+    оказывалась доводом против находок 1–5. На карте подписью служит само имя.
     """
     text = TEXT[lang]
     out, found, problems = [], [], []
@@ -596,9 +596,12 @@ def cards(body: str, lang: str = "ru") -> tuple[str, list[dict], list[str]]:
         classes = (re.search(r'class="([^"]*)"', attrs) or [None, ""])[1].split()
         claims = re.search(r'data-claims="([^"]*)"', attrs)
         counters[label_key] = counters.get(label_key, 0) + 1
-        label = f"{i18n.CARD_LABELS[label_key][lang]} {counters[label_key]}"
+        on_map = label_key == "player"
+        if on_map:
+            title = MAP_PREFIX.sub("", title)
         anchor = f"k{len(found) + 1}"
         plain_title = re.sub(r"<[^>]+>", "", title)
+        label = plain_title if on_map else f"{i18n.CARD_LABELS[label_key][lang]} {counters[label_key]}"
         found.append(
             {
                 "label": label,
@@ -624,12 +627,13 @@ def cards(body: str, lang: str = "ru") -> tuple[str, list[dict], list[str]]:
                 )
         if 'class="refs"' not in rest:
             problems.append(f'card "{plain_title}" has no source')
-        kind = " player" if label_key == "player" else ""
+        kind = " player" if on_map else ""
         key = " key" if "key" in classes else ""
+        meta = ("" if on_map else f'<span class="card-n">{label}</span>') + badge
         out.append(
-            f'<article class="card{kind}{key}" id="{anchor}"><div class="card-meta">'
-            f'<span class="card-n">{label}</span>{badge}</div>'
-            f"<h{level}>{title}</h{level}>{rest}</article>"
+            f'<article class="card{kind}{key}" id="{anchor}">'
+            + (f'<div class="card-meta">{meta}</div>' if meta else "")
+            + f"<h{level}>{title}</h{level}>{rest}</article>"
         )
     return "".join(out), found, problems
 
@@ -643,9 +647,8 @@ def page_cut(body: str, lang: str = "ru") -> str:
     if not dropped:
         return body
     body = PLAYER.sub("", body)
-    total = dropped + body.count('class="card player key"')
-    text = TEXT[lang]
-    note = text["landscape_note"].format(n=text["players"].format(n=total))
+    shown = body.count('class="card player key"')
+    note = TEXT[lang]["landscape_note"].format(shown=shown, total=shown + dropped)
     map_forms = "|".join(map(re.escape, i18n.all_forms("map")))
     return re.sub(rf"(<h2[^>]*>\s*(?:{map_forms})[^<]*</h2>)", r"\1" + note, body, count=1)
 
@@ -704,7 +707,7 @@ def evidence_base(
         if not linked:
             return ""
         links = ", ".join(
-            f'<a href="#{c["anchor"]}">{c["label"].lower()}</a>' for c in linked
+            f'<a href="#{c["anchor"]}">{c["label"] if c["label"] == c.get("title") else c["label"].lower()}</a>' for c in linked
         )
         return f'<span class="ev-to">→ {links}</span>'
 

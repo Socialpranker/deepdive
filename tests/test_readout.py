@@ -418,14 +418,15 @@ def test_decision_option_cards_need_sources_but_not_confidence():
 def test_landscape_page_keeps_only_key_players():
     body = (
         "<h2 id=\"карта\">Карта</h2><h3>Сканеры</h3>"
-        "<h4 class=\"key\">VibeLegit</h4><p><sup class=\"refs\">1</sup></p>"
+        "<h4 class=\"key\">Игрок: VibeLegit</h4><p><sup class=\"refs\">1</sup></p>"
         "<h4>Minor</h4><p><sup class=\"refs\">1</sup></p>"
     )
     html, found, problems = rd.cards(body)
-    assert [f["label"] for f in found] == ["Игрок 1", "Игрок 2"] and problems == []
+    assert [f["label"] for f in found] == ["VibeLegit", "Minor"] and problems == []
+    assert "Игрок" not in html
     page = rd.page_cut(html)
     assert "VibeLegit" in page and "Minor" not in page
-    assert "2 игроков" in page
+    assert "показаны 1 из 2" in page
 
 
 def test_genre_falls_back_to_the_technical_report(tmp_path):

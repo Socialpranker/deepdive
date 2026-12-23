@@ -151,7 +151,7 @@ The core is placed right before "What argues against".
 | Genre | Mandatory core | Cards | Label on the card |
 |---|---|---|---|
 | decision | `## Options` — a **table** of options on 3–6 criteria (scores in words, not points), then `### Option` for each: when it fits, when it doesn't, the main risk; the last line — a recommendation with a condition | "Option N" | not required |
-| landscape | `## Map`: `### Category` → `#### Player` (who, what they do, for whom, price, a fresh signal); `{.key}` — the player goes onto the HTML page, the rest only into the PDF. Then `## White space` and optionally `## What is changing` | "Player N" | not required |
+| landscape | `## Map`: `### Category` → `#### <name>`, the name alone, for a firm, an app or a country (who, what they do, for whom, price, a fresh signal); `{.key}` puts it onto the HTML page, the rest go only into the PDF. Then `## White space` and optionally `## What is changing` | the name itself | not required |
 | validation | The verdict is in the "Answer". `## Arguments for`, `## Arguments against` — cards with **argument strength** `{.strong|.moderate|.weak}`; `## What would change the verdict`. There is no separate "What argues against": the arguments against are already in the core | "For N", "Against N" | argument strength |
 | explainer | `## Glossary` **before** the core, if terms are needed; `## How it works` — a diagram (`{{fig:…}}` or a description), steps as a numbered list, `### Common confusions`. `###` here are subsections, not cards | — | — |
 | qa | `## Questions`: `### Question, as it was asked?` → a short answer | "Question N" | confidence |
