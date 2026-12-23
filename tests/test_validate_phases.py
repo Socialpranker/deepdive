@@ -1,5 +1,6 @@
 """Tests for scripts/validate_phases.py — phase-gate completeness validator."""
 
+import io
 import json
 import sys
 from pathlib import Path
@@ -9,6 +10,7 @@ import pytest
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "scripts"))
 
+import found_objects as fo  # noqa: E402
 import validate_phases as vp  # noqa: E402
 
 
@@ -1018,6 +1020,57 @@ def test_plan_row_needs_queries_and_an_outcome_in_the_report(tmp_path):
     assert run_validate(d, "medium").errors == []
     plan.write_text(text.replace(ask, ""), encoding="utf-8")
     assert any("§12 Q1: 0 literal queries" in e for e in run_validate(d, "medium").errors)
+
+
+OBJECT_QUERIES = "| OBJ | every app | `appstore` | `save posts` · `remind me about saves` · `сохранить пост` | `players` |\n"
+
+
+def write_found(d: Path, *rows: tuple[str, str, str, str]) -> None:
+    """(url, area, via, fit) per object."""
+    (d / "found.csv").write_text(",".join(fo.COLUMNS) + "\n" + "".join(
+        f"O{i},App {i},{url},x,{area},,{via},q,{fit},\n" for i, (url, area, via, fit) in enumerate(rows, 1)), encoding="utf-8")
+
+
+def object_errors(d: Path) -> str:
+    return " | ".join(e for e in run_validate(d, "medium").errors if "found.csv" in e or "OBJ" in e)
+
+
+def test_objects_come_from_a_catalogue_and_are_read(tmp_path):
+    d = make_run(tmp_path, mode="medium", phases=FULL_SET)
+    plan, report = d / "plan.md", next(d.glob("2026-*_*.md"))
+    plan.write_text("- **Objects:** apps that remind you of what you saved\n" + plan.read_text(encoding="utf-8")
+                    + OBJECT_QUERIES, encoding="utf-8")
+    assert "missing or empty" in object_errors(d)
+
+    write_found(d, ("http://x/10", "Q1", "appstore", "direct"), ("http://x/11", "", "web", "direct"), ("-", "", "web", "off"))
+    assert object_errors(d) == ""
+
+    report.write_text(report.read_text(encoding="utf-8") + "\n| Область | Статус | Опора |\n|---|---|---|\n"
+                      "| Q1 напоминания | искали, не нашли | - |\n", encoding="utf-8")
+    write_found(d, ("http://c/1", "Q1", "web", "direct"), ("http://c/2", "", "web", ""))
+    plan.write_text(plan.read_text(encoding="utf-8").replace(OBJECT_QUERIES, ""), encoding="utf-8")
+    errors = object_errors(d)
+    for part in ("§12 OBJ: 0 literal", "1 of 2 rows are not marked", "none from a catalogue", "0 pages about them", "Q1 is closed as"):
+        assert part in errors
+
+
+def test_found_objects_keep_one_row_per_store_app(tmp_path):
+    rows = []
+    us = {"name": "Albo: Save Links", "url": "https://apps.apple.com/us/app/albo/id77", "what": "x"}
+    de = {"name": "Albo", "url": "https://apps.apple.com/de/app/albo-speichern/id77?l=en", "what": "y"}
+    assert len(fo.append_unknown(rows, [us], "appstore", "save links", "")) == 1
+    assert fo.append_unknown(rows, [de], "web", "best apps", "") == []
+    assert [(r["id"], r["via"], r["query"]) for r in rows] == [("O1", "appstore", "save links | best apps")]
+
+    fo.append_unknown(rows, [{"name": "Kept", "url": "https://kept.app/", "what": ""}], "web", "best apps", "")
+    for row in rows:
+        row["fit"] = "direct"
+    fo.save(tmp_path, rows)
+    (tmp_path / "sources").mkdir()
+    (tmp_path / "sources" / "07_kept.md").write_text("---\nurl: https://www.kept.app\n---\n", encoding="utf-8")
+    assert [r["source"] for r in fo.load(tmp_path)] == ["", "s07"]
+    assert fo.missing_from_page(tmp_path, "Нашли 2 приложения. Не разобрано: Albo.") == []
+    assert len(fo.missing_from_page(tmp_path, "Нашли много приложений, разобрали Kept.")) == 2
 
 
 def test_design_warns_when_rows_need_more_sources_than_the_mode_reads(tmp_path, capsys, monkeypatch):

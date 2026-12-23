@@ -6,6 +6,7 @@
 - Matrix: typical sub-question → channels
 - Registry-first: numbers are not fetched from the web
 - Registry — verified addresses per signal
+- Where objects are listed
 - Discovery patterns — when the catalog is not enough
 - Decomposition recipes — typical topic decompositions
 - When to go into repositories explicitly
@@ -108,6 +109,27 @@ circulation detector catch exactly this case.
 ## Registry — verified addresses per signal
 
 `references/registry/` — 1072 addresses with an access mark (free / key / User-Agent) by signal type: science, regulatory (parliamentary APIs), markets, technology, security, climate_health, society, registries, open_source_releases. If you need a fresh feed or a direct endpoint that is not in `api_sources/`, open ONE file for the topic, not the INDEX. The credibility in the table is a reconnaissance label, not a Phase 5.5 result; the shelf life of the list is months, and a dead address is cured by the usual fallback.
+
+## Where objects are listed
+
+For row `OBJ` of `plan.md` §12, when §3 names `Objects:`. A catalogue holds the things themselves; a web search returns texts about the best known of them. So the list starts from a catalogue, and articles only add to it.
+
+`found_objects.py search` queries four catalogues without a key and writes every result into `found.csv`; everything else goes in with `add`, one `name | url | what it does` per line on stdin.
+
+| Objects | Start with | Then |
+|---|---|---|
+| phone apps | `search --in appstore --country <the user's market>`, again with `us` | `search --in googleplay`, the same countries |
+| libraries, agents, command-line tools | `search --in github`, `search --in npm` | PyPI, crates.io, the extension store of the program they plug into |
+| web services | the category page on G2, Capterra, AlternativeTo, Product Hunt | "alternatives to <one you found>" |
+| licensed firms (banks, clinics, carriers) | the regulator's register, all of its pages | the member list of the association |
+| other companies | the member list of the association, the exhibitor list of the main fair, the YC directory | portfolios of the funds that invest in the field |
+| countries, regions, cities | the closed list the question draws, entered at once with `--via closed-list` | — |
+| laws, standards, programmes | the list on the site of the regulator or the standards body | a handbook or a law firm's overview |
+| datasets, models | Hugging Face, Kaggle, data.europa.eu | papers that use them |
+
+Studies and articles are sources, not objects; their pool is `candidates.csv`.
+
+**Queries name the job, not a product**, in the words of the person who has it: "remind me about saved posts", not "content resurfacing app". Two or three wordings in English and as many in the language of the market. A product's name goes into a query only after it has turned up: "alternatives to <name>".
 
 ## Discovery patterns — when the catalog is not enough
 
@@ -272,6 +294,7 @@ Rules for a row:
 
 - **What must be found is an object, not a topic**: a number with its unit and boundary, a clause, a product with a study, a list. A fetcher that gets "data on costs" returns ten pages about costs.
 - **Queries: 2–3 literal strings, as they will be typed**, in the words from the quick look and in the language the evidence is published in (a German ministry in German, an FDA register in English). One of them looks for the opposite result: the closure, the withdrawal, the study that found no effect.
+- **Row `OBJ`** (§3 names `Objects:`): the catalogues and queries from "Where objects are listed", ≥3 queries.
 - **Where**: two channels of different types before the fallback; a concrete registry, series or endpoint instead of a bare channel name when there is one.
 - Below the table: what Discovery found, and which rows have no strong channel.
 

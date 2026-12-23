@@ -66,6 +66,11 @@ WORDS: dict[str, dict[str, str]] = {
     "verdict": {"ru": r"вердикт", "en": r"verdict", "zh": r"判定"},
     "area": {"ru": r"област|сфер|направлен", "en": r"area", "zh": r"领域"},
     "status": {"ru": r"статус", "en": r"status", "zh": r"状态"},
+    "nothing_found": {
+        "ru": r"(?:искали[,;]?\s*)?(?:ничего\s+)?не (?:нашл|найден)|пусто",
+        "en": r"(?:searched[,;]?\s*)?(?:nothing|not) found|empty",
+        "zh": r"(?:(?:已搜索|搜索过)[，,；;]?\s*)?(?:未找到|没有找到|未发现)",
+    },
     "default_pick": {
         "ru": r"по умолчанию|берите|выбирайте|начинать стоит|начните с|рекомендуем",
         "en": r"by default|go with|pick|choose|start with|we recommend",

@@ -58,6 +58,7 @@ lang: <ru | en | zh: the language of the request, see `languages.md`>
 
 ## 3. Purpose and Decision Spec
 - **Purpose:** decide | check | map (a mixed request: the purpose of its last step)
+- **Objects:** <the kind of things the answer lists, compares, counts or says do not exist: "phone apps that remind you of what you saved"> | - <why the answer names none>
 - **Decision or use:** <verb + object + deadline>
 - **Consumer → next step:** <who reads the report and what they physically do afterwards>
 - **If-then forks** (decide, check; ≥1, refutable): if <X> → <A>; if <Y> → <B>
@@ -202,6 +203,7 @@ collapse the chain, run the rest in parallel, record it in `deviations.md`
 
 | ID | What must be found | Where: primary → secondary → fallback | Queries | qclass |
 |---|---|---|---|---|
+| OBJ | every <kind from `Objects:`> that does <the job>, large and small | `<catalogue>` → `<second catalogue>` → lists and reviews | `<the job in its user's words>` · `<the same job worded differently>` · `<the same in the language of the market>` | `players` |
 | H1 | <the number, clause or case that would decide> | `<channel>` (`api_sources/<…>.md`, <endpoint>) → `<channel>` → `<channel>` | `<query>` · `<query for the opposite result>` | `<class>` |
 | Q1 | <object: products with a study, a list, a series> | `<channel>` (`stat_sources/<…>.md`) → `<channel>` → `<channel>` | `<query>` · `<query>` · `<query for the opposite result>` | `<class>` |
 
@@ -213,7 +215,9 @@ collapse the chain, run the rest in parallel, record it in `deviations.md`
 
 **Critical gaps to address:** <row id: what has no strong channel, and what we do about it>
 
-**Acceptance for section 12:** every row of section 9 except `none` has a row here with ≥2 literal queries. `validate_phases.py --design` checks this; without it neither the gate nor Phase 4 starts.
+Row `OBJ` is there only when §3 names `Objects:`; its catalogues and the wording of its queries: `source_dispatch.md`, "Where objects are listed".
+
+**Acceptance for section 12:** every row of section 9 except `none` has a row here with ≥2 literal queries, `OBJ` has ≥3. `validate_phases.py --design` checks this; without it neither the gate nor Phase 4 starts.
 
 ## 13. Critical opposition queries
 

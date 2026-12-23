@@ -56,7 +56,12 @@ R1 — Skeptic / fact-checker:
   a confidence interval or an explicit 'single run' mark; (e) if our own
   measurement went into the conclusions — read the experiment's CODE, not only its
   result: the number may be an artifact of the test bench itself (a constant inside the
-  measured block, a detector tuned on its own fixtures). Rows:
+  measured block, a detector tuned on its own fixtures); (f) if the run has
+  found.csv — every sentence that says only, nobody, nothing exists, a free
+  niche: look for a row that refutes it, including rows marked adjacent and off
+  whose description says otherwise. A direct row nobody read that may refute the
+  sentence is HIGH, closed by reading its page. Without found.csv such a sentence
+  must say what it rests on ('none of the 30 sources we read'). Rows:
   thesis → defect → severity → how to close it. Do not praise."
 
 R2 — Advocate of the opposing hypothesis:
