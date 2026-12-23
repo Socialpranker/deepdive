@@ -448,6 +448,7 @@ def main(argv=None) -> int:
         "--no-strict", action="store_true", help="do not fail on broken references and figures"
     )
     args = ap.parse_args(argv)
+    args.run = args.run.resolve()
     strict = not args.no_strict
     try:
         # Техническая версия — для агента и специалиста, ей хватает HTML со

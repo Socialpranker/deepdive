@@ -1230,7 +1230,7 @@ def main() -> int:
                     help="check only the plan's hypotheses, areas and search map; exit 1 on errors")
     args = ap.parse_args()
 
-    d = args.research_dir
+    d = args.research_dir.resolve()
     if not d.is_dir():
         print(f"ERROR: not a directory: {d}")
         return 2

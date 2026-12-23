@@ -292,6 +292,13 @@ def test_page_and_full_version_differ_in_what_they_carry(run):
 
 
 @needs_pandoc
+def test_page_built_from_inside_the_folder_carries_its_name(run, monkeypatch):
+    (run / "2026-12-23_custom.md").write_text("# Отчет\n\nТекст.\n", encoding="utf-8")
+    monkeypatch.chdir(run)
+    br.main([".", "--formats", "html"])
+    assert list(run.glob(f"*{run.name}.html"))
+
+
 def test_missing_readout_is_an_error(tmp_path):
     with pytest.raises(br.BuildError, match="readout.md"):
         rd.build(tmp_path, {"html"})

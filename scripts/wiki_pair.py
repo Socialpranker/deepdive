@@ -182,6 +182,7 @@ def main() -> int:
         "--wiki-root", type=Path, default=None, help="override ~/.claude (tests)"
     )
     args = ap.parse_args()
+    args.research_dir = args.research_dir.resolve()
 
     if not args.research_dir.is_dir():
         print(f"ERROR: not a directory: {args.research_dir}")
