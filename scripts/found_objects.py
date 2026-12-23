@@ -400,7 +400,7 @@ def main() -> int:
     s.add_argument("--in", dest="catalogue", required=True, choices=sorted(CATALOGUES))
     s.add_argument("--country", default="us", help="two letters; App Store and Google Play only")
     s.add_argument("--limit", type=int, default=50)
-    s.add_argument("queries", nargs="+", help="what the thing does, in its user's words")
+    s.add_argument("queries", nargs="+", help="the bare job in 2–4 words, as the thing would call itself: \"save links reminders\"")
     a = parsers["add"]
     a.add_argument("--via", default=WEB, help=f"{WEB}, or the catalogue, register or closed list the rows come from")
     a.add_argument("--query", default="-")

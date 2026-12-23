@@ -129,7 +129,9 @@ For row `OBJ` of `plan.md` §12, when §3 names `Objects:`. A catalogue holds th
 
 Studies and articles are sources, not objects; their pool is `candidates.csv`.
 
-**Queries name the job, not a product**, in the words of the person who has it: "remind me about saved posts", not "content resurfacing app". Two or three wordings in English and as many in the language of the market. A product's name goes into a query only after it has turned up: "alternatives to <name>".
+**Queries name the job, not a product.** A catalogue matches the words of a name and a subtitle, not the meaning. So the first queries are the bare job in two to four words, as such a thing would call itself: `save links reminders`, `remind me later links`. Two or three of them in English and as many in the language of the market, each with another verb or another word for the thing. Details of the request (a platform, a format, "AI") come after them, one per query. In the run of 2026-12-23 nearly every query carried such a detail, and eight direct apps stayed off the list; `remind me later links` alone returns all eight, while `save links reminders` with "reels" added loses the closest one from first place to nowhere in fifty.
+
+A web search takes the person's own phrase: "remind me about posts I saved". A product's name goes into a query only after it has turned up: "alternatives to <name>".
 
 ## Discovery patterns — when the catalog is not enough
 

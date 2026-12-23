@@ -203,7 +203,7 @@ collapse the chain, run the rest in parallel, record it in `deviations.md`
 
 | ID | What must be found | Where: primary → secondary → fallback | Queries | qclass |
 |---|---|---|---|---|
-| OBJ | every <kind from `Objects:`> that does <the job>, large and small | `<catalogue>` → `<second catalogue>` → lists and reviews | `<the job in its user's words>` · `<the same job worded differently>` · `<the same in the language of the market>` | `players` |
+| OBJ | every <kind from `Objects:`> that does <the job>, large and small | `<catalogue>` → `<second catalogue>` → lists and reviews | `<the bare job, 2–4 words>` · `<the same with another verb or thing>` · `<the same in the language of the market>` | `players` |
 | H1 | <the number, clause or case that would decide> | `<channel>` (`api_sources/<…>.md`, <endpoint>) → `<channel>` → `<channel>` | `<query>` · `<query for the opposite result>` | `<class>` |
 | Q1 | <object: products with a study, a list, a series> | `<channel>` (`stat_sources/<…>.md`) → `<channel>` → `<channel>` | `<query>` · `<query>` · `<query for the opposite result>` | `<class>` |
 
