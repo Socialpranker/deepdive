@@ -58,7 +58,7 @@ lang: <ru | en | zh: the language of the request, see `languages.md`>
 
 ## 3. Purpose and Decision Spec
 - **Purpose:** decide | check | map (a mixed request: the purpose of its last step)
-- **Objects:** <the kind of things the answer lists, compares, counts or says do not exist: "phone apps that remind you of what you saved"> | - <why the answer names none>
+- **Objects:** <the kind of things the answer lists, compares, counts or says do not exist: "phone apps that remind you of what you saved"> | closed-list: <kind: every member, when the request or a law fixes the set: "Baltic states: Estonia, Latvia, Lithuania"> | - <why the answer names none>
 - **Decision or use:** <verb + object + deadline>
 - **Consumer → next step:** <who reads the report and what they physically do afterwards>
 - **If-then forks** (decide, check; ≥1, refutable): if <X> → <A>; if <Y> → <B>
@@ -215,7 +215,7 @@ collapse the chain, run the rest in parallel, record it in `deviations.md`
 
 **Critical gaps to address:** <row id: what has no strong channel, and what we do about it>
 
-Row `OBJ` is there only when §3 names `Objects:`; its catalogues and the wording of its queries: `source_dispatch.md`, "Where objects are listed".
+Row `OBJ` is there only when §3 names `Objects:` that have to be found, not a `closed-list:`; its catalogues and the wording of its queries: `source_dispatch.md`, "Where objects are listed".
 
 **Acceptance for section 12:** every row of section 9 except `none` has a row here with ≥2 literal queries, `OBJ` has ≥3. `validate_phases.py --design` checks this; without it neither the gate nor Phase 4 starts.
 

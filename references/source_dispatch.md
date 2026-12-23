@@ -123,7 +123,7 @@ For row `OBJ` of `plan.md` §12, when §3 names `Objects:`. A catalogue holds th
 | web services | the category page on G2, Capterra, AlternativeTo, Product Hunt | "alternatives to <one you found>" |
 | licensed firms (banks, clinics, carriers) | the regulator's register, all of its pages | the member list of the association |
 | other companies | the member list of the association, the exhibitor list of the main fair, the YC directory | portfolios of the funds that invest in the field |
-| countries, regions, cities | the closed list the question draws, entered at once with `--via closed-list` | — |
+| a set the request or a law fixes (`closed-list:` in §3): countries of a region, tools to compare | every member at once, `add --via closed-list` | — |
 | laws, standards, programmes | the list on the site of the regulator or the standards body | a handbook or a law firm's overview |
 | datasets, models | Hugging Face, Kaggle, data.europa.eu | papers that use them |
 
@@ -294,7 +294,7 @@ Rules for a row:
 
 - **What must be found is an object, not a topic**: a number with its unit and boundary, a clause, a product with a study, a list. A fetcher that gets "data on costs" returns ten pages about costs.
 - **Queries: 2–3 literal strings, as they will be typed**, in the words from the quick look and in the language the evidence is published in (a German ministry in German, an FDA register in English). One of them looks for the opposite result: the closure, the withdrawal, the study that found no effect.
-- **Row `OBJ`** (§3 names `Objects:`): the catalogues and queries from "Where objects are listed", ≥3 queries.
+- **Row `OBJ`** (§3 names `Objects:`, not a `closed-list:`): the catalogues and queries from "Where objects are listed", ≥3 queries.
 - **Where**: two channels of different types before the fallback; a concrete registry, series or endpoint instead of a bare channel name when there is one.
 - Below the table: what Discovery found, and which rows have no strong channel.
 

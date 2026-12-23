@@ -44,6 +44,7 @@ WHAT_LIMIT = 160
 LOCK_TIMEOUT = 30
 UA = {"User-Agent": "Mozilla/5.0 (compatible; deepdive)"}
 
+CLOSED_LIST = re.compile(r"closed[ -]list\b", re.I)
 NO_OBJECTS = re.compile(r"(?:[-—–]|none\b|n/a\b|нет\b|无)[\s,;:.—–-]*", re.I)
 
 
@@ -62,6 +63,10 @@ def plan_purpose(plan: str) -> str:
 def has_objects(plan: str) -> bool:
     value = plan_field(plan, "Objects")
     return bool(value) and not NO_OBJECTS.match(value)
+
+
+def is_closed_list(plan: str) -> bool:
+    return bool(CLOSED_LIST.match(plan_field(plan, "Objects").lstrip("*` ")))
 
 
 def says_why_no_objects(plan: str) -> bool:

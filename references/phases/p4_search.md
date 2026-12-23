@@ -26,6 +26,7 @@ We select broadly and cheaply, read narrowly and deeply. Benchmark 2026-10-28: 6
 **Objects first** (only when `plan.md` §3 names `Objects:`). The main thread builds the list before any other search:
 
 - Run the queries of row `OBJ`: `uv run scripts/found_objects.py search --research-dir <run> --in appstore --country us "<query>" "<query>"`. Every result becomes a row of `found.csv`; what the script has no catalogue for goes in with `add` (`source_dispatch.md`, "Where objects are listed"). Then "alternatives to <name>" for the two or three closest.
+- A `closed-list:` from §3 has nothing to search for: enter every member with `add --via closed-list`, mark it `direct`, go on to reading.
 - `mark` every row: `direct` does the job from `Objects:`, `adjacent` does a part of it or does it for other people, `off`, `dup`. Stop searching when a new query brings no new `direct` row.
 - From here on every agent that meets an object missing from the list adds it (`add --via web`), including the ones named inside a "best of" article: the article is one source, the ten things in it are ten objects.
 - For reading take the direct ones first, the closest and the heaviest: ≥12 on medium, ≥20 on deep, or all of them if there are fewer, inside the same number of pages; in `candidates.csv` they get `sphere=object`. A page about an object that lives at another address (a country's law, a firm in a register) is linked with `mark s12=O7`.

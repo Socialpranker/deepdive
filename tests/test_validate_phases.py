@@ -1070,6 +1070,11 @@ def test_objects_come_from_a_catalogue_and_are_read(tmp_path):
     write_found(d, ("http://x/10", "Q1", "appstore", "direct"), ("http://x/11", "", "web", "direct"), ("-", "", "web", "off"))
     assert object_errors(d) == ""
 
+    planned = plan.read_text(encoding="utf-8")
+    plan.write_text(planned.replace("** apps that", "** closed-list: apps that").replace(OBJECT_QUERIES, ""), encoding="utf-8")
+    assert object_errors(d) == ""
+    plan.write_text(planned, encoding="utf-8")
+
     report.write_text(report.read_text(encoding="utf-8") + "\n| Область | Статус | Опора |\n|---|---|---|\n"
                       "| Q1 напоминания | искали, не нашли | - |\n", encoding="utf-8")
     write_found(d, ("http://c/1", "Q1", "web", "direct"), ("http://c/2", "", "web", ""))

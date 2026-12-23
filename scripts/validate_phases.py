@@ -517,11 +517,14 @@ def _literal_queries(search_map: dict[str, list[str]], row_id: str) -> set[str]:
 # WHY: in a run of 2026-12-17 the plan asked for opinions about a niche, not for the things in it;
 # the searches returned 116 app pages, one was read, and the report called the niche empty.
 def check_objects_planned(plan: str, search_map: dict[str, list[str]], r: Report) -> None:
+    if found_objects.is_closed_list(plan):
+        return
     if found_objects.has_objects(plan):
         queries = _literal_queries(search_map, OBJECTS_ROW)
         if len(queries) < MIN_OBJECT_QUERIES:
             r.err(f"plan.md §12 {OBJECTS_ROW}: {len(queries)} literal queries in backticks, needs ≥{MIN_OBJECT_QUERIES} "
-                  f"that name what the thing does, not a known product (plan_template.md §12)")
+                  f"that name what the thing does, not a known product (plan_template.md §12); "
+                  f"none only for a set the request or a law fixes, `closed-list:` in §3")
     elif found_objects.plan_purpose(plan) == "map" and not found_objects.says_why_no_objects(plan):
         r.err("plan.md §3: `Objects:` is empty — name the kind of things the table lists, "
               "or `-` and why the answer names none (question_reframing.md item 2)")
