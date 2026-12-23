@@ -564,7 +564,14 @@ def card_rule(section: str, level: int):
     return None
 
 
-MAP_PREFIX = re.compile(rf"^\s*(?:{'|'.join(map(re.escape, i18n.CARD_LABELS['player'].values()))})\s*[:：]\s*", re.I)
+# WHY: 13 of the 60 pages built before 2026-12-23 say it twice, «ВАРИАНТ 1» above «Вариант 1: оставить как есть».
+def without_label(title: str, label_key: str, n: int) -> str:
+    forms = "|".join(map(re.escape, i18n.CARD_LABELS[label_key].values()))
+    m = re.match(rf"\s*(?:{forms})\s*(?:{n}\s*[:：.]|[:：])\s*(?=\S)", title, re.I)
+    if not m:
+        return title
+    rest = title[m.end():]
+    return rest[0].upper() + rest[1:] if re.match("[а-яё]", rest) else rest
 
 
 def cards(body: str, lang: str = "ru") -> tuple[str, list[dict], list[str]]:
@@ -597,8 +604,7 @@ def cards(body: str, lang: str = "ru") -> tuple[str, list[dict], list[str]]:
         claims = re.search(r'data-claims="([^"]*)"', attrs)
         counters[label_key] = counters.get(label_key, 0) + 1
         on_map = label_key == "player"
-        if on_map:
-            title = MAP_PREFIX.sub("", title)
+        title = without_label(title, label_key, counters[label_key])
         anchor = f"k{len(found) + 1}"
         plain_title = re.sub(r"<[^>]+>", "", title)
         label = plain_title if on_map else f"{i18n.CARD_LABELS[label_key][lang]} {counters[label_key]}"

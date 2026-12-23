@@ -410,9 +410,11 @@ def test_explainer_subsections_are_not_cards():
 
 
 def test_decision_option_cards_need_sources_but_not_confidence():
-    body = "<h2>Варианты</h2><h3>Вариант А</h3><p>x <sup class=\"refs\">1</sup></p>"
+    refs = "<p>x <sup class=\"refs\">1</sup></p>"
+    body = f"<h2>Варианты</h2><h3>Вариант 1: оставить</h3>{refs}<h3>Вариант 3. Переписать</h3>{refs}"
     _, found, problems = rd.cards(body)
-    assert found[0]["label"] == "Вариант 1" and problems == []
+    assert [f["label"] for f in found] == ["Вариант 1", "Вариант 2"] and problems == []
+    assert [f["title"] for f in found] == ["Оставить", "Вариант 3. Переписать"]
 
 
 def test_landscape_page_keeps_only_key_players():
