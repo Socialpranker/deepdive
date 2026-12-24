@@ -3,29 +3,40 @@
 **Model:** main thread `sonnet` / `medium`. Sub-agents — **different models** by subtask type (see `model_routing.md` section "Routing for sub-agents"): web/news/api-direct → `haiku`, academic/long-source → `sonnet`, heavy reasoning subtask → `opus`.
 
 **Phase 4 is an orchestrator-driven loop, not a single salvo.** Round 1 executes the
-approved plan (Phase 4.0 dispatch). After *every* round the orchestrator evaluates the
+approved plan (the search map). After *every* round the orchestrator evaluates the
 aggregated results and may spend a bounded *deviation* to launch another round. The
 plan stays authoritative as the starting point; deviations are bounded and recorded.
 
-**Phase 4 = 4 steps in strict order (Round 1):** Dispatch → Candidates and selection → Fetch → Save. Do not skip Dispatch — without it Launch will be chaotic.
+**Phase 4 = 4 steps in strict order (Round 1):** Search map → Candidates and selection → Fetch → Save. Do not launch without the map: the search will be chaotic.
 
-### 4.0 Source Dispatch (NEW mandatory step)
+### 4.0 Take the approved search map
 
-**Before launching sub-agents** run each sub-question from plan.md section 11 (Subtopics ↔ Blocks mapping) through `source_dispatch.md`:
+The search map (`plan.md` section 12) was built in Phase 3 and approved at the gate. Before launching sub-agents:
 
-1. Open `source_dispatch.md` → find in the Matrix the row for the sub-question's signal
-2. Write the **primary / secondary / fallback channels** into `plan.md` section 12 in the format given at the end of `source_dispatch.md`
-3. If the topic is narrow or does not match — run the Discovery patterns (GitHub topics, awesome-lists registry, HuggingFace, PyPI/npm, data portals) and **record what you found** in the "Discovery executed" section
-4. If a decomposition recipe from `source_dispatch.md` adds sub-questions that are not in plan.md — **go back to Phase 3** and extend the decomposition, then continue
+1. Redo the dispatch (`source_dispatch.md`) for the rows the user changed at the gate.
+2. For a row with no strong channel run the Discovery patterns (GitHub topics, awesome-lists registry, HuggingFace, PyPI/npm, data portals) and **record what you found** under "Discovery executed".
+3. A row found necessary later goes into sections 9 and 12 first and only then into a search; tell the user about it in one line.
 
-**Output 4.0:** the filled-in section 12 of plan.md with a per-subquestion sourcing strategy. Without it 4.1 does not launch.
+**Output 4.0:** every row of section 9 except `none` has a row in section 12. Without it 4.1 does not launch.
 
 ### 4.1 Candidates → selection → reading (medium/deep)
 
 We select broadly and cheaply, read narrowly and deeply. Benchmark 2026-10-28: 6 of 6 runs read 16–19 sources from the first queries, Academic 0, 3–4 types.
 
-1. **Query matrix** before searching: rows — spheres (academic, primary, media, expert, practice), columns — stance toward the leading hypothesis (for / against / neutral). Queries in EN and in the language of the user's market. One cell — 1–2 queries.
-2. **Candidate pool** — `explore-haiku`, only WebSearch and APIs, no WebFetch: 60–100 rows (deep ≥100) in `candidates.csv`, columns `url,title,snippet,channel,sphere,stance,vendor,round,target,selected`. ≥1 call to an academic API is mandatory (`api_sources/academic/`: openalex, semantic_scholar, arxiv, crossref; `channel` = the API name). Snowball goes here too: references and "cited by" of the 2–3 best candidates through OpenAlex/Semantic Scholar.
+**Objects first** (only when `plan.md` §3 names `Objects:`). The main thread builds the list before any other search:
+
+- Run the queries of row `OBJ`: `uv run scripts/found_objects.py search --research-dir <run> --in appstore --country us "<query>" "<query>"`. Every result becomes a row of `found.csv`; what the script has no catalogue for goes in with `add` (`source_dispatch.md`, "Where objects are listed"). Then "alternatives to <name>" for the two or three closest.
+- A `closed-list:` from §3 has nothing to search for: enter every member with `add --via closed-list`, mark it `direct`, go on to reading.
+- `mark` every row: `direct` does the job from `Objects:`, `adjacent` does a part of it or does it for other people, `off`, `dup`.
+- Go on with new queries, each with another verb or another word for the thing, until two in a row bring no new `direct` row. One dry query proves nothing: in the run of 2026-12-23 the third was dry at 79 direct apps, and the next ten brought 44 more. If the words run out first, note in `plan.md` §15 that the list is incomplete.
+- From here on every agent that meets an object missing from the list adds it (`add --via web`), including the ones named inside a "best of" article: the article is one source, the ten things in it are ten objects.
+- For reading take the direct ones first, the closest and the heaviest: ≥12 on medium, ≥20 on deep, or all of them if there are fewer, inside the same number of pages; in `candidates.csv` they get `sphere=object`. A page about an object that lives at another address (a country's law, a firm in a register) is linked with `mark s12=O7`.
+- `status` prints the direct ones nobody has read. "Nobody", "only" and "empty" are written only against this list.
+
+The academic quota is off when §9 has no `H` rows, and an object's own page is not vendor material for the quota. If the pages cannot be opened or one register page answers for all: `quota_waiver: objects — <why>`.
+
+1. **Query matrix** before searching: start with the literal queries of section 12, then fill the empty cells. Rows — spheres (academic, primary, media, expert, practice), columns — stance toward the row's claim (for / against / neutral). Queries in EN and in the language of the user's market. One cell — 1–2 queries.
+2. **Candidate pool** — `deepdive-fetcher` in candidates-only mode (`explore-haiku` has no WebSearch), only WebSearch and APIs, no WebFetch: 60–100 rows (deep ≥100) in `candidates.csv`, columns `url,title,snippet,channel,sphere,stance,vendor,round,target,selected`. ≥1 call to an academic API is mandatory (`api_sources/academic/`: openalex, semantic_scholar, arxiv, crossref; `channel` = the API name). Snowball goes here too: references and "cited by" of the 2–3 best candidates through OpenAlex/Semantic Scholar.
 3. **Selection for reading** — the main thread works from the table, not from the texts: medium 25–30, deep 35–45, `selected=Y`. Reading quotas (gate `validate_phases.py`):
 
    | Sphere | Source `type` | Minimum |
@@ -35,12 +46,12 @@ We select broadly and cheaply, read narrowly and deeply. Benchmark 2026-10-28: 6
    | media | Industry-media / General-media | 2 |
    | expert articles and blogs | Expert-blog | 2 |
    | practice (incidents, forums, issues) | Forum | 2 |
-   | against the hypothesis | `hypothesis_evidence: contradicts` | 3 |
+   | against the claim | `hypothesis_evidence: contradicts` for any row, `H1` or `Q3` | 3 |
    | vendor (`caveat: vendor`, including a competitor's marketing) | — | no more than half |
 
    Retellings of one `root:` count as one source for the quotas. If a quota cannot be closed honestly (there is no science on the topic) — `quota_waiver: <key> — <why>` in `plan.md`, added **after** selection: the reason refers to something that is not in `candidates.csv`. Budget is not a reason. `count`, `candidates`, `round2` are not waived at all; the validator prints the other keys. The gate then warns instead of blocking, and the caveat goes into "What we don't know".
 4. **Reading** — `deepdive-fetcher` (haiku) gets a list of selected URLs and an id range, not the topic: it searches only to replace a dead URL. Then `sonnet`/low, in batches of 5–8 files, fills in `## Analysis` in each (`source_scoring.md`, the file template); without the card the validator warns.
-5. **A second round is mandatory**: after the first reading name the variable the decision depends on (from the Decision Spec forks: price at our volume, latency, number of people), and add ≥5 candidates with `round=2`, `target=<variable>`. If a measurement is found — read it outside the quotas.
+5. **A second round is mandatory**: after the first reading name the variable the decision depends on (from the Decision Spec forks: price at our volume, latency, number of people), or for a map the rows that are still open, **deep** ones first, and add ≥5 candidates with `round=2`, `target=<variable or row id>`. If a measurement is found — read it outside the quotas.
 
 Shallow: the main thread does WebSearch+WebFetch itself and writes `sources/NN.md`, without `candidates.csv` and quotas.
 
@@ -77,7 +88,7 @@ After reading a round: `scripts/blocked_report.py --research-dir <run> --write`.
 
 ### Round structure
 
-1. **Round 1 = the plan.** Run Phase 4.0 (Source Dispatch) → Phase 4.1 (candidate pool,
+1. **Round 1 = the plan.** Phase 4.0 (take the search map) → Phase 4.1 (candidate pool,
    selection by quotas, fetchers on the selected URLs) → 4.2 (dedup) → 4.3 (save sources). This always runs.
 2. **Each sub-agent emits a `signals` block** in its JSON (in addition to sources):
 
@@ -99,7 +110,8 @@ After reading a round: `scripts/blocked_report.py --research-dir <run> --write`.
    NOT decide to deviate.
 
 3. **Cheap goal-check (after every round, `haiku` / low — before the Opus pass):** a
-   non-thinking evaluator scores each subquestion against its *goal*, not its sources.
+   non-thinking evaluator scores each subquestion against its *goal* (the "refuted if /
+   closed when" cell of its row in `plan.md` section 9), not its sources.
    For every `subquestion_id` it emits a one-line `goal_status`:
 
    ```json

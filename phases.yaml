@@ -32,10 +32,11 @@ phases:
     effort: low
     depth_gate: medium
   # Phase 3.7 is the plan-review GATE: a single human-in-the-loop checkpoint
-  # before the expensive Search phase. It bundles reframing + hypotheses +
-  # genre + mode + channels into one compact block for the user to approve or
-  # edit. Blocking strength scales with depth (deep -> wait for explicit OK;
-  # medium -> soft pause; shallow -> skip). See references/plan_gate.md.
+  # before the expensive Search phase. One card: how the question was understood,
+  # hypotheses or areas with what refutes or closes them, what is searched and
+  # where, one question. Deep waits for an answer; medium waits when a guess about
+  # the purpose or the boundary could change the plan; shallow skips.
+  # See references/plan_gate.md.
   - id: "3.7"
     name_ru: "Plan-review gate"
     name_en: "Plan-review gate"

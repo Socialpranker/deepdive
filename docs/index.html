@@ -1115,7 +1115,7 @@ footer a {
     <div class="phase">
       <div class="phase-num">1</div>
       <h3 data-i18n="how.p1.title">Reframing</h3>
-      <p data-i18n="how.p1.desc">Restates the question. Identifies the decision it supports. Formulates 2-4 falsifiable hypotheses.</p>
+      <p data-i18n="how.p1.desc">Restates the question and finds its purpose: decide, check a claim, or map a field. The first two get 2-4 falsifiable hypotheses, a map gets the areas it has to cover.</p>
     </div>
     <div class="phase">
       <div class="phase-num">2</div>
@@ -1135,7 +1135,7 @@ footer a {
     <div class="phase">
       <div class="phase-num">3.7</div>
       <h3 data-i18n="how.p37.title">Plan-review gate</h3>
-      <p data-i18n="how.p37.desc">Shows the plan — hypotheses, genre, channels — before any search fires. Deep waits for an explicit go-ahead; medium is a soft check; shallow skips it.</p>
+      <p data-i18n="how.p37.desc">Shows one card before any search fires: hypotheses or areas, what refutes or closes each, what is searched and where, one question. Deep waits for an answer; medium waits when it had to guess the purpose; shallow skips it.</p>
     </div>
     <div class="phase">
       <div class="phase-num">4</div>
@@ -1337,7 +1337,7 @@ zip -r ../deepdive.skill . \
     <div class="faq-item">
       <div class="faq-question" data-i18n="faq.q3">Why so many files? Isn't this overkill?</div>
       <div class="faq-answer" data-i18n-html="faq.a3">
-        For a 5-minute "what's the latest X" question — yes. That's why <code>shallow</code> mode exists (5-7 sources, no sub-agents, ~15 min). The full machinery is for <code>medium</code> (1 hour) and <code>deep</code> (3 hours) when you need to use the output for a decision. The file-per-source structure is the reuse mechanism — a single research often informs 3-5 future researches.
+        For a 5-minute "what's the latest X" question — yes. That's why <code>shallow</code> mode exists (5-7 sources, no sub-agents, ~15 min). The full machinery is for <code>medium</code> (half of 32 runs took 1.5–3 hours) and <code>deep</code> when you need to use the output for a decision. The file-per-source structure is the reuse mechanism — a single research often informs 3-5 future researches.
       </div>
     </div>
     <div class="faq-item">
@@ -1450,7 +1450,7 @@ zip -r ../deepdive.skill . \
       'how.title': '<!--gen:count:phases-->13<!--/gen--> phases.<br>Every one transparent.',
       'how.intro': 'Each phase has a defined output and a checkpoint. You confirm key decisions. The skill records what it chose and why in <code>plan.md</code>.',
       'how.p1.title': 'Reframing',
-      'how.p1.desc': 'Restates the question. Identifies the decision it supports. Formulates 2-4 falsifiable hypotheses.',
+      'how.p1.desc': 'Restates the question and finds its purpose: decide, check a claim, or map a field. The first two get 2-4 falsifiable hypotheses, a map gets the areas it has to cover.',
       'how.p2.title': 'Genre',
       'how.p2.desc': 'Picks report type: qa, explainer, decision, landscape, validation, or custom.',
       'how.p3.title': 'Plan',
@@ -1458,7 +1458,7 @@ zip -r ../deepdive.skill . \
       'how.p35.title': 'Capabilities',
       'how.p35.desc': 'Audits available API keys. Maps subtopics to data sources. Surfaces gaps before execution.',
       'how.p37.title': 'Plan-review gate',
-      'how.p37.desc': "Shows the plan — hypotheses, genre, channels — before any search fires. Deep waits for an explicit go-ahead; medium is a soft check; shallow skips it.",
+      'how.p37.desc': "Shows one card before any search fires: hypotheses or areas, what refutes or closes each, what is searched and where, one question. Deep waits for an answer; medium waits when it had to guess the purpose; shallow skips it.",
       'how.p4.title': 'Search',
       'how.p4.desc': 'Launches 2-5 parallel Explore sub-agents across <!--gen:count:channels-->29<!--/gen--> channels and <!--gen:count:stat_sources-->460<!--/gen-->+ stat sources. A cheap goal-check tags progress after each round; a no-progress circuit breaker stops the loop after two stalled rounds instead of burning budget.',
       'how.p5.title': 'Score',
@@ -1524,7 +1524,7 @@ zip -r ../deepdive.skill . \
       'faq.q2': 'Does it work without Claude Code CLI?',
       'faq.a2': 'Yes — on Claude Desktop with Skills enabled. Also works manually with any LLM by loading the markdown files into context. Sub-agent parallelism needs to be simulated with separate chat sessions per subtopic.',
       'faq.q3': "Why so many files? Isn't this overkill?",
-      'faq.a3': 'For a 5-minute "what\'s the latest X" question — yes. That\'s why <code>shallow</code> mode exists (5-7 sources, no sub-agents, ~15 min). The full machinery is for <code>medium</code> (1 hour) and <code>deep</code> (3 hours) when you need to use the output for a decision. The file-per-source structure is the reuse mechanism — a single research often informs 3-5 future researches.',
+      'faq.a3': 'For a 5-minute "what\'s the latest X" question — yes. That\'s why <code>shallow</code> mode exists (5-7 sources, no sub-agents, ~15 min). The full machinery is for <code>medium</code> (half of 32 runs took 1.5–3 hours) and <code>deep</code> when you need to use the output for a decision. The file-per-source structure is the reuse mechanism — a single research often informs 3-5 future researches.',
       'faq.q4': "What if I don't have CLAUDE.md or a project context?",
       'faq.a4': 'The skill detects context in 3 tiers: explicit (CLAUDE.md research_root setting) → autodetect (pyproject.toml, package.json) → fallback (<code>~/deepdive/</code>). No project, no problem.',
       'faq.q5': 'Is this just prompt engineering?',
@@ -1601,7 +1601,7 @@ zip -r ../deepdive.skill . \
       'how.title': '<!--gen:count:phases-->13<!--/gen--> фаз.<br>Каждая прозрачна.',
       'how.intro': 'У каждой фазы — свой output и контрольная точка. Ключевые решения ты подтверждаешь сам. Что и почему выбрал — скилл записывает в <code>plan.md</code>.',
       'how.p1.title': 'Reframing',
-      'how.p1.desc': 'Переформулирует вопрос. Находит решение, которое он поддерживает. Формулирует 2–4 опровергаемых гипотезы.',
+      'how.p1.desc': 'Переформулирует вопрос и находит его цель: принять решение, проверить утверждение или сделать обзор. Для первых двух формулирует 2–4 опровергаемых гипотезы, для обзора составляет список областей, которые надо закрыть.',
       'how.p2.title': 'Genre',
       'how.p2.desc': 'Выбирает тип отчёта: qa, explainer, decision, landscape, validation или custom.',
       'how.p3.title': 'Plan',
@@ -1609,7 +1609,7 @@ zip -r ../deepdive.skill . \
       'how.p35.title': 'Capabilities',
       'how.p35.desc': 'Аудит доступных API-ключей. Подвопросы → источники. Подсвечивает пробелы до запуска.',
       'how.p37.title': 'Plan-review gate',
-      'how.p37.desc': 'Показывает план — гипотезы, жанр, каналы — до старта поиска. Deep ждёт явного «Ок», medium — мягкая проверка, shallow — пропускается.',
+      'how.p37.desc': 'Показывает одну карточку до старта поиска: гипотезы или области, что опровергнет или закроет каждую, что именно ищем и где, один вопрос. Deep ждёт ответа, medium ждёт, если цель пришлось угадать, shallow пропускает.',
       'how.p4.title': 'Search',
       'how.p4.desc': 'Запускает 2–5 параллельных Explore-агентов по <!--gen:count:channels-->29<!--/gen--> каналам и <!--gen:count:stat_sources-->460<!--/gen-->+ стат-источникам. Дешёвый goal-check метит прогресс после каждого раунда; no-progress circuit breaker останавливает цикл после двух раундов без результата вместо траты бюджета.',
       'how.p5.title': 'Score',
@@ -1675,7 +1675,7 @@ zip -r ../deepdive.skill . \
       'faq.q2': 'Работает без Claude Code CLI?',
       'faq.a2': 'Да — в Claude Desktop с включёнными Skills. Также работает вручную в любой LLM: загружаешь markdown-файлы в контекст. Параллелизм суб-агентов придётся симулировать отдельными сессиями чата на каждый подвопрос.',
       'faq.q3': 'Зачем столько файлов? Не перебор?',
-      'faq.a3': 'Для вопроса на 5 минут вида «что там нового про X» — да, перебор. Поэтому есть режим <code>shallow</code> (5–7 источников, без суб-агентов, ~15 минут). Полная машинерия — для режимов <code>medium</code> (~час) и <code>deep</code> (~3 часа), когда нужно использовать вывод для решения. Файл-на-источник — это и есть механизм переиспользования: один ресёрч часто кормит 3–5 будущих.',
+      'faq.a3': 'Для вопроса на 5 минут вида «что там нового про X» — да, перебор. Поэтому есть режим <code>shallow</code> (5–7 источников, без суб-агентов, ~15 минут). Полная машинерия — для режимов <code>medium</code> (половина из 32 прогонов заняла 1,5–3 часа) и <code>deep</code>, когда нужно использовать вывод для решения. Файл-на-источник — это и есть механизм переиспользования: один ресёрч часто кормит 3–5 будущих.',
       'faq.q4': 'А если нет CLAUDE.md или контекста проекта?',
       'faq.a4': 'Скилл определяет контекст по 3 уровням: явный (CLAUDE.md с research_root) → автодетект (pyproject.toml, package.json) → fallback (<code>~/deepdive/</code>). Нет проекта — не проблема.',
       'faq.q5': 'Это просто prompt engineering?',

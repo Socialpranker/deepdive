@@ -425,7 +425,7 @@ def main() -> int:
     )
     args = ap.parse_args()
 
-    d = args.research_dir
+    d = args.research_dir.resolve()
     if not d.is_dir():
         print(f"ERROR: not a directory: {d}")
         return 2

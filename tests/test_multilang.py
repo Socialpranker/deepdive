@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from .test_validate_phases import FULL_SET, make_run, run_validate
+from .test_validate_phases import DESIGN, FULL_SET, make_run, run_validate
 
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "scripts"))
@@ -59,7 +59,7 @@ RUN_TEXT = {
 def localized_run(tmp_path: Path, lang: str, mode: str = "deep") -> Path:
     d = make_run(tmp_path, mode=mode, phases=FULL_SET)
     t = RUN_TEXT[lang]
-    (d / "plan.md").write_text(f"---\nmode: {mode}\nlang: {lang}\n---\nplan\n\n{t['request']}", encoding="utf-8")
+    (d / "plan.md").write_text(f"---\nmode: {mode}\nlang: {lang}\n---\nplan\n\n{t['request']}{DESIGN}", encoding="utf-8")
     report = next(d.glob("2026-*_*.md"))
     report.write_text(f"---\nmode: {mode}\n---\nbody\n\n{t['verdicts']}", encoding="utf-8")
     for p in (d / "sources").glob("*.md"):
@@ -251,7 +251,7 @@ def test_older_form_of_the_run_language_is_still_accepted(tmp_path):
 
 def test_run_without_lang_accepts_any_language_with_a_warning(tmp_path):
     d = localized_run(tmp_path, "en")
-    (d / "plan.md").write_text(f"---\nmode: deep\n---\nplan\n\n{RUN_TEXT['ru']['request']}", encoding="utf-8")
+    (d / "plan.md").write_text(f"---\nmode: deep\n---\nplan\n\n{RUN_TEXT['ru']['request']}{DESIGN}", encoding="utf-8")
     (d / "readout.md").write_text(RUN_TEXT["ru"]["readout"], encoding="utf-8")
     r = run_validate(d, "deep")
     assert r.errors == []

@@ -161,9 +161,9 @@ The skill runs **<!--gen:count:phases-->13<!--/gen--> phases** in order:
 
 Each phase runs on a model matched to its task — Opus where reasoning multiplies (1/3/6), Haiku for the parallel fan-out (4). The skill announces the routing and an estimated cost up front, once.
 
-Every phase is **transparent**: you see what's happening, you confirm key decisions, and you get a folder you can return to. Before any search fires, the **plan-review gate** (3.7) shows you the reframing, hypotheses, genre, and channels and lets you approve or edit them — strictness scales with mode (deep waits for an explicit go-ahead, medium is a soft check, shallow skips it). Editing the plan before execution is the single highest-leverage step in the whole pipeline — Gemini Deep Research calls plan review its "biggest lever over output quality," and a wrong plan executed perfectly still produces a wrong report.
+Every phase is **transparent**: you see what's happening, you confirm key decisions, and you get a folder you can return to. Before any search fires, the **plan-review gate** (3.7) shows you one card: how it understood you, each hypothesis or area with the finding that would refute or close it, what exactly will be searched and where, what the web will not answer, what is left out, one alternative design and one question. Deep waits for your answer, medium waits when a guess about the purpose or the boundary could change the plan, shallow skips it. A wrong plan executed perfectly still produces a wrong report, and changing the plan costs one line.
 
-Reframing (1) doesn't just restate the question — a **router** classifies its profile (factual / multi-step / relational / comparative / landscape) and that classification picks the decomposition method: factual questions get flat independent subquestions, multi-step ones ("X given Y") get least-to-most leveling, comparative ones get a shared axis matrix with mandatory opposition queries per candidate. Picking the wrong decomposition for a question's shape is a silent failure mode — the router makes the choice explicit instead of defaulting to "flat parallel" for everything.
+Reframing (1) picks the design by purpose. **Decide** and **check** get 2–4 hypotheses, and each one has to be a single claim, to move a fork, to be refutable by a finding you can name, and to be answerable by something that was actually published. **Map** gets a table of areas against what the reader needs to know about each, with a closing condition per row. In 40 earlier runs only 10 of 143 hypotheses ended confirmed or refuted; in a hand-read sample most of the others joined several claims in one sentence or asked for numbers nobody publishes. Those questions are now listed before the search, together with a way to answer them: an interview, a measurement, a calculation.
 
 Phase 4 (Search) isn't a single pass — it's a bounded loop with three cheap safeguards so it doesn't quietly waste budget or silently give up:
 - **Cheap goal-check** — after each round, a Haiku pass tags every subquestion `met` / `partial` / `unmet` with a one-line reason. This is what the expensive Opus evaluation reads instead of re-deriving the gap from scratch, and it's what targets the next round's dispatch.
@@ -180,9 +180,9 @@ None of this is enforced by discipline alone: `scripts/validate_phases.py` reads
 
 A well-cited report that changes nothing is still a failure — the skill's answer to that is a **decision spine** running through the whole pipeline, not a bolt-on question at the end:
 
-- **Reframing (1) captures a decision spec**, not just a topic: the action you'll take, who reads the report and what they do next, and at least one falsifiable if-then fork ("if the research shows X, I do A"). No fork means the research changes nothing — the skill downgrades to shallow "curiosity mode" with an explicit label instead of quietly running a full pipeline for a dead-end doc.
+- **Reframing (1) captures a decision spec**, not just a topic: the action you'll take, who reads the report and what they do next, and, for a choice or a check, at least one falsifiable if-then fork ("if the research shows X, I do A"). An overview needs no fork, but it needs a reader with a next step. With neither, the skill downgrades to shallow "curiosity mode" with an explicit label instead of quietly running a full pipeline for a dead-end doc.
 - **Sourcing (4-5) tracks provenance, not just source count.** A `root:` field on every source flags what it's actually retelling — ten articles quoting one press release are one voice, not ten, so triangulation now requires ≥2 distinct roots in addition to ≥3 sources and ≥2 types. A **snowball pass** also chains citations backward (to the primary study everyone's retelling) and forward (who's citing it since), catching sources no keyword query would surface.
-- **Synthesis (6) produces `memo.md`** — a one-page decision memo (recommendation, resolved forks, 3 key numbers with sources, the main risk, next actions) designed to be the thing that actually enters your decision process, with the full report as its evidence base. A conditional recommendation mapped to your forks is required; an unconditional "it depends" is not an acceptable ending.
+- **Synthesis (6) produces `memo.md`** — a one-page decision memo (recommendation, resolved forks, 3 key numbers with sources, the main risk, next actions) designed to be the thing that actually enters your decision process, with the full report as its evidence base. A conditional recommendation mapped to your forks is required; an unconditional "it depends" is not an acceptable ending. An overview has no forks, so its memo says what the table shows and which areas are thin or empty, and no advice is added to it.
 - **Red team (6) gets a fourth role — the Executor** — who plays your own decision-spec consumer and tries to actually act on the report using only its content, flagging every place a hedge phrase or a missing number blocks a real decision.
 - **Decision walkthrough (8) is mandatory at every depth, including shallow.** The report isn't discussed, it's executed: the skill walks you through each fork one at a time ("research showed X [s03][s11] — does fork A fire? your call?") and logs the outcome — decided, blocked on missing data (one bounded gap-search, then honest `blocked`), or deferred — to `application.md`. A global ledger tracks whether past research actually led anywhere, and Phase 1 reads it back on your next research to flag a pattern of dead-end runs.
 
@@ -290,7 +290,7 @@ Per-phase model selection — quality where it multiplies, cheap where it parall
 - Sub-agent fan-out (search) → **Haiku** (cheap × N)
 - Synthesis → **Sonnet/high**
 
-~$2 instead of ~$8 on a deep run, *and* higher quality on critical phases. Override with `with all on opus` / `with cheap mode`.
+Four medium runs on 2026-10-28, each capped at $6, cost $5.34–5.63. Override with `with all on opus` / `with cheap mode`.
 
 [Routing →](references/model_routing.md)
 
@@ -376,7 +376,11 @@ research/<topic-slug>/
 │   └── question_fit.json                # Layer 5 — answer vs the verbatim request
 ├── memo.md                              # One-page decision memo (always)
 ├── application.md                       # Decision walkthrough verdict (always)
-└── 2026-05-21_decision.md               # Final report
+├── 2026-05-21_decision.md               # Final report
+├── readout.md                           # The same answer in plain words, for people
+├── figures.csv                          # Its drawings: a form and rows of numbers.csv
+├── 2026-05-21_<topic-slug>.html         # The page people read, built from the two above
+└── 2026-05-21_<topic-slug>_full.pdf     # That page plus every claim and source (also .docx)
 ```
 
 Final report structure (assembled from the blocks chosen in plan.md):
@@ -458,7 +462,7 @@ Every claim in the final report links to a specific `sources/NN.md` file.
 <details>
 <summary><b>Why so many files? Isn't this overkill?</b></summary>
 
-For a 5-minute "what's the latest X" question — yes. That's why `shallow` mode exists (5-7 sources, no sub-agents, ~15 min). The full machinery is for `medium` (1 hour) and `deep` (3 hours) when you need to actually use the output for a decision.
+For a 5-minute "what's the latest X" question — yes. That's why `shallow` mode exists (5-7 sources, no sub-agents, ~15 min). The full machinery is for `medium` (half of 32 runs took 1.5–3 hours) and `deep` when you need to actually use the output for a decision.
 
 The file-per-source structure is the key **reuse** mechanism. A single research often informs 3-5 future researches because you can cite individual `sources/NN.md` directly.
 
@@ -486,7 +490,7 @@ Prompts are an implementation detail, not the value.
 
 The most common failure mode of open-ended research isn't bad sourcing, it's a report nobody knows what to do with. Three things guard against that specifically:
 
-1. **Reframing won't accept a topic without a decision spec** — an action, a consumer, and at least one falsifiable if-then fork. No fork, no medium/deep run; it downgrades to a labeled shallow "curiosity" pass instead.
+1. **Reframing won't accept a topic without a decision spec** — an action, a consumer, and at least one falsifiable if-then fork, or, for an overview, a reader with a next step. With neither there is no medium/deep run; it downgrades to a labeled shallow "curiosity" pass instead.
 2. **Synthesis is banned from ending on "it depends"** without mapping the condition to one of your forks, and a fourth red-team role tries to actually *execute* the recommendation using only the report, flagging every hedge and missing number that blocks a real decision.
 3. **Phase 8 (Decision walkthrough) is mandatory at every depth** — the skill walks you through your forks one at a time and logs whether each was decided, blocked on data, or deferred to `application.md`. A global ledger tracks unapplied research across sessions so the pattern doesn't repeat silently.
 
@@ -546,7 +550,7 @@ The methodology is portable. ~70% of content is LLM-agnostic markdown templates.
 - **<!--gen:count:stat_sources-->460<!--/gen-->+ statistical sources** in 14 cross-industry + 19 industry-specific categories
 - **<!--gen:count:api-->47<!--/gen-->+ API endpoints** for programmatic access (free no-auth first)
 - **plan.md** with 17 sections for transparency
-- **Plan-review gate** (phase 3.7) — the only human-in-the-loop point before the expensive Phase 4: the plan (hypotheses, genre, channels) is shown and approved BEFORE the search; strictness depends on the mode (deep — wait for "OK", medium — soft, shallow — skip)
+- **Plan-review gate** (phase 3.7) — the only human-in-the-loop point before the expensive Phase 4: one card with the hypotheses or areas, what refutes or closes them, the literal search plan and one question is shown BEFORE the search; deep waits for an answer, medium waits when a guess about the purpose or the boundary could change the plan, shallow skips it
 - **Multi-angle red team** of hostile roles (Skeptic/Contrarian/Gap-hunter) with severity triage (mandatory for medium/deep)
 - **Evidence filter** (phase 5.5) — a CRAG classifier keeps/drops each (thesis, source) pair before synthesis: naively feeding in everything found lowers quality (Search-o1 33%→24%), and only relevant quotes from `evidence/` go into synthesis
 - **Faithfulness verification** (phase 6.5, second layer) — besides liveness (is the link alive), the entailment "source ⊨ thesis" is checked (RAGAS decomposition + ALCE), with SUPPORTED/PARTIAL/UNSUPPORTED verdicts in `.verify/faithfulness.json`
@@ -554,9 +558,9 @@ The methodology is portable. ~70% of content is LLM-agnostic markdown templates.
 - **Cheap goal-check** (phase 4) — Haiku marks each sub-question met/partial/unmet between rounds, steering the next round and making the expensive Opus evaluation cheaper
 - **Least-to-most decomposition** (phase 4) — multi-step sub-questions ("X given Y") are laid out by levels L1→L2 with context accumulating between them instead of a flat parallel launch
 - **Phase-gate validator** (`scripts/validate_phases.py`) — a machine check that every phase required for the mode left an artifact; a skipped phase fails the check
-- **Decision Spec** (phase 1) — decision+deadline / consumer→step / ≥1 refutable if-then fork; without a fork the research changes nothing — an honest downgrade to shallow instead of a dead deep report
+- **Decision Spec** (phase 1) — purpose (decide, check, map) / decision or use / consumer→step / ≥1 refutable if-then fork for a choice or a check; without a fork or a reader with a next step — an honest downgrade to shallow instead of a dead deep report
 - **Provenance triangulation** (phases 4-5) — a `root:` field on every source + a snowball pass along citation chains; triangulation requires ≥2 distinct primary sources, not just ≥3 sources of different types (ten retellings of one press release are one voice)
-- **`memo.md`** (phase 6, always) — a one-page decision memo: a recommendation without "it depends", resolved forks, key numbers with links, next actions — what actually enters your decision-making process
+- **`memo.md`** (phase 6, always) — a one-page decision memo: a recommendation without "it depends", resolved forks, key numbers with links, next actions (for an overview: what the table shows and where it is empty) — what actually enters your decision-making process
 - **"Executor" role** in the red team (phase 6, medium/deep) — simulates the consumer from the Decision Spec and tries to carry out the decision from the report alone, catching evasive language and missing numbers
 - **Decision walkthrough** (phase 8, always mandatory) — the report is not discussed but executed: the skill walks through the decision forks one by one and records the verdict (accepted / blocked by data / postponed) in `application.md`; the global ledger tracks whether your research leads to decisions at all
 - **Weekly auto-validation** via GitHub Actions

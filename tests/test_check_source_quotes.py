@@ -10,11 +10,15 @@ import validate_phases as vp  # noqa: E402
 
 PAGE = """# Report
 
+The effect held (p < 0.001).
+
 The median migration took **14 days** across [the 212 teams](https://x.org/t)
 we surveyed, and two thirds of them re-ran the backfill at least once.
 
 Cost was dominated by re-
 indexing, not by the copy itself.
+
+Data: <https://x.org/data>
 """
 
 

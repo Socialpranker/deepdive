@@ -10,7 +10,7 @@
 
 The final phase: the report is not "discussed" but **executed right now**. Applicability
 is not asked about — it is tested by doing: the agent walks the user through the if-then forks of
-the Decision Spec (Phase 1, `plan.md` §0), and either the decision is made, or it becomes
+the Decision Spec (Phase 1, `plan.md` §3), and either the decision is made, or it becomes
 visible what is missing. This is the answer to the main failure of research: a methodologically clean
 report that led nowhere because nobody tried to apply it.
 
@@ -20,7 +20,7 @@ critical as in reframing; this is a dialogue with the user, not a background tas
 
 ## Mechanics
 
-Input: `memo.md` (Phase 6), `plan.md` §0 (Decision Spec), `claims.csv`, the final report.
+Input: `memo.md` (Phase 6), `plan.md` §3 (Decision Spec), `claims.csv`, the final report.
 
 1. **Open the memo.** Show the user the recommendation and the forks in one message — they
    respond to the grilling looking at the digest, not leafing through 40 pages.
@@ -44,6 +44,8 @@ Input: `memo.md` (Phase 6), `plan.md` §0 (Decision Spec), `claims.csv`, the fin
      application right now?"
 5. **Write `application.md`** (template below) and add a row to the global ledger.
 
+**A map has no forks.** Show the filled table and walk the reader's next step from `plan.md` §3 ("pick three areas to pilot"): which areas are covered, which are thin, which were searched and are empty; which one to open deeper. A deeper look is the same gap wave, max 1 round, or a new run on that area. In `application.md` the verdict table gets one row per area the user reacted to.
+
 ## Artifact `<slug>/application.md`
 
 ```markdown
@@ -55,7 +57,7 @@ applicability_ratio: 0.72        # claims mapped to forks / all key claims (from
 
 # Application — <slug>
 
-## Decision Spec (snapshot from plan.md §0)
+## Decision Spec (snapshot from plan.md §3)
 Decision: <...>  Consumer → step: <...>
 Forks: if <X> → <A>; if <Y> → <B>
 

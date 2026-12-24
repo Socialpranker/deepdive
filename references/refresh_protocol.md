@@ -53,8 +53,8 @@ Before starting update:
 ```
 1. Read research/<slug>/plan.md
    ├── last_research_date (from section 0 HEADER)
-   ├── hypotheses H1-H4 (section 9)
-   └── sub-questions/subtopics (section 11)
+   ├── hypotheses and areas (section 9)
+   └── subtopics (section 11), queries (section 12)
 
 2. Read research/<slug>/refresh_targets.md
    ├── companies/entities to re-check

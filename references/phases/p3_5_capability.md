@@ -1,8 +1,8 @@
 ## Phase 3.5. Capability Discovery
 
-**Model:** `sonnet` / `low`. A mechanical pass over env vars and tables.
+**Model:** `explore-haiku` / `medium`. A mechanical pass over env vars and tables.
 
-**Optional** for shallow. **Recommended** for medium. **Mandatory** for deep.
+**Optional** for shallow. On medium: when the search map relies on a key. **Mandatory** for deep.
 
 Between planning and the start of search — a sanity check: what is actually available to us?
 
@@ -33,20 +33,13 @@ for subtopic X:
   → identify 1-3 candidates → add as ad-hoc in plan.md
 ```
 
-### Step 4: Report to user
+### Step 4: Hand the result to the gate
 
-Summary report:
-- ✅ Available: [list]
-- ⚠ Fallback: [list]
-- ❌ Unavailable: [list]
-- ❓ Ad-hoc from upstream: [list]
-- Suggest env vars: [list]
-
-User confirms continue.
+Nothing is asked here: the user answers once, on the card (Phase 3.7). A missing key that leaves a row without a strong source goes into that row's "Where" cell on the card, with what we use instead and what the key would add. The rest stays in section 12.
 
 ### Step 5: Update plan.md
 
-Extend `plan.md` section 12 (Information sourcing strategy) with a "Capabilities check" block per subtopic:
+Add a "Capabilities check" block under the table of `plan.md` section 12 (search map), and replace the sources that turned out unavailable in the table itself:
 
 ```markdown
 **Capabilities check (Phase 3.5):**

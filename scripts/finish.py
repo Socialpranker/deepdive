@@ -153,7 +153,7 @@ def main() -> int:
     ap.add_argument("--wiki-root", type=Path, default=None, help="override ~/.claude (tests)")
     ap.add_argument("--verbose", action="store_true", help="print every step's output")
     args = ap.parse_args()
-    d = args.research_dir
+    d = args.research_dir.resolve()
     if not d.is_dir():
         print(f"ERROR: not a directory: {d}")
         return 2

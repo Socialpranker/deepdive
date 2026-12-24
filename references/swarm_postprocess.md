@@ -4,7 +4,7 @@ Read at the end of a medium/deep run (after Phase 7, before Phase 8 or right aft
 
 Works on the run's finished artifacts, nothing needs to be written by hand. `run_id` = the run's `<slug>`, the same in all four calls. Mechanics — `docs/specs/2026-08-18-bayesian-swarm-design.md`.
 
-**1. Observations — a separate call for EACH sub-question** from `plan.md` §12, with its `qclass` and the channels actually requested (primary + secondary + fallback, if a fallback was needed):
+**1. Observations — a separate call for EACH row** of the search map (`plan.md` §12), with its `qclass` and the channels actually requested (primary + secondary + fallback, if a fallback was needed):
 
 ```
 python3 scripts/collect_observations.py --research-dir <root>/<slug> --run-id <slug> \

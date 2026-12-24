@@ -7,7 +7,7 @@ the user through the if-then forks of the Decision Spec one at a time — "the r
 — does fork A trigger? your decision?". Outcomes per fork: **accepted** (decision + next
 action with a date) / **blocked by data** (one targeted gap wave, max 1 round →
 a second pass, if not closed — honestly `blocked`) / **deferred** (`deferred`, no
-pressing). Full mechanics, the `application.md` template, the global ledger and anti-patterns
+pressing). A map has no forks: walk the reader's next step over the covered, thin and empty areas. Full mechanics, the `application.md` template, the global ledger and anti-patterns
 are in `references/decision_walkthrough.md`.
 
 **Output:** `<slug>/application.md` (any status — the gate requires the file, not an accepted
@@ -27,14 +27,14 @@ decision) + a row in `~/.claude/research/applications_ledger.csv`.
 - [ ] Every statement has a link to a specific [sNN] or is marked `[unconfirmed]`
 - [ ] Channel coverage ≥3 different types (see plan.md section 14)
 - [ ] Multi-angle red team is done (roles per the depth gate), Z1 counter-arguments are written, the log `findings/redteam_<date>.md` is created
-- [ ] The hypotheses outcome table is filled — all H1-H4 have a status
+- [ ] The outcome tables are filled — every row of plan.md section 9 (`H…`, `Q…`) has a verdict or a status
 - [ ] The risk register from plan.md (section 10) is checked — risks that materialized are marked, did the mitigation work?
 - [ ] Open questions are listed (Z2)
 - [ ] Next research suggestions — 2–3 items (Z3)
 - [ ] If update mode: the changelog (plan.md section 16) is finalized
 - [ ] If there is `memory/` — memory candidates are proposed
 - [ ] **`refresh_targets.md` is generated** (Phase 7, for medium/deep) — entities/numbers/hypotheses/topic markers are filled per the Z11 template
-- [ ] **`memo.md` is assembled** (Phase 6, always) — a recommendation without "it depends", forks, 3 numbers with [sNN]+as_of, a risk, next actions
+- [ ] **`memo.md` is assembled** (Phase 6, always) — a recommendation without "it depends", forks, 3 numbers with [sNN]+as_of, a risk, next actions; for a map, instead of the recommendation and the forks, what the table shows and the thin and empty areas
 - [ ] **Decision walkthrough is done** (Phase 8, always) — forks are resolved (accepted/blocked/deferred), `application.md` is written with status and applicability_ratio
 - [ ] A row is added to `~/.claude/research/applications_ledger.csv`
 - [ ] Files are saved, the path is shown to the user as a markdown link

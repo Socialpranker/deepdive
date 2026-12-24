@@ -19,13 +19,12 @@ Six genres of the final report. Five standard ones are block presets. The sixth 
 ## How to use
 
 1. After reframing (Phase 1) the skill determines the genre from the wording of the question.
-2. The skill announces in ONE line: "Genre: <genre>. Blocks: <list>. Ok?".
-3. The user confirms / edits the set.
-4. The final `<date>_<genre>.md` is built from the blocks in the given order.
+2. The genre and the blocks go into `plan.md` §7 and §8. The user sees them in words on the card at the gate ("What you will get", `plan_gate.md`) and corrects them there.
+3. The final `<date>_<genre>.md` is built from the blocks in the given order.
 
 ## Search channels by genre
 
-See `channels.md` for the full catalog of <!--gen:count:channels-->28<!--/gen--> channels. Here — the recommended mix per genre.
+See `channels.md` for the full catalog of <!--gen:count:channels-->29<!--/gen--> channels. Here — the recommended mix per genre.
 
 | Genre | Primary channels | Secondary | Use sparingly |
 |---|---|---|---|
@@ -51,7 +50,7 @@ See `stat_sources/INDEX.md`. Relevant categories:
 
 ## Genre selection heuristic
 
-The skill looks at the wording of the question. Signals:
+The purpose from Phase 1 decides first (`phases/p2_genre.md` step 2); the wording refines it:
 
 | Signals in the question | Genre |
 |---|---|
@@ -62,9 +61,9 @@ The skill looks at the wording of the question. Signals:
 | "изучи", "разбери", "копни" (study, analyze, dig into), an open question without an explicit genre, a series of related Qs | **qa** |
 | "по показателям", "по метрикам", "по критериям" (by indicators, by metrics, by criteria), a mix of genres, non-standard | **custom** |
 
-If the heuristic gives several genres — pick the dominant one + offer custom as an alternative.
+If the signals point to several genres, take the one that fits the purpose, otherwise custom.
 
-**The consumer overrides the topic.** Signals from the wording are only the first filter; the final form is dictated by the Decision Spec from Phase 1 (`plan.md` §0): **form = a function of the consumer's process, not of the topic type**. The same question "market map of X" for an investor reading one page before a meeting is a decision-memo with a compare matrix, not a 40-page landscape; for oneself-in-the-archive — a full landscape. Check before fixing the genre: "will the consumer from the Decision Spec be able to take their next step on receiving a document of this form?" If not — the genre was chosen for the topic, not for the application; change it.
+**The consumer overrides the topic.** Signals from the wording are only the first filter; the final form is dictated by the Decision Spec from Phase 1 (`plan.md` §3): **form = a function of the consumer's process, not of the topic type**. The same question "market map of X" for an investor reading one page before a meeting is a decision-memo with a compare matrix, not a 40-page landscape; for oneself-in-the-archive — a full landscape. Check before fixing the genre: "will the consumer from the Decision Spec be able to take their next step on receiving a document of this form?" If not — the genre was chosen for the topic, not for the application; change it.
 
 ---
 
@@ -72,7 +71,7 @@ If the heuristic gives several genres — pick the dominant one + offer custom a
 
 **When:** A series of related questions, meta-research, a topic without an explicit genre.
 
-**Required blocks:** `tldr`, `qa-list`, `map-of-sources`, `metadata`. For medium/deep — also mandatory: `background` [F9], `so-what-for-you` [Z12], `actionable-next-steps` [Z4], `confidence-summary` [Z7].
+**Required blocks:** `tldr`, `qa-list`, `map-of-sources`, `metadata`. For medium/deep — also mandatory: `background` [F9], `so-what-for-you` [Z12], `actionable-next-steps` [Z4] (optional if the purpose is `map`), `confidence-summary` [Z7].
 
 **Recommended order:**
 ```
@@ -101,7 +100,7 @@ If the heuristic gives several genres — pick the dominant one + offer custom a
 
 **When:** To understand how the topic works, a mental model, not a decision.
 
-**Required blocks:** `tldr`, `mental-model`, `stepwise`, `map-of-sources`, `metadata`. For medium/deep — also mandatory: `background` [F9], `so-what-for-you` [Z12], `actionable-next-steps` [Z4], `confidence-summary` [Z7].
+**Required blocks:** `tldr`, `mental-model`, `stepwise`, `map-of-sources`, `metadata`. For medium/deep — also mandatory: `background` [F9], `so-what-for-you` [Z12], `actionable-next-steps` [Z4] (optional if the purpose is `map`), `confidence-summary` [Z7].
 
 **Recommended order:**
 ```
@@ -184,7 +183,7 @@ If the heuristic gives several genres — pick the dominant one + offer custom a
 
 **When:** Players/solutions in a field, without a priority of choice.
 
-**Required blocks:** `tldr`, `scope`, `categories`, `profile-card`, `map-of-sources`, `metadata`. For medium/deep — also mandatory: `background` [F9], `so-what-for-you` [Z12], `actionable-next-steps` [Z4], `confidence-summary` [Z7].
+**Required blocks:** `tldr`, `scope`, `categories`, `profile-card`, `map-of-sources`, `metadata`. For medium/deep — also mandatory: `background` [F9], `so-what-for-you` [Z12], `actionable-next-steps` [Z4] (optional if the purpose is `map`), `confidence-summary` [Z7].
 
 **Recommended order:**
 ```
@@ -265,7 +264,7 @@ If the heuristic gives several genres — pick the dominant one + offer custom a
 
 **When:** The question fits none of the standard genres. Hybrid questions. Specific analytical tasks.
 
-**Required (always):** `tldr`, `map-of-sources`, `metadata`. For medium/deep — also mandatory: `background` [F9], `so-what-for-you` [Z12], `actionable-next-steps` [Z4], `confidence-summary` [Z7].
+**Required (always):** `tldr`, `map-of-sources`, `metadata`. For medium/deep — also mandatory: `background` [F9], `so-what-for-you` [Z12], `actionable-next-steps` [Z4] (optional if the purpose is `map`), `confidence-summary` [Z7].
 
 **Block selection heuristic:**
 
@@ -310,12 +309,6 @@ The skill looks at the signals in the question:
 10. actionable-next-steps [Z4]
 11. map-of-sources [Z5]
 12. metadata [F5]
-```
-
-**User confirmation:** the skill prints in one line:
-```
-"Custom report. Blocks: tldr, scope, data-table, profile-card×N, trends,
-counter-args, open-q, sources. Ok? (yes / remove X / add Y)"
 ```
 
 ### Examples of ready custom sets
@@ -363,7 +356,7 @@ counter-args, open-q, sources, metadata]
 - `tldr` [F1] — the first block (but written LAST)
 - `map-of-sources` [Z5] — mandatory
 - `metadata` [F5] — last (footer)
-- For medium/deep in ALL genres — mandatory: `background` [F9], `so-what-for-you` [Z12], `actionable-next-steps` [Z4], `confidence-summary` [Z7] (see the genre sections above).
+- For medium/deep in ALL genres — mandatory: `background` [F9], `so-what-for-you` [Z12], `actionable-next-steps` [Z4] (optional if the purpose is `map`), `confidence-summary` [Z7] (see the genre sections above).
 
 ### Mutually exclusive (do not use together)
 - `glossary-mini` OR `glossary-full` OR `glossary-link` — choose ONE

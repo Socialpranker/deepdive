@@ -1,81 +1,154 @@
 # Question Reframing — Phase 1 of deepdive
 
-Goal: before any search, make sure we are looking for the right thing. Most bad research is badly posed questions, not bad search.
+## Contents
 
-## What the phase does
+- 1. Restate the question
+- 2. Purpose and Decision Spec
+- 3. Quick look at the field
+- 4. Hypotheses: four tests
+- 5. Coverage map
+- 6. What the web will not answer
+- 7. Questions to the user
+- Worked example
+- Anti-patterns
+- Phase 1 checklist
 
-1. **Rewrite the question in your own words.** Start with "I understand the task like this: …". This is not politeness, it is a check: do you see the same thing the user said?
+Goal: before any search, settle what the answer is for, what exactly would settle it, and what the web cannot settle. Most bad research is a badly posed question carried out correctly.
 
-2. **Assemble the Decision Spec — a structural contract instead of a one-line "decision".** Motive: the main failure of research is not bad search but a report that leads nowhere, because the author does not know what they will do with the answer. Three mandatory fields (they go into `plan.md` §0, are shown at gate 3.7, are executed in Phase 8):
-   - **Decision/action**: verb + object + deadline ("choose a payment provider by 15.08"). Not "understand the topic".
-   - **Consumer and their next step**: who reads the report and what they physically do afterwards (commits the choice themselves / an investor reads 1 page / a colleague embeds it in their document).
-   - **If-then forks** (≥1, refutable): "if the research shows X — I do A; if Y — I do B".
+The phase produces a draft of `plan.md` §3 (Decision Spec) and §9 (hypotheses and areas). The user sees it as one card at the gate (Phase 3.7, `plan_gate.md`).
 
-   **The fork test is strict.** No if-then fork at all ⇒ the research will change nothing ⇒ an honest downgrade to shallow "curiosity" mode with an explicit note in plan.md — without the heavy pipeline. This is not a punishment but a saving: the deep budget is not spent on a doc that leads nowhere. A vague answer (no verb/artifact/deadline) → one push-back, then an assumption marked "application is the agent's hypothesis, not confirmed by the user".
+## 1. Restate the question
 
-   **Ledger check.** If `~/.claude/research/applications_ledger.csv` exists — read the last rows before reframing. ≥2 unapplied runs in a row (status `unused`/`deferred`) → show the pattern to the user: "the last N researches did not lead to a decision — here are their unformulated specs; how is this one different?"
+"I understand the task like this: …". Name the object, the boundary (geography, period, audience) and what the user will hold in their hands at the end. Mark every part that the request does not say as a **guess**. The gate asks about guesses, not about what the user already said.
 
-3. **Formulate hypotheses.** 2–4 of them. A hypothesis is a statement that data can refute. Not "study the topic" (that is not a hypothesis), but "X is better than Y by criterion Z" (can be refuted).
+## 2. Purpose and Decision Spec
 
-3.5. **Multi-perspective decomposition (STORM) — for coverage.** Besides hypotheses, generate N perspective personas; each looks at the topic from its own angle and gives its own set of sub-questions. Different perspectives → different questions → wider coverage BEFORE the search. This is *proactive* coverage: it complements the post-hoc gap-hunter (R3 from Phase 6), does not duplicate it. Gate: shallow — skip; medium — 2–3 personas; deep — 3–5. Example personas: practitioner-adopter / skeptic-critic / economist (cost) / historian of the field (how we got to the current state) / bearer of the opposing school. The personas' sub-questions go to Phase 3 (plan → subtopic↔blocks) and Phase 4 (search). Anti-pattern: clone personas asking the same question — if the perspectives do not give DIFFERENT sub-questions, there are fewer of them than it seems.
+The purpose picks the design. Read it from what the user will do with the result, not from the topic.
 
-3.6. **Router by question profile — classify the type, it steers the decomposition.** Do not choose the splitting method "by feel" — first determine which type the question leans toward, because the type dictates both the form of the decomposition and the priority channels. This is a heuristic, not a rigid tree: a question can mix types — then take the dominant one and mark the admixture.
+| Purpose | Signal in the request | The run delivers | Design |
+|---|---|---|---|
+| **decide** | a step waits for the answer: which one, should we, how much | a recommendation per fork | hypotheses, item 4 |
+| **check** | is it true, does it work, does it still hold | a verdict on the claim | hypotheses, item 4 |
+| **map** | an overview, who does what, how X is used, material for a document or a product | a filled table: areas × what the reader needs about each | coverage map, item 5 |
 
-   | Question type | Signal | Decomposition | Channel emphasis |
-   |---|---|---|---|
-   | **Factual** | "how many / when / what is X" — a point fact | Flat: 1–3 independent sub-questions, in parallel. Least-to-most NOT needed | primary + academic |
-   | **Multi-step** | "how will X affect Y, **given** Z" / "what follows from A for B" — the answer of an early link is needed by a later one | **Least-to-most (F6)**: levels L1→L2 with accumulated carried context. NOT a flat parallel list | depends on the links |
-   | **Relational** | "how are X and Y connected", "who influences whom", networks/hierarchies/dependencies | Sub-questions around *links*, not entities; look for explicit graphs/relation tables | code-github, industry-reports, primary |
-   | **Comparative** | "X vs Y", "which to choose", "best of N" | Sub-questions = comparison axes (the same for all candidates) → matrix C1/C7; opposition-queries on each are mandatory | competitive-signals + independent reviews |
-   | **Landscape/mapping** | "map of the field X", "who the players are", "how the market works" | Sub-questions = segments/dimensions of the field; profiles M1-M12 | broad multi-channel, discovery patterns |
+A mixed request is a map first, then hypotheses about the one or two areas where the choice is made; its purpose is that of the last step, and §9 holds both kinds of rows. If the user splits the research into stages, plan only the stage they asked for, pick columns the next stage can reuse, and name the later stages under "Not included". The parts of a product or project they describe are not such stages: each part gets its rows.
 
-   Announce the chosen type in one line in the reframing ("the question is multi-step → least-to-most L1→L2"). The type also suggests the **depth mode**: a pure factual question leans toward shallow, a multi-step/comparative high-stakes one toward deep. The router does NOT replace `source_dispatch.md` (Phase 4.0, matches the sub-question topic to channels) — the router chooses the *splitting method* BEFORE the sub-questions exist; dispatch distributes the finished sub-questions across channels.
+**Objects** (`Objects:` in §3). Does the answer list, compare or count things (apps, firms, countries, laws, tools), or say that a place is empty or an idea is new? Name their kind by what they do: "phone apps that remind you of what you saved". Phase 4 then starts from the catalogues where such things are listed and writes down every one it meets, so that the choice and the words "only" and "nobody" rest on a list and not on what articles happen to mention. When the request or a law fixes the whole set (the countries of a region, the three tools to compare), write `closed-list: <kind: every member>`: no catalogue is searched, and each member still gets its row in the list and in the report's table. The apps or firms you happen to know are not a closed set. Write `-` and the reason only when the answer names no things (a mechanism, a threshold, a trend). In a run of December 2026 the searches returned 116 app pages, 20 were written down, 1 was read, and the report called the niche empty; six catalogue queries worded by what the app does found five direct rivals.
 
-4. **Formulate stopping criteria.** What counts as a "sufficient answer". Without them the research goes on to infinity.
+**Decision Spec** (goes into `plan.md` §3, reaches the card as the purpose line and as what changes if a hypothesis is wrong, is executed in Phase 8):
 
-5. **Clarification triage — decide whether questions are needed, by criteria (not "always ask").** This is the first step of the Plan-review gate (Phase 3.7, see `plan_gate.md`). Ask 1–3 questions ONLY if: the decision this supports cannot be derived; a key term is ambiguous and changes the scope; the frame (time/geo/audience/industry) is unclear and this changes the search; they ask to "compare/choose" without a criterion. Otherwise say "scope is clear, starting" and ask no questions: an extra question on an unambiguous request is friction. If the user says "don't know" — move on with an explicit assumption: "Then I assume that …". At most 3 questions, then an assumption.
+- **Decision or use**: verb + object, and a deadline if there is one. "Choose a payment provider by 15.08"; "show the board what exists before the budget is set". Not "understand the topic".
+- **Consumer → next step**: who reads the report and what they physically do afterwards. Nobody named → the reader is the user; that is a default, not a guess. A next step the request does not name is a guess.
+- **If-then forks**: for decide and check at least one, refutable: "if the research shows X, I do A; if Y, I do B". A map has no forks; write what the reader must be able to do with the filled table ("pick three areas to pilot").
 
-   **The fifth criterion is mandatory and independent of the four above:** if no if-then fork of the Decision Spec (item 2) can be derived from the request and context — ask "What will you do differently depending on the answer?" even when the other criteria are silent. You can pass all four (the decision seems derivable, the term is unambiguous) and still not understand how the result connects to action — this is exactly how inapplicable reports are born. This question does not count as "extra friction": without a fork, research by definition changes nothing.
+A map is not a decision with the fork missing. Do not invent a fork for it: an invented fork turns the overview into advice nobody asked for. If a decide or check request gives no fork, write the one you assume and mark it a guess.
 
-## Reformulation templates
+Downgrade to shallow, out loud, when there is neither a fork nor a reader with a next step. That is curiosity, and 5–7 sources answer it.
 
-**Bad:** "Расскажи про data warehouse решения." (Tell me about data warehouse solutions.)
-**Good:** "I understand the task like this: you want to compare 4–5 leading data warehouse platforms in order to choose the stack for a new analytics project. Hypotheses: (1) Snowflake's main advantage is the separation of compute/storage, (2) BigQuery's is serverless and GCP integration, (3) ClickHouse's is cost at large volumes. Stopping criterion: 3 independent confirmations per hypothesis. The decision this supports: which platform to take as the baseline."
+**Ledger check.** If `~/.claude/research/applications_ledger.csv` exists, read the last rows. ≥2 unapplied runs in a row (status `unused`/`deferred`) → show the pattern to the user: "the last N researches led to no next step; how is this one different?"
 
-**Bad:** "Что там с edge computing?" (What's up with edge computing?)
-**Good:** "I understand it like this: you want a map of the edge computing industry — who the players are, which use cases dominate, where the boundary with cloud lies. Hypotheses: (1) the niche "AI inference at edge" is consolidating around three vendors, (2) the IoT segment is fragmented by verticals, (3) the telecom 5G driver matters more than industrial. Decision: where it makes sense to build a product."
+## 3. Quick look at the field (medium/deep)
 
-## Push back scenarios
+3–5 searches by the main thread, up to 8 when the request spans several fields (products, rules, human behaviour), before any hypothesis or area is written. Find out:
 
-If the user gave a request that is too general with no explicit decision — do NOT start the research right away. Answer like this:
+- the words specialists use for the thing; they become the queries;
+- how the field divides itself: a review article, a handbook's table of contents, the classification of a regulator or a professional society;
+- who measures, registers or publishes here;
+- what is disputed and what changed in the last year.
 
-> Before digging in — two questions (or three, if needed).
->
-> 1. What decision should this research support? (If it is just curiosity — say so, I will do a shallow one in 15 minutes.)
-> 2. Is there already a hypothesis we are testing? Or do you want a map of the field with no priority?
-> 3. (If applicable) What is the project context — is it for a specific project/decision, or a standalone topic?
+Hypotheses written from memory test what the model already believed, and a list of areas from memory has the same holes as the memory. Nothing from the quick look goes into `sources/` or claims; the papers, products and names it turned up go into §12 as leads. Skip it when the request or a past run already gives all four.
 
-If the user does not answer — do not get stuck. Move on with an explicit assumption and the note "assumption accepted unilaterally, may be revised".
+## 4. Hypotheses: four tests
+
+2–4 hypotheses for decide and check; a map gets one only for a dispute (item 5). Each one passes all four tests; otherwise rewrite it or drop it.
+
+1. **One claim.** Could one part turn out true and another false? Then it is two hypotheses. "And", "but", "so", "only when", "mainly X, not Y" usually mark the seam. A checklist ("one library covers all five needs") is one claim when only the whole list moves the fork.
+2. **It moves a fork.** Name the fork that flips with the answer; in a map, the status or the cell that changes. Nothing changes → drop it, however interesting.
+3. **A nameable finding refutes it**: a number with a threshold and the reason for that threshold, a clause, a product, a case. "Refuted if the data show otherwise" names nothing. Then ask what else could produce the finding you expect, and choose evidence that would look different if the hypothesis were false.
+4. **Somebody could have published that finding.** Name who, and grade the row:
+   - `direct`: someone measures or registers exactly this → search;
+   - `proxy`: only something near it is published → write what the proxy will not show, and expect "partially" at best;
+   - `none`: nobody publishes it (our users, our load, a firm's internal margins, which of two prompts works better) → do not search, move it to item 6.
+
+Why these tests: in 40 runs of October–December 2026 only 10 of 143 hypotheses ended confirmed or refuted, 90 ended "partially", 43 "too little data". In a random sample of 60, 27 of the 35 "partially" had joined claims with different fates, and 14 of the 21 "too little data" had asked for something nobody publishes. A refutation line alone changed little: 8% decisive with it, 6% without.
+
+Shape of the set:
+
+- **Comparison** ("X or Y", "best of N"): one hypothesis per criterion that can flip the choice, the same criteria for every candidate.
+- **Chain** ("how will X affect Y, given Z"): the later hypothesis takes the earlier answer as input; set the levels in `plan.md` §11.
+- **One fact** ("how many", "when"): no hypotheses, this is shallow.
+
+## 5. Coverage map
+
+Rows are areas, columns are what the reader needs to know about each. The search fills only the rows that exist, so a missing row stays missing to the end.
+
+**Rows.** Divide the field twice: by subject, the way specialists classify it (item 3), and by process, the reader's own work from the first contact to the last: what comes in at each step, what decision goes out. The areas that only one division shows are the ones usually forgotten. Keep a row where you expect nothing: searched and empty is a finding. At the gate three scouts draw up their own lists without seeing yours (`plan_gate.md` Step 2).
+
+**How many.** The mode's sources have to feed the rows: about 2 per ordinary row, 5 per deep row, 3 per hypothesis. That makes around 10 rows on medium and 15 on deep. If the field has more, merge neighbours and name the rest under "Not included", or offer deep or two runs on the card.
+
+**Columns.** Start with the words of the request. Then imagine one cell filled in, read it as the reader, and write down the next question it raises: it works → what does it take to start → what does it change. Keep the 3–5 columns the next step needs.
+
+**Closed when.** Every row gets a condition that can fail: "≥2 named tools, each with a study or the note 'no study found'", and the grade of test 4: who publishes what closes it. Mark as **deep** the 2–4 rows that matter most for the next step; they get more sources than the rest. The same depth everywhere means depth nowhere.
+
+A dispute the map runs into (sources disagree on whether it works) becomes a hypothesis and passes item 4; the purpose stays map.
+
+## 6. What the web will not answer
+
+Write it down before the search, with the way to find out:
+
+| Nobody publishes | Way to find out |
+|---|---|
+| how our users, load or data behave | our own measurement, a query to the logs, an A/B test |
+| why people leave, pay or refuse | 5–8 interviews, or coding of public reviews |
+| real contract prices, a firm's margins | a request for a quote, a talk with a practitioner |
+| which method wins on our task | a small experiment on our own cases |
+| something that follows from known numbers | a calculation; search for its inputs instead |
+
+If such an item decides the fork, propose it as part of the design next to the search. Found out at the end, it becomes one more open question.
+
+## 7. Questions to the user
+
+Do not interview the user before the card: a concrete draft is easier to correct than an abstract question is to answer. Turn unknowns into assumptions on the card and ask one question there, the one whose answer would change the most rows. Ask a second only when two guesses each change most of the rows, usually the purpose and the country.
+
+Ask before the quick look only if the request cannot be searched at all: a key term has two unrelated meanings ("agent", "rust"), or the object is missing.
+
+## Worked example
+
+Request: "make a big overview of how libraries use AI, I need the areas, the tools and some proof that it works".
+
+❌ Decision: choose 2–3 tools for a pilot (nobody said so). H1: AI in libraries is used mainly for cataloguing and chatbots, but the effect is not proven (three claims, no fork, no threshold). Search: `AI in libraries`, `AI in libraries criticism`, all subtopics alike.
+
+✅ Purpose: map. Reader: head of a library network, a **guess**. Use: sees what exists in each part of the work.
+
+| ID | Claim or area | Why the reader needs it | Refuted if / closed when | Web |
+|---|---|---|---|---|
+| Q1 **deep** | Cataloguing and subject indexing | the largest routine | ≥2 named systems, each with an error rate or "not measured" | direct: national libraries' project reports |
+| Q2 | Text recognition of old prints | part of digitisation | ≥2 systems with accuracy by script | direct: recognition contests, papers |
+| Q3 | Answering readers | seen by every visitor | ≥2 live services with usage numbers or "not published" | proxy: vendor cases, no independent count |
+| … Q9 | Acquisition, shelving, access for blind readers, staff training, … | rows from the division by process | … | … |
+| H1 | Machine indexing agrees with a cataloguer as often as two cataloguers agree with each other | decides whether Q1 can run without a person | a comparison on the same records where the machine agrees less often | direct: library science journals |
+
+The web will not answer: whether our cataloguers will accept it → five interviews.
 
 ## Anti-patterns
 
-- ❌ Silently start googling because "it's clear anyway".
-- ❌ Ask 6+ clarifying questions and wait. The user will not fill all of that in.
-- ❌ Formulate hypotheses "positively" ("X is good because …") — that is not a hypothesis, it is a conclusion. A hypothesis must be refutable.
-- ❌ Not fix a stopping criterion. Then the research goes on until the model gets tired.
-- ❌ Accept a vague "I'll understand better / I'll make a decision" as a Decision Spec. Without verb+object+deadline and at least one if-then fork it is not a decision but an excuse — push back once, then an explicit assumption.
-- ❌ Launch medium/deep without a single if-then fork "out of respect for the request". No fork — no application; an honest shallow is cheaper than a dead deep report.
+- ❌ Start searching silently because "it's clear anyway".
+- ❌ An invented fork on a request for an overview.
+- ❌ A hypothesis that is a conclusion ("X is good because …") or a bundle ("X works, but only for Y, so Z").
+- ❌ "All areas alike": one set of queries and one depth for every row.
+- ❌ A list of areas written from memory and never compared with the field's own classification.
+- ❌ An interview of six questions. The user will not fill it in.
+- ❌ A vague "I'll understand better" accepted as a Decision Spec.
 
 ## Phase 1 checklist
 
-- [ ] Rewrote the question in my own words
-- [ ] Assembled the Decision Spec: decision (verb+object+deadline) + consumer and their next step + ≥1 if-then fork — OR an explicit downgrade to shallow "curiosity"
-- [ ] Checked applications_ledger.csv (if present) for a pattern of unapplied runs
-- [ ] Formulated 2–4 refutable hypotheses
-- [ ] (medium/deep) Generated 2–5 perspective personas and their sub-questions for coverage
-- [ ] Defined stopping criteria
-- [ ] Clarification triage: asked ≤ 3 clarifications OR explicitly decided "scope is clear, not asking"
-- [ ] Collected user context (who, why, what baseline knowledge — for section 0 of plan.md)
-- [ ] Ready to move to phase 2 (genre selection — choosing the report genre)
+- [ ] Restated the question, guesses marked
+- [ ] Purpose chosen (decide / check / map), Decision Spec filled in, or an explicit downgrade to shallow
+- [ ] `Objects:` filled in: the kind of things the answer names, or `-` and why
+- [ ] Checked applications_ledger.csv, if present
+- [ ] (medium/deep) Quick look done: words, divisions, who publishes, disputes
+- [ ] Every hypothesis passed the four tests; every area has a "closed when"; the rows fit the mode's sources
+- [ ] Listed what the web will not answer and how to find out
+- [ ] Collected user context (who, why, what they already know) for §0 of `plan.md`
 
-After phase 2 comes phase 3 (the plan), into which we carry everything collected here + the genre + blocks. Everything collected here (reframing + hypotheses + personas + stop criterion) is what the **Plan-review gate (Phase 3.7, `plan_gate.md`)** will show the user before the search starts.
+Next come the genre (Phase 2) and the plan with the search map (Phase 3).

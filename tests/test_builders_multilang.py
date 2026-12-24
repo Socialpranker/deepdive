@@ -15,6 +15,7 @@ import build_readout as rd  # noqa: E402
 import build_report as br  # noqa: E402
 import i18n  # noqa: E402
 import mermaid_figures as mf  # noqa: E402
+import readout_page  # noqa: E402
 import report_charts as rc  # noqa: E402
 
 needs_pandoc = pytest.mark.skipif(not br.shutil.which("pandoc"), reason="pandoc is required")
@@ -89,8 +90,8 @@ def readout(lang: str, *, confidence: bool = True, drop: str | None = None) -> s
         if key == drop:
             continue
         parts.append(f"## {i18n.heading(key, lang)}\n\n{body}\n")
-    head = f'---\ntitle: "{t["title"]}"\nquestion: "{t["question"]}"\ndate: 2026-09-29\ngenre: decision\n---\n\n'
-    return head + "\n".join(parts)
+    head = f'title: "{t["title"]}"\nquestion: "{t["question"]}"\ndate: 2026-09-29\ngenre: decision\ncover: words'
+    return f"---\n{head}\n---\n\n" + "\n".join(parts)
 
 
 def write_csv(path: Path, rows: list[dict]) -> None:
@@ -180,6 +181,22 @@ def test_missing_section_is_named_in_the_run_language():
     assert any("选项" in p for p in rd.lint_structure(md, "decision", "zh"))
 
 
+@needs_pandoc
+def test_a_map_builds_without_advice_and_a_choice_does_not(tmp_path):
+    run, t = make_run(tmp_path, "en"), TEXT["en"]
+    md = readout("en")
+    for key, body in (("do", t["do"]), ("dont", t["dont"]), ("what_changes_decision", t["changes"])):
+        md = md.replace(f"## {i18n.heading(key, 'en')}\n\n{body}\n", "")
+    (run / "readout.md").write_text(md, encoding="utf-8")
+    plan = "lang: en\n\n## 3. Purpose and Decision Spec\n- **Purpose:** {}\n"
+    (run / "plan.md").write_text(plan.format("map. Two disputed points are hypotheses."), encoding="utf-8")
+    rd.build(run, {"html"})
+    for purpose in ("decide", "decide | check | map"):
+        (run / "plan.md").write_text(plan.format(purpose), encoding="utf-8")
+        with pytest.raises(br.BuildError, match="What would change the decision"):
+            rd.build(run, {"html"})
+
+
 def test_do_heading_is_not_satisfied_by_dont():
     md = rd.split_frontmatter(readout("en", drop="do"))[1]
     assert any('"Do"' in p for p in rd.lint_structure(md, "decision", "en"))
@@ -198,13 +215,17 @@ def test_jargon_list_follows_the_run_language():
     assert rd.lint_readout("Вилка 2 и ledger.", "ru")
     assert rd.lint_readout("We fork the repository and claim nothing.", "ru") != rd.lint_readout("...", "ru")
     assert rd.lint_readout("Plain prose with claims and sources.", "en") == []
+    assert rd.lint_readout("Дословной цитаты в источниках этого прогона нет.", "ru")
+    assert rd.lint_readout("This run did not check the price.", "en")
+    assert rd.lint_readout("本次运行未核查价格。", "zh")
+    assert rd.lint_readout("Прогон тестов занял час, красная команда нашла дыру.", "ru") == []
 
 
 PAGE_LABELS = {
     "en": {"lang": "en", "card": "Option 1", "specialist": "For specialists", "index": "Source index",
-           "badge": "opinions differ", "fig": "Fig. 1."},
+           "badge": "opinions differ"},
     "zh": {"lang": "zh", "card": "选项 1", "specialist": "供专业人士", "index": "来源索引",
-           "badge": "意见不一", "fig": "图 1。"},
+           "badge": "意见不一"},
 }
 FULL_LABELS = {
     "en": ["Sources", "Evidence", "Facts and events", "Numbers", "9.5 $/mo", "data from the vendor itself"],
@@ -214,15 +235,16 @@ FULL_LABELS = {
 
 @needs_pandoc
 @pytest.mark.parametrize("lang", ["en", "zh"])
-def test_page_and_full_version_use_run_language_labels(tmp_path, lang):
+def test_page_and_full_version_use_run_language_labels(tmp_path, lang, monkeypatch):
+    monkeypatch.setattr(br, "to_pdf", lambda page, pdf: "the test needs no Chrome")
     run = make_run(tmp_path, lang)
-    res = rd.build(run, {"html", "docx"})
+    res = rd.build(run, {"html", "pdf", "docx"})
     assert res["problems"] == [] and res["lang"] == lang
     page = (run / "2026-09-29_niche-check.html").read_text(encoding="utf-8")
     full = (run / ".build" / "2026-09-29_niche-check_full.html").read_text(encoding="utf-8")
     want = PAGE_LABELS[lang]
     assert f'<html lang="{want["lang"]}">' in page and f'<html lang="{want["lang"]}">' in full
-    for word in (want["card"], want["specialist"], want["index"], want["badge"], want["fig"]):
+    for word in (want["card"], want["specialist"], want["index"], want["badge"]):
         assert word in page, word
     for word in FULL_LABELS[lang]:
         assert word in full, word
@@ -235,10 +257,11 @@ def test_page_and_full_version_use_run_language_labels(tmp_path, lang):
 def test_figures_and_run_map_follow_the_run_language(tmp_path, lang):
     run = make_run(tmp_path, lang)
     res = rd.build(run, {"html"})
-    svg = (run / ".build" / "F1.svg").read_text(encoding="utf-8")
-    assert ("Source: [s01]" if lang == "en" else "来源：[s01]") in svg
-    assert "9.5" in svg and "9,5" not in svg
-    assert not CYRILLIC.search(svg)
+    page = (run / "2026-09-29_niche-check.html").read_text(encoding="utf-8")
+    drawing = page[page.index("<figure") : page.index("</figure>")]
+    assert ("Source: " if lang == "en" else "来源：") in drawing and 'href="#s01"' in drawing
+    assert "9.5" in drawing and "9,5" not in drawing
+    assert not CYRILLIC.search(drawing)
     rd.write_map(run, res["files"], res["lang"])
     readme = (run / "README.md").read_text(encoding="utf-8")
     assert not CYRILLIC.search(readme)
@@ -270,7 +293,7 @@ def test_declared_language_beats_detection(tmp_path):
 
 
 def test_decimal_separator_by_language():
-    assert rc.num(9.5, "ru") == "9,5" and rc.ru(9.5) == "9,5"
+    assert rc.num(9.5, "ru") == "9,5"
     assert rc.num(9.5, "en") == "9.5" and rc.num("9.5", "zh") == "9.5"
 
 
@@ -283,12 +306,14 @@ def test_diagram_caption_by_language(tmp_path):
 
 
 def test_every_language_has_every_string():
-    for table in (rd.TEXT, br.STR, rc.LABELS, mf.DIAGRAM_LABEL):
+    for table in (rd.TEXT, br.STR, rc.LABELS, readout_page.TEXT, mf.DIAGRAM_LABEL):
         assert set(table) == set(i18n.LANGS)
     for lang in i18n.LANGS:
         assert set(rd.TEXT[lang]) == set(rd.TEXT["ru"]), lang
         assert set(br.STR[lang]) == set(br.STR["ru"]), lang
         assert set(rc.LABELS[lang]) == set(rc.LABELS["ru"]), lang
+        assert set(readout_page.TEXT[lang]) == set(readout_page.TEXT["ru"]), lang
+        assert set(readout_page.TEXT[lang]["signs"]) == set(readout_page.TEXT["ru"]["signs"]), lang
         for key, value in rd.TEXT["ru"].items():
             if isinstance(value, dict):
                 assert set(rd.TEXT[lang][key]) == set(value), (lang, key)

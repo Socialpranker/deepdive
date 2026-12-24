@@ -13,9 +13,9 @@ Write to the file `<root>/<slug>/plan.md`. The plan is a document, not a convers
 1. **Frontmatter is critical** — machine-readable. Do not shorten the fields.
 2. **User context (section 0)** — fill in BEFORE reframing or right after. Without it the rest is up in the air.
 3. **Acceptance criteria (section 4)** — the most important. If you cannot formulate what counts as done — do not start the research.
-4. **Subtopics ↔ Blocks mapping (section 11)** — without it the agents assemble blindly.
+4. **Search map (section 12)** — filled in here, before the gate, so that the user approves what exactly will be searched and where. Run every row of section 9 through `source_dispatch.md`, except the rows graded `none`. Rows → blocks and agents go into section 11.
 5. **Notes during research (section 15)** — update during the process, not at the end. This is the documentation of decisions.
-6. **Update changelog (section 16)** — fill in ONLY for update.
+6. **Changelog (section 16)** — the user's answer at the gate; for an update also what changed against the previous version.
 
 **Minimal plan.md** (if shallow and the topic is small) — these sections can be omitted:
 - 0 (if obvious)

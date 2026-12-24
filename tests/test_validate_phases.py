@@ -1,5 +1,6 @@
 """Tests for scripts/validate_phases.py — phase-gate completeness validator."""
 
+import io
 import json
 import sys
 from pathlib import Path
@@ -9,6 +10,8 @@ import pytest
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "scripts"))
 
+import closing_round as cr  # noqa: E402
+import found_objects as fo  # noqa: E402
 import validate_phases as vp  # noqa: E402
 
 
@@ -48,6 +51,16 @@ def write_breadth(d: Path, *, types=BREADTH_TYPES, contradicting=3, candidates=1
     (d / "candidates.csv").write_text("\n".join(rows) + "\n", encoding="utf-8")
 
 
+DESIGN = (
+    "\n## 9. Hypotheses and areas\n\n"
+    "| ID | Claim or area | Why the reader needs it | Refuted if / closed when | Web |\n|---|---|---|---|---|\n"
+    "| H1 | X is cheaper | the fork | a price list where it is not | direct: vendors |\n"
+    "\n## 12. Search map\n\n"
+    "| ID | What must be found | Where | Queries | qclass |\n|---|---|---|---|---|\n"
+    "| H1 | price at 10 TB | `web-general` | `x pricing` · `x price increase` | `pricing` |\n"
+)
+
+
 def make_run(root: Path, *, mode: str, phases: set[str]) -> Path:
     """Build a synthetic run dir containing artifacts for the given phase ids."""
     d = root / "run"
@@ -61,7 +74,7 @@ def make_run(root: Path, *, mode: str, phases: set[str]) -> Path:
         (d / "findings" / "redteam_2026-07-16.md").write_text("MED-1 x\n", encoding="utf-8")
     if "3" in phases:
         (d / "plan.md").write_text(
-            f"---\nmode: {mode}\n---\nplan\n\n### Запрос дословно\n\n> стоит ли нам переходить на X\n",
+            f"---\nmode: {mode}\n---\nplan\n\n### Запрос дословно\n\n> стоит ли нам переходить на X\n{DESIGN}",
             encoding="utf-8",
         )
     if "4" in phases:
@@ -102,7 +115,8 @@ def make_run(root: Path, *, mode: str, phases: set[str]) -> Path:
         )
         (vd / "qualifiers.json").write_text(
             '{"results": [{"claim_id": "c1", "location": "F1", '
-            '"verdict": "PRESERVED", "model": "haiku"}]}',
+            '"verdict": "PRESERVED", "model": "haiku"}, '
+            '{"claim_id": "c1", "location": "readout.md", "verdict": "PRESERVED", "model": "opus"}]}',
             encoding="utf-8",
         )
         (vd / "constructs.json").write_text(
@@ -957,8 +971,12 @@ def test_remediation_fixed_in_body_passes(tmp_path):
     d = make_run(tmp_path, mode="medium", phases=FULL_SET)
     fixed = DRAFT.replace("ставки Fivetran нет", "порядок ~500 USD/1M MAR [s28]").replace(
         "ставки нет", "пример вендора 424.54 USD [s28]")
-    write_remediation(d, fixed + "\n## Adversarial review\n\n- HIGH-1 → §Ответ (TL;DR), §Цена: ставка из примера\n")
+    review = "\n## Adversarial review\n\n- HIGH-1 → §Ответ (TL;DR), §Цена: ставка из примера\n"
+    write_remediation(d, fixed + review)
     assert remediation_msgs(d) == ([], [])
+    in_subsection = DRAFT.replace("ставки нет\n", "ставки нет\n\n### Вендор\n\nпример 424.54 USD [s28]\n")
+    write_remediation(d, in_subsection + review.replace("§Ответ (TL;DR), ", ""))
+    assert remediation_msgs(d)[0] == []
 
 
 def test_remediation_appendix_fails(tmp_path):
@@ -989,10 +1007,131 @@ def test_remediation_open_questions_and_tldr_warning(tmp_path):
     assert any("ответ (tl;dr)" in w for w in warns)
 
 
+def test_closing_round_covers_every_gap_the_critics_named(tmp_path, monkeypatch):
+    d = make_run(tmp_path, mode="medium", phases=FULL_SET)
+    write_remediation(d, DRAFT, log="HIGH-1 Skeptic: ставка есть\nMED-2 Gap-hunter: нет реестра\n")
+    snapshot = d / "findings" / "draft_pre_remediation.md"
+    snapshot.write_text(DRAFT + "\n## Открытые вопросы\n\n- **OQ1.** Сколько банков в реестре?\n  - Type: x\n", encoding="utf-8")
+
+    def errors() -> str:
+        return " | ".join(e for e in run_validate(d, "medium").errors if "closing.csv" in e)
+
+    def mark(lines: str) -> None:
+        monkeypatch.setattr(sys, "stdin", io.StringIO(lines))
+        cr.cmd_mark(d)
+
+    assert "name 2 gaps" in errors()
+    cr.cmd_init(d)
+    mark("HIGH-1 | page | closed | s77\nOQ-1 | page | over the cap\nMED-2 | people | | | искали\n")
+    assert "HIGH-1: closed by 's77', no such file" in errors() and "after 0 pages" in errors() and "MED-2: 'people' with nothing tried" in errors()
+
+    mark("HIGH-1 | page | closed | s01\nOQ-1 | page | not found | | http://x/register\nMED-2 | people | | | «реестр банков x»\n")
+    cr.cmd_init(d)
+    assert errors() == ""
+    assert cr.load(d)["OQ-1"]["gap"] == "OQ1. Сколько банков в реестре?"
+
+
 def test_remediation_gate_skips_shallow(tmp_path):
     d = make_run(tmp_path, mode="shallow", phases=FULL_SET)
     write_remediation(d, DRAFT, snapshot=False)
     assert not any("draft_pre_remediation" in e for e in run_validate(d, "shallow").errors)
+
+
+def test_plan_row_needs_queries_and_an_outcome_in_the_report(tmp_path):
+    d = make_run(tmp_path, mode="medium", phases=FULL_SET)
+    plan, report = d / "plan.md", next(d.glob("2026-*_*.md"))
+    area = "| Q1 | chatbots | second row | ≥2 tools with a study | proxy: vendor cases |\n| Q2 | our staff | pilot | - | none |\n"
+    ask = "| Q1 | tools with a study | `academic` | `x study` · `x withdrawn` | `players` |\n"
+    text = plan.read_text(encoding="utf-8").replace("| H1 | X", area + "| H1 | X").replace("| H1 | price", ask + "| H1 | price")
+    plan.write_text(text, encoding="utf-8")
+    assert ["no verdict or status row for Q1 " in e for e in run_validate(d, "medium").errors] == [True]
+    report.write_text(report.read_text(encoding="utf-8")
+                      + "\n| Область | Статус | Опора |\n|---|---|---|\n| Q1 чат-боты | закрыта | s01 |\n", encoding="utf-8")
+    assert run_validate(d, "medium").errors == []
+    plan.write_text(text.replace(ask, ""), encoding="utf-8")
+    assert any("§12 Q1: 0 literal queries" in e for e in run_validate(d, "medium").errors)
+
+
+OBJECT_QUERIES = "| OBJ | every app | `appstore` | `save posts` · `remind me about saves` · `сохранить пост` | `players` |\n"
+
+
+def write_found(d: Path, *rows: tuple[str, str, str, str]) -> None:
+    """(url, area, via, fit) per object."""
+    (d / "found.csv").write_text(",".join(fo.COLUMNS) + "\n" + "".join(
+        f"O{i},App {i},{url},x,{area},,{via},q,{fit},\n" for i, (url, area, via, fit) in enumerate(rows, 1)), encoding="utf-8")
+
+
+def object_errors(d: Path) -> str:
+    return " | ".join(e for e in run_validate(d, "medium").errors if "found.csv" in e or "OBJ" in e)
+
+
+def test_objects_come_from_a_catalogue_and_are_read(tmp_path):
+    d = make_run(tmp_path, mode="medium", phases=FULL_SET)
+    plan, report = d / "plan.md", next(d.glob("2026-*_*.md"))
+    plan.write_text("- **Objects:** apps that remind you of what you saved\n" + plan.read_text(encoding="utf-8")
+                    + OBJECT_QUERIES, encoding="utf-8")
+    assert "missing or empty" in object_errors(d)
+
+    write_found(d, ("http://x/10", "Q1", "appstore", "direct"), ("http://x/11", "", "web", "direct"), ("-", "", "web", "off"))
+    assert object_errors(d) == ""
+
+    planned = plan.read_text(encoding="utf-8")
+    plan.write_text(planned.replace("** apps that", "** closed-list: apps that").replace(OBJECT_QUERIES, ""), encoding="utf-8")
+    assert object_errors(d) == ""
+    plan.write_text(planned, encoding="utf-8")
+
+    report.write_text(report.read_text(encoding="utf-8") + "\n| Область | Статус | Опора |\n|---|---|---|\n"
+                      "| Q1 напоминания | искали, не нашли | - |\n", encoding="utf-8")
+    write_found(d, ("http://c/1", "Q1", "web", "direct"), ("http://c/2", "", "web", ""))
+    plan.write_text(plan.read_text(encoding="utf-8").replace(OBJECT_QUERIES, ""), encoding="utf-8")
+    errors = object_errors(d)
+    for part in ("§12 OBJ: 0 literal", "1 of 2 rows are not marked", "none from a catalogue", "0 pages about them", "Q1 is closed as"):
+        assert part in errors
+
+
+def test_found_objects_keep_one_row_per_store_app(tmp_path):
+    rows = []
+    us = {"name": "Albo: Save Links", "url": "https://apps.apple.com/us/app/albo/id77", "what": "x"}
+    de = {"name": "Albo", "url": "https://apps.apple.com/de/app/albo-speichern/id77?l=en", "what": "y"}
+    assert len(fo.append_unknown(rows, [us], "appstore", "save links", "")) == 1
+    assert fo.append_unknown(rows, [de], "web", "best apps", "") == []
+    assert [(r["id"], r["via"], r["query"]) for r in rows] == [("O1", "appstore", "save links | best apps")]
+
+    fo.append_unknown(rows, [{"name": "Kept", "url": "https://kept.app/", "what": ""}], "web", "best apps", "")
+    for row in rows:
+        row["fit"] = "direct"
+    fo.save(tmp_path, rows)
+    (tmp_path / "sources").mkdir()
+    (tmp_path / "sources" / "07_kept.md").write_text("---\nurl: https://www.kept.app\n---\n", encoding="utf-8")
+    assert [r["source"] for r in fo.load(tmp_path)] == ["", "s07"]
+    assert fo.missing_from_page(tmp_path, "Нашли 2 приложения. Не разобрано: Albo.") == []
+    assert len(fo.missing_from_page(tmp_path, "Нашли много приложений, разобрали Kept.")) == 2
+
+
+def test_design_warns_when_rows_need_more_sources_than_the_mode_reads(tmp_path, capsys, monkeypatch):
+    rows = "".join(f"| Q{i}{' **deep**' if i < 4 else ''} | a | b | ≥2 tools | direct: x |\n" for i in range(1, 11))
+    asks = "".join(f"| Q{i} | tools | `academic` | `a{i}` · `b{i}` | `players` |\n" for i in range(1, 11))
+    design = DESIGN.replace("| H1 | X", rows + "| H1 | X").replace("| H1 | price", asks + "| H1 | price")
+    for depth, warned in (("medium", True), ("deep", False)):
+        (tmp_path / "plan.md").write_text(f"---\ndepth: {depth}\n---\n{design}", encoding="utf-8")
+        monkeypatch.setattr(sys, "argv", ["x", "--research-dir", str(tmp_path), "--design"])
+        assert vp.main() == 0
+        assert ("11 rows need about 32 sources" in capsys.readouterr().out) is warned
+
+
+def test_design_ends_with_the_list_to_build_before_any_search(tmp_path, capsys, monkeypatch):
+    monkeypatch.setattr(sys, "argv", ["x", "--research-dir", str(tmp_path), "--design"])
+
+    def printed(objects: str, queries: str = "") -> str:
+        (tmp_path / "plan.md").write_text(f"---\ndepth: medium\n---\n- **Objects:** {objects}\n{DESIGN}{queries}", encoding="utf-8")
+        assert vp.main() == 0
+        return capsys.readouterr().out
+
+    assert "add --via closed-list" in printed("closed-list: the 15 countries of the request")
+    assert "search with the OBJ queries" in printed("apps that remind you of what you saved", OBJECT_QUERIES)
+    assert "Next" not in printed("- the answer names no things")
+    write_found(tmp_path, ("http://x/1", "", "closed-list", "direct"))
+    assert "Next" not in printed("closed-list: the 15 countries of the request")
 
 
 def _write_fit(d: Path, *items: tuple[str, str, str]) -> None:
@@ -1066,6 +1205,19 @@ def test_question_fit_must_cover_readout(tmp_path):
     d = make_run(tmp_path, mode="medium", phases=FULL_SET)
     _write_fit(d, ("question", "memo.md", "ANSWERED"))
     assert any("never checked it" in e for e in run_validate(d, "medium").errors)
+
+
+@pytest.mark.parametrize(
+    "where,verdict,said",
+    [("memo.md", "PRESERVED", "never compared it"), ("readout.md (card 2)", "SCOPE-DROPPED", "something else than its source")],
+)
+def test_readout_is_held_against_its_sources(tmp_path, where, verdict, said):
+    d = make_run(tmp_path, mode="medium", phases=FULL_SET)
+    (d / ".verify" / "qualifiers.json").write_text(
+        json.dumps({"results": [{"claim_id": "s01", "location": where, "verdict": verdict, "model": "opus"}]}),
+        encoding="utf-8",
+    )
+    assert any(said in e for e in run_validate(d, "medium").errors)
 
 
 def test_empty_question_fit_fails(tmp_path):

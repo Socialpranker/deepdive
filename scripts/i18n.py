@@ -32,6 +32,7 @@ HEADINGS: dict[str, dict[str, list[str]]] = {
     },
     "source_card": {"ru": ["Разбор"], "en": ["Analysis"], "zh": ["分析"]},
     "not_opened": {"ru": ["Не открылось:"], "en": ["Not opened:"], "zh": ["未能打开："]},
+    "found": {"ru": ["Что нашлось"], "en": ["What was found"], "zh": ["找到了什么"]},
     "do": {"ru": ["Делать"], "en": ["Do"], "zh": ["应做"]},
     "dont": {"ru": ["Не делать"], "en": ["Don't"], "zh": ["不应做"]},
     "what_changes_decision": {
@@ -64,6 +65,13 @@ WORDS: dict[str, dict[str, str]] = {
     "confidence": {"ru": r"уверенность", "en": r"confidence", "zh": r"置信度"},
     "hypothesis": {"ru": r"гипотез", "en": r"hypothes", "zh": r"假设"},
     "verdict": {"ru": r"вердикт", "en": r"verdict", "zh": r"判定"},
+    "area": {"ru": r"област|сфер|направлен", "en": r"area", "zh": r"领域"},
+    "status": {"ru": r"статус", "en": r"status", "zh": r"状态"},
+    "nothing_found": {
+        "ru": r"(?:искали[,;]?\s*)?(?:ничего\s+)?не (?:нашл|найден)|пусто",
+        "en": r"(?:searched[,;]?\s*)?(?:nothing|not) found|empty",
+        "zh": r"(?:(?:已搜索|搜索过)[，,；;]?\s*)?(?:未找到|没有找到|未发现)",
+    },
     "default_pick": {
         "ru": r"по умолчанию|берите|выбирайте|начинать стоит|начните с|рекомендуем",
         "en": r"by default|go with|pick|choose|start with|we recommend",
