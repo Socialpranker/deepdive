@@ -191,18 +191,22 @@ mandatory, shallow — if the memo has at least one derived number):
 | `claim_id` | the `claims.csv` row this number carries, or `-` |
 | `sources` | source ids separated by `;` |
 | `as_of` | date of the DATA (same semantics as in `claims.csv`) |
+| `label` | optional: what the number is, in words for a human |
+| `members` | optional, for our own count: what was counted, separated by `;`. Ids from `found.csv`; what is not there (areas, countries, studies) is named in words |
 
 **What the script checks:**
 
 1. `derived` — recomputes `formula` over `inputs` and compares with `value`. Tolerance: 1%
    relative or 0.05 absolute (rounding to an integer is not a defect,
-   transposing digits is a defect).
+   transposing digits is a defect). "Found 80, 31 of them do X" is our own count: `formula: -`,
+   and `value` must equal the length of the list in `members`.
 2. `share` — shares of one `group` must give 100 ± 0.5.
 3. **Fail-closed:** a number of a derived FORM (`%`, `×`, `pp`, "N times") in
    `memo.md` that has no row in `numbers.csv` is an error. Nobody has recomputed an unregistered
    derived number.
 4. Hygiene: `kind` from the enum, `num_id` unique, `sources` non-empty, `claim_id`
-   resolves in `claims.csv`, a `derived` row has both `formula` and `inputs`.
+   resolves in `claims.csv`, a `derived` row has both `formula` and `inputs`. A row with `members` needs
+   neither sources nor a formula: it names every object it counted.
 
 **A number taken verbatim is also registered** — as `verbatim`. Otherwise rule 3
 cannot tell "the source said so" from "we computed it and did not check", and fail-closed
@@ -250,7 +254,7 @@ sub-topic confirms and passes a candidate row, rather than leaving it to "rememb
 | `dissent` | ids of sources CONTRADICTING this thesis, separated by `;` (`s12;s19`), or `-`. Filled from `dissent`/`contradictions` in the sub-agents' JSON |
 | `as_of` | date of the DATA of the thesis's key number (`2025-Q3`), `unknown` if there is a number but no date, `-` if the thesis is not quantitative |
 
-**Header contract.** The columns above are in exactly this order; after them only `claim_class`, `evidence_kind`, `plain`, `detail` are allowed. `numbers.csv` has the columns from its schema in that order, plus the optional `label`. Otherwise `validate_phases.py` is red at any depth: the audit found 26 variants of the `numbers.csv` header, and a rule that did not find its column silently did not fire.
+**Header contract.** The columns above are in exactly this order; after them only `claim_class`, `evidence_kind`, `plain`, `detail` are allowed. `numbers.csv` has the columns from its schema in that order, plus the optional `label` and `members`. Otherwise `validate_phases.py` is red at any depth: the audit found 26 variants of the `numbers.csv` header, and a rule that did not find its column silently did not fire.
 
 **`claim_class`** — `empirical` (default) | `documentary`. Documentary is a thesis about the content of a document ("152-FZ requires parental consent", "the Pro plan costs $20"): high on one primary source is legitimate, the document itself is the evidence. On a secondary retelling of the document the ceiling is medium, as for everything. An empirical thesis about the world (growth, effect, share) is never documentary, even if taken from a report.
 
@@ -340,7 +344,7 @@ one channel: the `paths` coincide, the independence is imaginary.
 | `plain` | the same thesis for a person without context: one phrase, no codes and no skill jargon | "Continuous checking with a public badge is already on sale — at least 4 products for $9–50 a month" |
 | `detail` | the line required by the type: for `study` — method, sample, weak spot; for `position` — who and their interest; for `product` — who, for whom, when checked; for `absence` — where searched | "VibeLegit, VibeSafely and others. They check security, not business rules" |
 
-Numbers get no kind — they are already in `numbers.csv`; there is also an optional column `label` — what the number is, in words.
+Numbers get no kind — they are already in `numbers.csv`; there are also two optional columns: `label` — what the number is, in words, and `members` — the counted objects.
 
 **Holes (status ≠ triangulated) → gap wave.** See `phases/p5_claims.md` "Gap wave": a targeted
 `deepdive-fetcher` on the specific hole, at most 2 rounds, otherwise honestly

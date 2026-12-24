@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+import re
 import sys
 from pathlib import Path
 
@@ -12,6 +13,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
 import build_readout as rd  # noqa: E402
 import build_report as br  # noqa: E402
+import readout_page  # noqa: E402
+import report_charts  # noqa: E402
 
 needs_pandoc = pytest.mark.skipif(not br.shutil.which("pandoc"), reason="нужен pandoc")
 
@@ -94,6 +97,7 @@ READOUT = """---
 title: "Вопрос: есть ли ниша"
 question: "Есть ли место?"
 date: 2026-09-29
+cover: words
 ---
 
 ## Ответ
@@ -277,8 +281,9 @@ def test_untrusted_source_fields_are_escaped():
 
 
 @needs_pandoc
-def test_page_and_full_version_differ_in_what_they_carry(run):
-    res = rd.build(run, {"html", "docx"})
+def test_page_and_full_version_differ_in_what_they_carry(run, monkeypatch):
+    monkeypatch.setattr(br, "to_pdf", lambda page, pdf: "the test needs no Chrome")
+    res = rd.build(run, {"html", "pdf", "docx"})
     assert res["problems"] == []
     page = (run / "2026-09-29_niche-check.html").read_text(encoding="utf-8")
     full = (run / ".build" / "2026-09-29_niche-check_full.html").read_text(
@@ -297,6 +302,94 @@ def test_page_built_from_inside_the_folder_carries_its_name(run, monkeypatch):
     monkeypatch.chdir(run)
     br.main([".", "--formats", "html"])
     assert list(run.glob(f"*{run.name}.html"))
+
+
+# --- вид страницы -------------------------------------------------------------
+
+
+@needs_pandoc
+def test_page_opens_with_a_number_or_says_that_it_has_none(run):
+    (run / "readout.md").write_text(READOUT.replace("cover: words\n", ""), encoding="utf-8")
+    with pytest.raises(br.BuildError, match="no row `cover`"):
+        rd.build(run, {"html"})
+    for said, has_numbers in (({"cover": "words"}, True), ({}, False)):
+        assert "make `title` a statement" in rd.lint_cover(said | {"title": "Есть ли ниша?"}, None, has_numbers)[0]
+    write_csv(run / "figures.csv", [
+        {"fig_id": "cover", "form": "count", "numbers": "N1", "labels": "в месяц за место", "notes": "", "marks": "",
+         "title": "Столько стоит место", "subtitle": "", "caption": "", "legend": ""},
+    ])
+    assert rd.build(run, {"html"})["problems"] == []
+    page = (run / "2026-09-29_niche-check.html").read_text(encoding="utf-8")
+    top = page[page.index('<header class="cover') : page.index("</header>")]
+    assert "Столько" in top and "9,5" in top
+    assert "в месяц за место" in top.split("</h1>")[1]
+    row = {"form": "count", "title": "Столько стоит место", "caption": "только для новых клиентов"}
+    assert "does not show caption" in rd.lint_cover({}, row, True)[0]
+
+
+@needs_pandoc
+def test_a_drawing_with_nothing_in_color_is_reported(run):
+    text = READOUT.replace("## Чего не знаем", "{{fig:F1}}\n\n## Чего не знаем")
+    (run / "readout.md").write_text(text, encoding="utf-8")
+    for marks, grey in (("", 1), ("lit", 0)):
+        write_csv(run / "figures.csv", [
+            {"fig_id": "F1", "form": "bar", "numbers": "N1", "labels": "", "notes": "", "marks": marks,
+             "title": "Цены", "subtitle": "", "caption": "", "legend": ""},
+        ])
+        warnings = rd.build(run, {"html"})["warnings"]
+        assert sum("nothing is in color in F1" in w for w in warnings) == grey
+
+
+def test_a_comment_after_a_setting_is_not_part_of_it():
+    head = '---\ncolor: green   # orange | green\n# cover: words\ntitle: "Почему C# и #1"  # до 90 знаков\n---\nтекст'
+    assert rd.split_frontmatter(head) == ({"color": "green", "title": "Почему C# и #1"}, "текст")
+
+
+def test_long_answer_and_long_card_are_refused():
+    md = READOUT.replace("Нет.", "слово " * 120).replace("Описание [s01][s02].", "слово " * 101)
+    problems = rd.lint_length(md, "ru")
+    assert len(problems) == 2
+    assert "Ответ" in problems[0] and "limit is 110" in problems[0]
+    assert "Компания купила другую" in problems[1] and "limit is 100" in problems[1]
+    assert rd.lint_length(READOUT, "ru") == []
+
+
+def test_a_card_resting_on_numbers_needs_a_drawing():
+    rows = [{"num_id": f"N{k}", "value": str(k), "unit": "шт", "claim_id": "CL1"} for k in range(1, 4)]
+    card = [{"title": "Цены разошлись", "claims": ["CL1"]}]
+    assert "N1, N2, N3" in rd.undrawn(card, [], rows, set())[0]
+    assert rd.undrawn(card, [], rows, {"N2"}) == [] == rd.undrawn(card, [], rows[:2], set())
+
+
+def table(*rows: str) -> str:
+    lines = ["".join(f"<td>{c}</td>" for c in r.split("|")) for r in rows]
+    return "<table><thead><tr><th></th><th>Альфа</th><th>Бета</th></tr></thead><tbody>" + "".join(
+        f"<tr>{line}</tr>" for line in lines
+    ) + "</tbody></table>"
+
+
+@pytest.mark.parametrize("rows, circles", [
+    (("Без сети|да|нет", "Платно|частично|не указано"), ["solid", "ring", "half", "dashed"]),
+    (("Без сети|да|нет", "Цена|5|7"), ["solid", "ring"]),
+    (("Без сети|да, но редко|нет", "Цена|5|7"), []),
+])
+def test_yes_and_no_in_a_table_become_circles(rows, circles):
+    page = readout_page.layout(f"<h2>Другое</h2>{table(*rows)}", [])
+    body = page[page.index("<tbody>") : page.index("</tbody>")]
+    assert re.findall(r'<i class="o (\w+)"></i><span class="vh">', body) == circles
+
+
+def test_the_author_is_told_about_every_form_mark_and_color():
+    guide = (Path(__file__).resolve().parents[1] / "references" / "report_export.md").read_text(encoding="utf-8")
+    for word in (*report_charts.FORMS, *report_charts.MARKS, *readout_page.COLORS):
+        assert f"`{word}`" in guide, word
+    for limit in (rd.LONGEST_ANSWER, rd.LONGEST_CARD, rd.LONGEST_COVER, rd.LONGEST_COVER_IN_WORDS):
+        assert f"{limit} words" in guide or f"{limit} characters" in guide, limit
+
+
+def test_a_curly_apostrophe_does_not_lose_the_section():
+    page = readout_page.layout("<h2>Do</h2><ul><li>Wait.</li></ul><h2>Don’t</h2><ul><li>Buy.</li></ul>", [])
+    assert 'class="twin"' in page and "s-dont" in page
 
 
 def test_missing_readout_is_an_error(tmp_path):
@@ -330,7 +423,7 @@ def test_frame_is_required_for_every_genre():
 
 FOUND_MD = (
     "## Ответ\n\nНашлось три. Уверенность: средняя.\n\n"
-    "## Что нашлось\n\n| Приложение | Напоминает |\n|---|---|\n| Альфа | да [s01] |\n| Бета | нет [s02] |\n\n"
+    "## Что нашлось\n\n| Приложение | Без сети |\n|---|---|\n| Альфа | да [s01] |\n| Бета | нет [s02] |\n\n"
     "Нашли 4, разобрали 2. Не разобрали: Гамма.\n\n## Чего не знаем\n\n- в\n"
 )
 
@@ -422,13 +515,14 @@ def test_landscape_page_keeps_only_key_players():
         "<h2 id=\"карта\">Карта</h2><h3>Сканеры</h3>"
         "<h4 class=\"key\">Игрок: VibeLegit</h4><p><sup class=\"refs\">1</sup></p>"
         "<h4>Minor</h4><p><sup class=\"refs\">1</sup></p>"
+        "<h2>Чего не знаем</h2>"
     )
     html, found, problems = rd.cards(body)
     assert [f["label"] for f in found] == ["VibeLegit", "Minor"] and problems == []
     assert "Игрок" not in html
     page = rd.page_cut(html)
     assert "VibeLegit" in page and "Minor" not in page
-    assert "показаны 1 из 2" in page
+    assert page.index("VibeLegit") < page.index("показаны 1 из 2") < page.index("Чего не знаем")
 
 
 def test_genre_falls_back_to_the_technical_report(tmp_path):

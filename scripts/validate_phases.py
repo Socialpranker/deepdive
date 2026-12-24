@@ -211,7 +211,7 @@ NUMBERS_CORE = (
     "sources",
     "as_of",
 )
-NUMBERS_OPTIONAL = ("label",)
+NUMBERS_OPTIONAL = ("label", "members")
 # LLM-judge verdict files: one shape, so faithfulness is comparable across runs
 # (audit: 0.26–1.0 across runs was not comparable — each run invented its own form).
 VERDICT_FILES = {
@@ -1122,6 +1122,30 @@ def check_question_fit(d: Path, r: Report) -> None:
         )
 
 
+def check_readout_limits(d: Path, r: Report) -> None:
+    # WHY: on 2026-12-23 two runs passed Layers 1-5, were cut to the word limits of the page and lost the
+    # conditions of 28 statements on the way. The page is written after 6.5, so nothing had compared it.
+    path = d / ".verify/qualifiers.json"
+    if not path.is_file() or not (d / "readout.md").is_file():
+        return
+    try:
+        results = json.loads(path.read_text(encoding="utf-8")).get("results") or []
+    except (json.JSONDecodeError, AttributeError):
+        return
+    of_page = [i for i in results if isinstance(i, dict) and str(i.get("location", "")).startswith("readout.md")]
+    if not of_page:
+        r.err(
+            "readout.md exists but Layer 3 never compared it with the claims and quotes — "
+            "run it on readout.md and figures.csv after the plain-language pass"
+        )
+    for item in of_page:
+        where = f"readout.md, {item.get('claim_id', '?')}: {item.get('reason') or 'no reason given'}"
+        if item.get("verdict") == "SCOPE-DROPPED":
+            r.err(f"{where} — says something else than its source; fix the text and re-run Layer 3 on it")
+        elif item.get("verdict") == "BROADENED":
+            r.warn(f"{where} — says more than its source")
+
+
 def check_state_window(d: Path, r: Report) -> None:
     """state.md is a rebuilt window, not a second transcript."""
     state = d / "state.md"
@@ -1201,6 +1225,7 @@ def validate(d: Path, mode: str, phases: list[dict], r: Report) -> None:
     check_design(d, mode, r)
     check_heading_lang(d, r)
     check_question_fit(d, r)
+    check_readout_limits(d, r)
     check_wiki_ingest(d, r)
     gate_of = {p["id"]: p["depth_gate"] for p in phases}
     run_rank = GATE_RANK[mode]

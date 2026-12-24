@@ -47,7 +47,9 @@ ATTRIBUTION_RE = re.compile(
 )
 ELLIPSIS_RE = re.compile(r"\.\.\.|…|\[\s*\.\.\.\s*\]")
 MD_LINK_RE = re.compile(r"!?\[([^\]]*)\]\([^)]*\)")
-TAG_RE = re.compile(r"<[^>]+>")
+# WHY: "p < 0.001" is not a tag. Read as one, it swallowed 20,000 characters of a paper up to the next ">",
+# and its true quotes were reported as missing (2026-12-23).
+TAG_RE = re.compile(r"</?[A-Za-z!][^<>]*>")
 HYPHEN_BREAK_RE = re.compile(r"(\w)-\s*\n\s*(\w)")
 NON_WORD_RE = re.compile(r"[\W_]+", re.UNICODE)
 TEXT_KEY_RE = re.compile(r"^text:[ \t]*(.*?)[ \t]*$", re.MULTILINE)

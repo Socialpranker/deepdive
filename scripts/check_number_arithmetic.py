@@ -14,6 +14,7 @@ declared inputs and compares. Deterministic, no model in the loop.
 Checks:
   1. derived     — `formula` recomputed from `inputs`, compared to `value` within
                    tolerance. A mismatch is an error, with both numbers shown.
+                   A count of objects has `members` instead: `value` is their number.
   2. share       — values sharing a `group` must sum to 100 (unit `%`).
   3. fail-closed — a figure that LOOKS derived (%, ×, п.п.) in memo.md must have a
                    row in numbers.csv. An unregistered derived number was never
@@ -203,8 +204,9 @@ def check_rows(rows: list[dict[str, str]], claim_ids: set[str], r: Report) -> di
         unit = (row.get("unit") or "-").strip()
         claim_id = (row.get("claim_id") or "-").strip()
         sources = (row.get("sources") or "-").strip()
+        listed = {m.strip() for m in (row.get("members") or "").split(";")} - EMPTY
 
-        if sources in EMPTY:
+        if sources in EMPTY and not listed:
             r.err(
                 f"{num_id}: no sources — a number in the report answers to at least one [sNN]"
             )
@@ -232,6 +234,14 @@ def check_rows(rows: list[dict[str, str]], claim_ids: set[str], r: Report) -> di
             continue
 
         # kind == derived
+        if formula in EMPTY and listed:
+            recomputed += 1
+            if len(listed) != value:
+                mismatches.append(
+                    {"num_id": num_id, "stated": value, "recomputed": len(listed), "formula": "members"}
+                )
+                r.err(f"{num_id}: stated {value:g}, members lists {len(listed)} objects")
+            continue
         if formula in EMPTY:
             r.err(f"{num_id}: kind=derived without a formula — nothing to recompute")
             continue

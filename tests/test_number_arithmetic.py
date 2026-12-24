@@ -69,6 +69,18 @@ def test_derived_without_inputs_is_an_error():
     assert any("without usable inputs" in e for e in r.errors)
 
 
+def test_a_count_of_objects_is_recomputed_from_its_members():
+    def counted(value: str):
+        r = cna.Report()
+        row = {"num_id": "N1", "value": value, "kind": "derived", "formula": "-", "members": "O1;O2;O7"}
+        return r, cna.check_rows([row], set(), r)
+
+    r, result = counted("3")
+    assert r.errors == [] and result["recomputed"] == 1
+    r, _ = counted("4")
+    assert any("members lists 3" in e for e in r.errors)
+
+
 def test_division_by_zero_reports_instead_of_crashing():
     r, _ = run("N1,34.2,%,derived,a/b,a=1710[s03];b=0[s03],-,CL4,s03,2026-Q1")
     assert any("could not be evaluated" in e for e in r.errors)
