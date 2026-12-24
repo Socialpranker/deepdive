@@ -33,6 +33,8 @@ The purpose picks the design. Read it from what the user will do with the result
 
 A mixed request is a map first, then hypotheses about the one or two areas where the choice is made; its purpose is that of the last step, and §9 holds both kinds of rows. If the user splits the research into stages, plan only the stage they asked for, pick columns the next stage can reuse, and name the later stages under "Not included". The parts of a product or project they describe are not such stages: each part gets its rows.
 
+**Objects** (`Objects:` in §3). Does the answer list, compare or count things (apps, firms, countries, laws, tools), or say that a place is empty or an idea is new? Name their kind by what they do: "phone apps that remind you of what you saved". Phase 4 then starts from the catalogues where such things are listed and writes down every one it meets, so that the choice and the words "only" and "nobody" rest on a list and not on what articles happen to mention. When the request or a law fixes the whole set (the countries of a region, the three tools to compare), write `closed-list: <kind: every member>`: no catalogue is searched, and each member still gets its row in the list and in the report's table. The apps or firms you happen to know are not a closed set. Write `-` and the reason only when the answer names no things (a mechanism, a threshold, a trend). In a run of December 2026 the searches returned 116 app pages, 20 were written down, 1 was read, and the report called the niche empty; six catalogue queries worded by what the app does found five direct rivals.
+
 **Decision Spec** (goes into `plan.md` §3, reaches the card as the purpose line and as what changes if a hypothesis is wrong, is executed in Phase 8):
 
 - **Decision or use**: verb + object, and a deadline if there is one. "Choose a payment provider by 15.08"; "show the board what exists before the budget is set". Not "understand the topic".
@@ -142,6 +144,7 @@ The web will not answer: whether our cataloguers will accept it → five intervi
 
 - [ ] Restated the question, guesses marked
 - [ ] Purpose chosen (decide / check / map), Decision Spec filled in, or an explicit downgrade to shallow
+- [ ] `Objects:` filled in: the kind of things the answer names, or `-` and why
 - [ ] Checked applications_ledger.csv, if present
 - [ ] (medium/deep) Quick look done: words, divisions, who publishes, disputes
 - [ ] Every hypothesis passed the four tests; every area has a "closed when"; the rows fit the mode's sources

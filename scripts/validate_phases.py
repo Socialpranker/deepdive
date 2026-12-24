@@ -46,6 +46,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check_source_quotes  # noqa: E402
+import closing_round  # noqa: E402
+import found_objects  # noqa: E402
 import i18n  # noqa: E402
 import phases_manifest  # noqa: E402
 from quiet import CAP_ERRORS, CAP_WARNINGS, capped  # noqa: E402
@@ -209,7 +211,7 @@ NUMBERS_CORE = (
     "sources",
     "as_of",
 )
-NUMBERS_OPTIONAL = ("label",)
+NUMBERS_OPTIONAL = ("label", "members")
 # LLM-judge verdict files: one shape, so faithfulness is comparable across runs
 # (audit: 0.26–1.0 across runs was not comparable — each run invented its own form).
 VERDICT_FILES = {
@@ -449,7 +451,7 @@ MIN_TARGETED_ROUND = 5
 WAIVER_RE = re.compile(r"^quota_waiver:\s*(\w+)\s*[—-]\s*(\S.*)$", re.MULTILINE)
 # Depth and pool size are what the skill is for; N2 (2026-10-28) waived them in
 # plan.md before searching, citing the run budget.
-NON_WAIVABLE = {"count", "candidates", "round2"}
+NON_WAIVABLE = {"count", "candidates", "round2", "found"}
 BUDGET_REASON_RE = re.compile(i18n.words_re("budget_reason").pattern + r"|\$\s?\d", re.IGNORECASE)
 FIELD_RE = re.compile(r"^(type|caveat):\s*(.+?)\s*$", re.MULTILINE)
 SOURCE_CARD_RE = i18n.heading_re("source_card", levels="2")
@@ -472,10 +474,15 @@ def check_verdict_table(d: Path, r: Report) -> None:
               f"(or its run-language form) — every plan row needs an explicit outcome (phases/p6_synthesis.md)")
 
 
-ROW_ID_RE = re.compile(r"[*`]*([HQ]\d+)\b")
+OBJECTS_ROW = "OBJ"
+ROW_ID_RE = re.compile(rf"[*`]*([HQ]\d+|{OBJECTS_ROW})\b")
 BLANK_CELL_RE = re.compile(r"[-—–.…\s]*|<[^>]*>")
 MIN_ROW_QUERIES = 2
+MIN_OBJECT_QUERIES = 3
 SOURCES_PER_HYPOTHESIS, SOURCES_PER_DEEP_ROW, SOURCES_PER_ROW = 3, 5, 2
+
+
+NOTHING_FOUND_RE = i18n.words_re("nothing_found")
 
 
 def _rows_by_id(table: str) -> dict[str, list[str]]:
@@ -494,6 +501,35 @@ def _plan_section(plan: str, number: int) -> str:
     return m.group(1) if m else ""
 
 
+def _web_grade(cells: list[str]) -> str:
+    return (cells + [""] * 4)[3].strip("*` ").lower()
+
+
+def rows_to_search(plan: str) -> dict[str, list[str]]:
+    return {row_id: cells for row_id, cells in _rows_by_id(_plan_section(plan, 9)).items()
+            if row_id != OBJECTS_ROW and not _web_grade(cells).startswith("none")}
+
+
+def _literal_queries(search_map: dict[str, list[str]], row_id: str) -> set[str]:
+    return set(re.findall(r"`[^`]+`", (search_map.get(row_id, []) + [""] * 3)[2]))
+
+
+# WHY: in a run of 2026-12-17 the plan asked for opinions about a niche, not for the things in it;
+# the searches returned 116 app pages, one was read, and the report called the niche empty.
+def check_objects_planned(plan: str, search_map: dict[str, list[str]], r: Report) -> None:
+    if found_objects.is_closed_list(plan):
+        return
+    if found_objects.has_objects(plan):
+        queries = _literal_queries(search_map, OBJECTS_ROW)
+        if len(queries) < MIN_OBJECT_QUERIES:
+            r.err(f"plan.md §12 {OBJECTS_ROW}: {len(queries)} literal queries in backticks, needs ≥{MIN_OBJECT_QUERIES} "
+                  f"that name what the thing does, not a known product (plan_template.md §12); "
+                  f"none only for a set the request or a law fixes, `closed-list:` in §3")
+    elif found_objects.plan_purpose(plan) == "map" and not found_objects.says_why_no_objects(plan):
+        r.err("plan.md §3: `Objects:` is empty — name the kind of things the table lists, "
+              "or `-` and why the answer names none (question_reframing.md item 2)")
+
+
 def check_design(d: Path, mode: str, r: Report) -> None:
     """Of 143 hypotheses in 40 runs before 2026-12-23, 10 ended confirmed or refuted:
     what a plan row lacked showed up only in the finished report, as 'little data'."""
@@ -502,24 +538,20 @@ def check_design(d: Path, mode: str, r: Report) -> None:
         return
     text = plan.read_text(encoding="utf-8")
     design = _plan_section(text, 9)
-    rows = _rows_by_id(design)
-    if not rows:
+    if not _rows_by_id(design).keys() - {OBJECTS_ROW}:
         r.err("plan.md §9 has no table with H1… or Q1… rows — each hypothesis and area needs "
               "what refutes or closes it and a web grade (plan_template.md §9)")
         return
     search_map = _rows_by_id(_plan_section(text, 12))
-    searched = []
-    for row_id, cells in rows.items():
+    check_objects_planned(text, search_map, r)
+    searched = rows_to_search(text)
+    for row_id, cells in searched.items():
         closing, web = (cells + [""] * 4)[2:4]
-        grade = web.strip("*` ").lower()
-        if grade.startswith("none"):
-            continue
         if BLANK_CELL_RE.fullmatch(closing):
             r.err(f"plan.md §9 {row_id}: nothing written in 'refuted if / closed when'")
-        if not grade.startswith(("direct", "proxy")):
+        if not _web_grade(cells).startswith(("direct", "proxy")):
             r.err(f"plan.md §9 {row_id}: web grade is '{web or 'empty'}', needs direct, proxy or none")
-        searched.append(row_id)
-        queries = set(re.findall(r"`[^`]+`", (search_map.get(row_id, []) + [""] * 3)[2]))
+        queries = _literal_queries(search_map, row_id)
         if len(queries) < MIN_ROW_QUERIES:
             r.err(f"plan.md §12 {row_id}: {len(queries)} literal queries in backticks, needs ≥{MIN_ROW_QUERIES}, "
                   f"one of them for the opposite result")
@@ -535,12 +567,18 @@ def check_design(d: Path, mode: str, r: Report) -> None:
                    f"{MAX_READ[mode]} — merge rows, name some under 'Not included', or offer deep or two runs")
         return
     report = dated[-1].read_text(encoding="utf-8")
-    closed: set[str] = set()
+    closed: dict[str, list[str]] = {}
     for m in VERDICT_TABLE_RE.finditer(report):
-        closed |= _rows_by_id(re.split(r"\n(?!\|)", report[m.start():], maxsplit=1)[0]).keys()
+        closed |= _rows_by_id(re.split(r"\n(?!\|)", report[m.start():], maxsplit=1)[0])
     if still_open := [row_id for row_id in searched if row_id not in closed]:
         r.err(f"{dated[-1].name}: no verdict or status row for {', '.join(still_open)} from plan.md §9 — "
               f"a row with nothing found is closed as 'searched, nothing found', not dropped")
+    direct = [o for o in found_objects.load(d) if o["fit"] == "direct"]
+    for row_id, cells in closed.items():
+        names = [o["name"] for o in direct if o["area"] == row_id]
+        if names and any(NOTHING_FOUND_RE.match(cell.strip("*` ")) for cell in cells):
+            r.err(f"{dated[-1].name}: {row_id} is closed as 'nothing found', but found.csv has {len(names)} direct "
+                  f"object(s) for it: {', '.join(names[:5])}")
 
 
 # WHY: Han characters count as \w, so the word-boundary guards that keep «по умолчанию»
@@ -604,8 +642,7 @@ def check_not_opened_in_memo(d: Path, r: Report) -> None:
               f"the run language is {lang} (plan.md `lang:`) — references/languages.md")
 
 
-PRE_REMEDIATION = "findings/draft_pre_remediation.md"
-HIGH_ID_RE = re.compile(r"^\W*(?:HIGH|H)-(\d+)\b", re.MULTILINE)
+PRE_REMEDIATION = closing_round.PRE_REMEDIATION
 REVIEW_HEADING_RE = re.compile(
     "|".join(map(re.escape, i18n.all_forms("adversarial_review"))) + r"|ремедиац|red team", re.IGNORECASE
 )
@@ -617,11 +654,20 @@ FIX_TARGET_RE = re.compile(r"§\s*([^§|:：\n]+?)\s*(?=[,，]\s*§|[§|:：\n]|
 
 def _sections(text: str) -> dict[str, str]:
     parts = re.split(r"^(#{2,3} .+)$", text, flags=re.MULTILINE)
-    return {h.lstrip("# ").strip().casefold(): body for h, body in zip(parts[1::2], parts[2::2])}
+    sections: dict[str, str] = {}
+    parent = ""
+    for heading, body in zip(parts[1::2], parts[2::2]):
+        name = heading.lstrip("# ").strip().casefold()
+        sections[name] = body
+        if heading.startswith("### ") and parent:
+            sections[parent] += heading + body
+        else:
+            parent = name
+    return sections
 
 
 def _same(a: str | None, b: str | None) -> bool:
-    return a is not None and b is not None and a.split() == b.split()
+    return a is not None and b is not None and a.replace("ё", "е").split() == b.replace("ё", "е").split()
 
 
 def _find_section(sections: dict[str, str], target: str) -> str | None:
@@ -639,7 +685,9 @@ def check_remediation_in_body(d: Path, mode: str, r: Report) -> None:
         # N6 (2026-10-28) kept no log, so nothing below could check its remediation.
         r.err("findings/redteam_<date>.md missing — red team triage log (adversarial_pass.md)")
         return
-    highs = sorted(set(HIGH_ID_RE.findall(logs[-1].read_text(encoding="utf-8"))), key=int)
+    for problem in closing_round.problems(d):
+        r.err(problem)
+    highs = [gap_id.removeprefix("HIGH-") for gap_id in closing_round.findings(logs[-1].read_text(encoding="utf-8"), "HIGH")]
     if not highs:
         return
     report = dated[-1]
@@ -683,9 +731,9 @@ def check_remediation_in_body(d: Path, mode: str, r: Report) -> None:
 def check_source_breadth(d: Path, mode: str, r: Report) -> None:
     if GATE_RANK[mode] < GATE_RANK["medium"]:
         return
-    plan = d / "plan.md"
+    plan = (d / "plan.md").read_text(encoding="utf-8") if (d / "plan.md").is_file() else ""
     waived: set[str] = set()
-    for key, reason in WAIVER_RE.findall(plan.read_text(encoding="utf-8")) if plan.is_file() else []:
+    for key, reason in WAIVER_RE.findall(plan):
         if key in NON_WAIVABLE:
             r.err(f"quota_waiver: {key} — not waivable: depth and candidate pool are the point of medium/deep")
         elif BUDGET_REASON_RE.search(reason):
@@ -698,26 +746,39 @@ def check_source_breadth(d: Path, mode: str, r: Report) -> None:
         hint = "" if key in waived or key in NON_WAIVABLE else f" — or add `quota_waiver: {key} — <why>` to plan.md"
         (r.warn if key in waived else r.err)(msg + hint)
 
+    about_objects = found_objects.has_objects(plan)
+    if about_objects:
+        for key, msg in found_objects.coverage_problems(d, mode):
+            gate(key, msg)
+    # WHY: a list of things has nothing for papers to settle; a claim about them (an H row) has.
+    needs_papers = not about_objects or any(row_id.startswith("H") for row_id in _rows_by_id(_plan_section(plan, 9)))
+    object_pages = {row["source"] for row in found_objects.load(d)}
+
     files = sorted((d / "sources").glob("*.md")) if (d / "sources").is_dir() else []
     if len(files) < MIN_READ[mode]:
         gate("count", f"{len(files)} sources read, {mode} needs ≥{MIN_READ[mode]}")
     types: list[str] = []
-    vendor = contradicting = 0
+    vendor = opinions = contradicting = 0
     for p in files:
         front, _ = _split_frontmatter(p.read_text(encoding="utf-8"))
         fields = dict(FIELD_RE.findall(front))
         types.append(fields.get("type", "").strip("\"'").lower())
-        vendor += fields.get("caveat", "").strip("\"'").lower() == "vendor"
+        # WHY: an object's own page is the evidence that the object exists, not a vendor's opinion.
+        if (m := found_objects.SOURCE_ID.match(p.name)) is None or f"s{int(m.group(1)):02d}" not in object_pages:
+            opinions += 1
+            vendor += fields.get("caveat", "").strip("\"'").lower() == "vendor"
         contradicting += bool(re.search(r"^\s+[HQ]\d+:\s*contradicts\b", front, re.MULTILINE))
     for key, (kinds, need) in TYPE_QUOTAS.items():
+        if key == "academic" and not needs_papers:
+            continue
         have = sum(t in kinds for t in types)
         if have < need:
             gate(key, f"{have} {key} sources (type {'/'.join(sorted(kinds))}), quota ≥{need}")
     if contradicting < MIN_CONTRADICTING:
         gate("against", f"{contradicting} sources contradict a plan row "
                         f"(hypothesis_evidence: contradicts), quota ≥{MIN_CONTRADICTING}")
-    if files and vendor * 2 > len(files):
-        gate("vendor", f"{vendor} of {len(files)} sources are vendor material — "
+    if vendor * 2 > opinions:
+        gate("vendor", f"{vendor} of {opinions} sources are vendor material — "
                        f"at most half; the rest must be vendor-independent")
 
     no_card = [p.name for p in files if not SOURCE_CARD_RE.search(p.read_text(encoding="utf-8"))]
@@ -740,7 +801,7 @@ def check_source_breadth(d: Path, mode: str, r: Report) -> None:
         return
     if len(rows) < MIN_CANDIDATES[mode]:
         gate("candidates", f"candidates.csv has {len(rows)} rows, {mode} needs ≥{MIN_CANDIDATES[mode]}")
-    if not any(row["channel"].strip().lower() in ACADEMIC_CHANNELS for row in rows):
+    if needs_papers and not any(row["channel"].strip().lower() in ACADEMIC_CHANNELS for row in rows):
         gate("academic", "no candidate came from an academic API "
                          f"({', '.join(sorted(ACADEMIC_CHANNELS))})")
     targeted = [row for row in rows if row["round"].strip() == "2" and row["target"].strip()]
@@ -1061,6 +1122,30 @@ def check_question_fit(d: Path, r: Report) -> None:
         )
 
 
+def check_readout_limits(d: Path, r: Report) -> None:
+    # WHY: on 2026-12-23 two runs passed Layers 1-5, were cut to the word limits of the page and lost the
+    # conditions of 28 statements on the way. The page is written after 6.5, so nothing had compared it.
+    path = d / ".verify/qualifiers.json"
+    if not path.is_file() or not (d / "readout.md").is_file():
+        return
+    try:
+        results = json.loads(path.read_text(encoding="utf-8")).get("results") or []
+    except (json.JSONDecodeError, AttributeError):
+        return
+    of_page = [i for i in results if isinstance(i, dict) and str(i.get("location", "")).startswith("readout.md")]
+    if not of_page:
+        r.err(
+            "readout.md exists but Layer 3 never compared it with the claims and quotes — "
+            "run it on readout.md and figures.csv after the plain-language pass"
+        )
+    for item in of_page:
+        where = f"readout.md, {item.get('claim_id', '?')}: {item.get('reason') or 'no reason given'}"
+        if item.get("verdict") == "SCOPE-DROPPED":
+            r.err(f"{where} — says something else than its source; fix the text and re-run Layer 3 on it")
+        elif item.get("verdict") == "BROADENED":
+            r.warn(f"{where} — says more than its source")
+
+
 def check_state_window(d: Path, r: Report) -> None:
     """state.md is a rebuilt window, not a second transcript."""
     state = d / "state.md"
@@ -1140,6 +1225,7 @@ def validate(d: Path, mode: str, phases: list[dict], r: Report) -> None:
     check_design(d, mode, r)
     check_heading_lang(d, r)
     check_question_fit(d, r)
+    check_readout_limits(d, r)
     check_wiki_ingest(d, r)
     gate_of = {p["id"]: p["depth_gate"] for p in phases}
     run_rank = GATE_RANK[mode]
@@ -1169,7 +1255,7 @@ def main() -> int:
                     help="check only the plan's hypotheses, areas and search map; exit 1 on errors")
     args = ap.parse_args()
 
-    d = args.research_dir
+    d = args.research_dir.resolve()
     if not d.is_dir():
         print(f"ERROR: not a directory: {d}")
         return 2
@@ -1184,6 +1270,8 @@ def main() -> int:
         for line in capped((f"  warn    {m}" for m in r.warnings), CAP_WARNINGS, args.verbose):
             print(line)
         print(f"Design of {d.name}: " + (f"{len(r.errors)} error(s)." if r.errors else "OK"))
+        if not r.errors and (step := found_objects.first_step(d, (d / "plan.md").read_text(encoding="utf-8"))):
+            print(step)
         return 1 if r.errors else 0
 
     mode = resolve_mode(d, args.mode, r)

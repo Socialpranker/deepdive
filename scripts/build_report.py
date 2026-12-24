@@ -9,8 +9,8 @@
 
 Что делает сборка сверх конвертации:
 
-* **Фигуры.** `report_charts.py` рисует SVG из ledger'а. Число без строки в
-  `numbers.csv` нарисовать нельзя — сборка падает. График не может утверждать
+* **Фигуры.** `report_charts.py` рисует их из ledger'а. Число без строки в
+  `numbers.csv` нарисовать нельзя, сборка падает: рисунок не может утверждать
   больше таблицы чисел.
 * **Сноски на поля.** Автор пишет обычные markdown-сноски `[^1]`; для HTML и PDF
   они переносятся на поле ровно напротив своей строки (аппарат Тафти). В 15–20
@@ -20,11 +20,14 @@
   в тексте резолвится в него. Битая ссылка роняет сборку: в 20-страничном
   документе её не находят глазами.
 
-Направление вёрстки — e-ink/paper (`assets/report.css`): тонированная бумага,
-чернила не чистый чёрный, колонка 62 знака, ноль теней и градиентов, иерархия
-кеглем и вертикальным ритмом. Убери цвет — структура не изменится.
+Техническая страница тихая (`assets/report.css`): тонированная бумага, колонка
+62 знака, иерархия кеглем и ритмом. Человеческая (`assets/readout.css`) открывается
+цветной обложкой с главным числом. Рисунки у них общие (`assets/figures.css`).
 
-Зависимости: pandoc (обязателен), Chromium/Chrome (только для PDF).
+`--shots` снимает готовую страницу на экране компьютера и телефона
+(`page_shots.py`), чтобы автор посмотрел на нее до сдачи.
+
+Зависимости: pandoc (обязателен), Chromium/Chrome (для PDF и `--shots`).
 """
 
 from __future__ import annotations
@@ -36,15 +39,18 @@ import re
 import shutil
 import subprocess
 import sys
+import zipfile
 from pathlib import Path
 
 import build_readout
 import i18n
 import mermaid_figures
+import page_shots
 import report_charts
 
 SKILL = Path(__file__).resolve().parents[1]
 CSS = SKILL / "assets" / "report.css"
+FIGURES_CSS = SKILL / "assets" / "figures.css"
 
 STR = {
     "ru": {"sources": "Источники", "untitled": "без названия", "fig": "Рис. {num}."},
@@ -53,6 +59,25 @@ STR = {
 }
 
 REPORT_RE = re.compile(r"^\d{4}-\d{2}-\d{2}_[a-z]+\.md$")
+
+# WHY: a ready reference.docx would be a binary nobody can review, so pandoc's own styles are patched.
+WORD_LOOK = {
+    "word/theme/theme1.xml": [(r'<a:latin typeface="Aptos[^>]*>', '<a:latin typeface="Arial"/>')],
+    "word/styles.xml": [
+        (r'<w:color [^>]*w:themeColor="accent1"[^>]*/>', '<w:b /><w:color w:val="141210" />'),
+        (r'(<w:docDefaults>.*?<w:sz w:val=")24(" />\s*<w:szCs w:val=")24', r"\g<1>22\g<2>22"),
+        (r'(w:styleId="Title".*?)<w:jc w:val="center" />', r"\1"),
+        (r'(w:styleId="Table" .*?)(<w:tblPr>)', r'\1<w:rPr><w:sz w:val="16" /><w:szCs w:val="16" /></w:rPr>\2'),
+        (r'(<w:(?:left|right) w:type="dxa" w:w=")108"', r'\g<1>60"'),
+    ],
+    "word/document.xml": [
+        (
+            r"(</w:footnotePr>)\s*(</w:sectPr>)",
+            r'\1<w:pgSz w:w="11906" w:h="16838" />'
+            r'<w:pgMar w:top="1134" w:right="850" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0" />\2',
+        )
+    ],
+}
 
 # Only the standalone headless shell: launching the full Chrome.app on macOS
 # steals focus and intercepts Dock clicks while the PDF prints.
@@ -253,28 +278,24 @@ def sources_appendix(rows: list[dict], lang: str = "ru") -> str:
 FIG_TOKEN = re.compile(r"\{\{fig:([A-Za-z0-9_-]+)\}\}")
 
 
-def inline_figures(
-    body: str, build_dir: Path, figs: list[dict], lang: str = "ru"
-) -> tuple[str, list[str]]:
-    """Заменить {{fig:F1}} на встроенный SVG с подписью. Неизвестный id — собираем."""
-    captions = {f["fig_id"]: f.get("caption", "") for f in figs}
-    order = {f["fig_id"]: i + 1 for i, f in enumerate(figs)}
+FIG_PARAGRAPH = re.compile(r"<p>((?:(?!</p>).)*\{\{fig:(?:(?!</p>).)*)</p>", re.S)
+
+
+def inline_figures(body: str, drawn: dict[str, str]) -> tuple[str, list[str]]:
+    """Заменить {{fig:F1}} на рисунок. Неизвестный id — собираем."""
     missing: list[str] = []
 
     def swap(m):
-        fid = m.group(1)
-        path = build_dir / f"{fid}.svg"
-        if not path.exists():
-            missing.append(fid)
+        if m.group(1) not in drawn:
+            missing.append(m.group(1))
             return m.group(0)
-        svg = path.read_text(encoding="utf-8")
-        cap = captions.get(fid, "")
-        num = order.get(fid, "?")
-        label = STR[lang]["fig"].format(num=num)
-        caption = f"<figcaption><b>{label}</b> {cap}</figcaption>" if cap else ""
-        return f"<figure>{svg}{caption}</figure>"
+        return drawn[m.group(1)]
 
-    return FIG_TOKEN.sub(swap, body), sorted(set(missing))
+    # WHY: a <figure> inside a <p> is invalid, the browser closes the paragraph and leaves an empty one behind.
+    def split(m):
+        return re.sub(r"<p>\s*</p>", "", "<p>" + FIG_TOKEN.sub(r"</p>\g<0><p>", m.group(1)) + "</p>")
+
+    return FIG_TOKEN.sub(swap, FIG_PARAGRAPH.sub(split, body)), sorted(set(missing))
 
 
 def wrap(body: str, title: str, css: str, lang: str = "ru") -> str:
@@ -321,14 +342,27 @@ def to_pdf(html_path: Path, pdf_path: Path) -> str:
     return f"{chrome.name} found, but the run failed (exit code {proc.returncode}): " + " | ".join(tail)
 
 
-def to_docx(md_path: Path, docx_path: Path, build_dir: Path) -> bool:
+def restyle(docx: Path) -> None:
+    with zipfile.ZipFile(docx) as z:
+        parts = {name: z.read(name) for name in z.namelist()}
+    for name, changes in WORD_LOOK.items():
+        text = parts[name].decode("utf-8")
+        for old, new in changes:
+            text = re.sub(old, new, text, flags=re.S)
+        parts[name] = text.encode("utf-8")
+    with zipfile.ZipFile(docx, "w", zipfile.ZIP_DEFLATED) as z:
+        for name, data in parts.items():
+            z.writestr(name, data)
+
+
+def to_docx(md_path: Path, docx_path: Path, build_dir: Path, tables: dict[str, str]) -> bool:
     """DOCX для правок и согласования, не для чтения: боковых полей в Word нет.
 
     Сноски здесь остаются настоящими сносками — это честнее, чем сплющить их
     в абзацы посреди текста.
     """
     md = md_path.read_text(encoding="utf-8")
-    md = FIG_TOKEN.sub(lambda m: f"![]({build_dir / (m.group(1) + '.svg')})", md)
+    md = FIG_TOKEN.sub(lambda m: tables.get(m.group(1), ""), md)
     md = mermaid_figures.to_image_refs(md, build_dir)
     tmp = build_dir / "_docx_source.md"
     tmp.write_text(md, encoding="utf-8")
@@ -350,7 +384,8 @@ def to_docx(md_path: Path, docx_path: Path, build_dir: Path) -> bool:
     if proc.returncode != 0:
         print(f"  DOCX not built: {proc.stderr.strip()[:200]}", file=sys.stderr)
         return False
-    return docx_path.exists()
+    restyle(docx_path)
+    return True
 
 
 def build(run: Path, formats: set[str], strict: bool = True) -> dict:
@@ -362,9 +397,7 @@ def build(run: Path, formats: set[str], strict: bool = True) -> dict:
     build_dir = run / ".build"
     build_dir.mkdir(parents=True, exist_ok=True)
 
-    figs = report_charts.load_figures(run)
-    if figs:
-        report_charts.build(run, build_dir, lang)
+    drawn = report_charts.draw_all(run, lang, human=False, number=STR[lang]["fig"])
 
     # Схемы вырезаются ДО pandoc: иначе ```mermaid уедет в <pre> как код.
     source, dias = mermaid_figures.tokenize(report_text)
@@ -382,7 +415,7 @@ def build(run: Path, formats: set[str], strict: bool = True) -> dict:
 
     body = md_to_html(source_path)
     body, moved = sidenotes(body)
-    body, missing_figs = inline_figures(body, build_dir, figs, lang)
+    body, missing_figs = inline_figures(body, drawn)
     body, missing_dias = mermaid_figures.inline(body, build_dir, dias, lang)
 
     rows = load_sources(run)
@@ -392,7 +425,7 @@ def build(run: Path, formats: set[str], strict: bool = True) -> dict:
 
     problems = []
     if missing_figs:
-        problems.append(f"figures without SVG: {', '.join(missing_figs)}")
+        problems.append(f"figures absent from figures.csv: {', '.join(missing_figs)}")
     if failed_dias:
         problems.append(f"diagrams mmdc did not render: {', '.join(failed_dias)}")
     if missing_dias:
@@ -405,11 +438,11 @@ def build(run: Path, formats: set[str], strict: bool = True) -> dict:
             + " — a broken reference in a 20-page document is not found by eye, so the build fails"
         )
 
-    css = CSS.read_text(encoding="utf-8") if CSS.exists() else ""
+    css = CSS.read_text(encoding="utf-8") + FIGURES_CSS.read_text(encoding="utf-8")
     title = report.stem
     out = {
         "lang": lang,
-        "figures": len(figs),
+        "figures": len(drawn),
         "diagrams": len(dias),
         "sidenotes": moved,
         "problems": problems,
@@ -429,7 +462,9 @@ def build(run: Path, formats: set[str], strict: bool = True) -> dict:
             print(f"  PDF skipped: {pdf_error}", file=sys.stderr)
     if "docx" in formats:
         docx_path = run / f"{report.stem}.docx"
-        if to_docx(source_path, docx_path, build_dir):
+        figs, nums, page = report_charts.open_run(run, lang, human=False)
+        tables = {f["fig_id"]: report_charts.as_markdown(f, nums, page) for f in report_charts.in_text(figs)}
+        if to_docx(source_path, docx_path, build_dir, tables):
             out["files"].append(docx_path)
     return out
 
@@ -447,7 +482,9 @@ def main(argv=None) -> int:
     ap.add_argument(
         "--no-strict", action="store_true", help="do not fail on broken references and figures"
     )
+    ap.add_argument("--shots", action="store_true", help="also take pictures of the human page: .build/look-*.png")
     args = ap.parse_args(argv)
+    args.run = args.run.resolve()
     strict = not args.no_strict
     try:
         # Техническая версия — для агента и специалиста, ей хватает HTML со
@@ -482,7 +519,7 @@ def main(argv=None) -> int:
         )
         build_readout.write_map(args.run, [], res["lang"])
         return 0
-    print(f"  human ({human['genre']}): cards {human['findings']}")
+    print(f"  human ({human['genre']}): cards {human['findings']} · figures {human['figures']}")
     for p in human["files"]:
         print(f"  {p.name}  {p.stat().st_size} B")
     for p in human["problems"] + human["warnings"]:
@@ -490,6 +527,13 @@ def main(argv=None) -> int:
     m = build_readout.write_map(args.run, human["files"], human["lang"])
     if m:
         print(f"  run map: {m.name}")
+    page = next((p for p in human["files"] if p.suffix == ".html"), None)
+    if args.shots and page:
+        shots, troubles = page_shots.shoot(page, args.run / ".build", find_chrome())
+        for p in shots:
+            print(f"  look at: {p.relative_to(args.run)}")
+        for t in troubles:
+            print(f"  ⚠ {t}", file=sys.stderr)
     return 0
 
 

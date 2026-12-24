@@ -12,7 +12,7 @@ Supplement to SKILL.md. The details of each phase live in a separate `phases/` f
 | 4. Search: dispatch, rounds, candidates and quotas, `state.md`, circuit breaker | `phases/p4_search.md` | main thread |
 | 5. Claims-ledger, triangulation, gap wave | `phases/p5_claims.md` | main thread + subagent |
 | 6. Synthesis + multi-angle red team | `phases/p6_synthesis.md` | `deepdive-synthesizer`; main thread — only the "Orchestration" section |
-| 6.9. Report export | `phases/p6_9_export.md` | main thread |
+| 6.9. Human version and export | `phases/p6_9_export.md` | main thread |
 | 7. Refresh targets | `phases/p7_refresh.md` | main thread |
 | 8. Decision walkthrough + checklist after Phase 8 | `phases/p8_walkthrough.md` | main thread |
 | Run output and full rule wording | `phases/rules.md` | on entering Phases 4, 5 and 6 |

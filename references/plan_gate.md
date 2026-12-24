@@ -69,7 +69,7 @@ Written in the run language, for a person who has not seen `plan.md`: no phase n
 ```
 **How I understood it.** <object, boundary, purpose in one or two sentences>
 **For whom and why.** <reader → next step> <(my guess), if the request does not say it>
-**What you will get.** <one line; for a map it names the columns: "a table of 12 areas: tools, proof, what it takes to start">
+**What you will get.** <one line; for a map it names the columns: "a table of 12 areas: tools, proof, what it takes to start"; when things are listed, also where the list comes from: "a table of apps from the App Store and Google Play: what each does, price, size">
 
 | | Hypothesis (or area) | What refutes it (or when the row is closed) | What exactly I look for | Where |
 |---|---|---|---|---|
@@ -83,6 +83,7 @@ Written in the run language, for a person who has not seen `plan.md`: no phase n
 ```
 
 - The table carries every row of §9 except those graded `none`. More than ten → join ordinary rows into a line whose closing condition is true of each; hypotheses and **deep** rows keep lines of their own.
+- Row `OBJ` opens the table: what goes on the list, the catalogues, the queries as they will be typed. The user knows the words of the field and corrects them here.
 - A hypothesis gives its threshold with the reason for it and ends with what changes if it is wrong: "Postgres will hold 50 tasks a second, 200 times today's load. If not, we need a separate queue".
 - "What exactly I look for" names an object ("inspection counts per site, before and after"), not a topic ("data on inspections").
 - "Another design" differs in what will be found out, not in the number of sources: a map instead of a choice, one country in depth instead of ten in a line, an experiment of our own instead of a literature review.

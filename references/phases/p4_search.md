@@ -23,8 +23,20 @@ The search map (`plan.md` section 12) was built in Phase 3 and approved at the g
 
 We select broadly and cheaply, read narrowly and deeply. Benchmark 2026-10-28: 6 of 6 runs read 16–19 sources from the first queries, Academic 0, 3–4 types.
 
+**Objects first** (only when `plan.md` §3 names `Objects:`). The main thread builds the list before any other search:
+
+- Run the queries of row `OBJ`: `uv run scripts/found_objects.py search --research-dir <run> --in appstore --country us "<query>" "<query>"`. Every result becomes a row of `found.csv`; what the script has no catalogue for goes in with `add` (`source_dispatch.md`, "Where objects are listed"). Then "alternatives to <name>" for the two or three closest.
+- A `closed-list:` from §3 has nothing to search for: enter every member with `add --via closed-list`, mark it `direct`, go on to reading.
+- `mark` every row: `direct` does the job from `Objects:`, `adjacent` does a part of it or does it for other people, `off`, `dup`.
+- Go on with new queries, each with another verb or another word for the thing, until two in a row bring no new `direct` row. One dry query proves nothing: in the run of 2026-12-23 the third was dry at 79 direct apps, and the next ten brought 44 more. If the words run out first, note in `plan.md` §15 that the list is incomplete.
+- From here on every agent that meets an object missing from the list adds it (`add --via web`), including the ones named inside a "best of" article: the article is one source, the ten things in it are ten objects.
+- For reading take the direct ones first, the closest and the heaviest: ≥12 on medium, ≥20 on deep, or all of them if there are fewer, inside the same number of pages; in `candidates.csv` they get `sphere=object`. A page about an object that lives at another address (a country's law, a firm in a register) is linked with `mark s12=O7`.
+- `status` prints the direct ones nobody has read. "Nobody", "only" and "empty" are written only against this list.
+
+The academic quota is off when §9 has no `H` rows, and an object's own page is not vendor material for the quota. If the pages cannot be opened or one register page answers for all: `quota_waiver: objects — <why>`.
+
 1. **Query matrix** before searching: start with the literal queries of section 12, then fill the empty cells. Rows — spheres (academic, primary, media, expert, practice), columns — stance toward the row's claim (for / against / neutral). Queries in EN and in the language of the user's market. One cell — 1–2 queries.
-2. **Candidate pool** — `explore-haiku`, only WebSearch and APIs, no WebFetch: 60–100 rows (deep ≥100) in `candidates.csv`, columns `url,title,snippet,channel,sphere,stance,vendor,round,target,selected`. ≥1 call to an academic API is mandatory (`api_sources/academic/`: openalex, semantic_scholar, arxiv, crossref; `channel` = the API name). Snowball goes here too: references and "cited by" of the 2–3 best candidates through OpenAlex/Semantic Scholar.
+2. **Candidate pool** — `deepdive-fetcher` in candidates-only mode (`explore-haiku` has no WebSearch), only WebSearch and APIs, no WebFetch: 60–100 rows (deep ≥100) in `candidates.csv`, columns `url,title,snippet,channel,sphere,stance,vendor,round,target,selected`. ≥1 call to an academic API is mandatory (`api_sources/academic/`: openalex, semantic_scholar, arxiv, crossref; `channel` = the API name). Snowball goes here too: references and "cited by" of the 2–3 best candidates through OpenAlex/Semantic Scholar.
 3. **Selection for reading** — the main thread works from the table, not from the texts: medium 25–30, deep 35–45, `selected=Y`. Reading quotas (gate `validate_phases.py`):
 
    | Sphere | Source `type` | Minimum |

@@ -135,9 +135,9 @@ def test_number_absent_from_ledger_cannot_be_drawn(run):
 
 
 def test_known_numbers_render(run):
-    svg = rc.render(figure(), rc.load_numbers(run))
-    assert svg.startswith("<svg")
-    assert "19,1" in svg and "44,9" in svg
+    drawing = rc.render(figure(), rc.load_numbers(run))
+    assert drawing.startswith("<figure")
+    assert "19,1" in drawing and "44,9" in drawing
 
 
 def test_mark_carries_its_source_and_date(run):
@@ -154,8 +154,8 @@ def test_derived_number_shows_its_formula(run):
 
 
 def test_russian_decimal_separator_matches_the_prose():
-    assert rc.ru(19.1) == "19,1"
-    assert rc.ru(82.4) == "82,4"
+    assert rc.num(19.1, "ru") == "19,1"
+    assert rc.num(82.4, "ru") == "82,4"
 
 
 def test_unknown_form_is_refused(run):
@@ -166,7 +166,9 @@ def test_unknown_form_is_refused(run):
 def test_pie_is_not_among_the_forms():
     """Доли не сравниваются углами — формы pie в наборе нет намеренно."""
     assert "pie" not in rc.FORMS
-    assert set(rc.FORMS) == {"bar", "slope", "share", "dot", "line"}
+    assert set(rc.FORMS) == {
+        "count", "fields", "groups", "flow", "columns", "wall", "share", "bar", "dot", "slope", "line"
+    }
 
 
 def test_untitled_figure_is_refused(run):
@@ -180,9 +182,109 @@ def test_slope_needs_exactly_two_points(run):
         rc.render(figure(form="slope", numbers="N1;N2;N3"), nums)
 
 
+def test_a_change_of_a_percentage_is_told_in_points(run):
+    """82,4% вместо 44,9% это «+37,5 п. п.»; «+84%» рядом с процентами читается как еще одна доля."""
+    nums = rc.load_numbers(run)
+    assert "+37,5 п. п.<" in rc.render(figure(form="slope", numbers="N2;N3"), nums)
+    nums["N2"]["unit"] = nums["N3"]["unit"] = "$"
+    assert "+84%<" in rc.render(figure(form="slope", numbers="N2;N3"), nums)
+
+
+@pytest.mark.parametrize(
+    "as_of, said",
+    [
+        ("2024-Q3", "данные на 3-й квартал 2024"),
+        ("2024-H1", "данные на первое полугодие 2024"),
+        ("2020-2024", "данные за 2020–2024 годы"),
+        ("2023-05..2024-03", "данные за 2023–2024 годы"),
+        ("2024-05-01", "данные на 01.05.2024"),
+    ],
+)
+def test_a_date_is_said_in_words(as_of, said):
+    assert rc.dates_of([{"as_of": as_of}], rc.Page(human=True)) == said
+
+
 def test_missing_numbers_csv_is_refused(tmp_path):
     with pytest.raises(rc.FigureError, match="numbers.csv"):
         rc.load_numbers(tmp_path)
+
+
+# --- одна точка это один объект -------------------------------------------
+
+
+def counted(**values) -> dict[str, dict]:
+    return {
+        nid: {"num_id": nid, "value": str(v), "unit": "-", "sources": "s01", "as_of": "2026-07-13", "label": nid}
+        for nid, v in values.items()
+    }
+
+
+def test_a_count_draws_every_object_once_and_nests_the_lit_part():
+    nums = counted(N1=128, N2=31, N3=24)
+    drawing = rc.render(figure(form="count", numbers="N1;N2;N3", marks=";;lit"), nums)
+    svg = drawing[drawing.index("<svg") : drawing.index("</svg>")]
+    assert svg.count('class="d ') == 128
+    assert [svg.count(f'class="d {m}"') for m in ("lit", "solid", "off")] == [24, 7, 97]
+    beside = rc.render(figure(form="count", numbers="N1;N3;N2", marks=";lit;ring"), nums)
+    svg = beside[beside.index("<svg") : beside.index("</svg>")]
+    assert [svg.count(f'class="d {m}"') for m in ("lit", "ring", "solid")] == [24, 31, 73]
+    with pytest.raises(rc.FigureError, match="add up to 124"):
+        rc.render(figure(form="count", numbers="N1;N2;N3"), counted(N1=120, N2=100, N3=24))
+
+
+@pytest.mark.parametrize(
+    "form, over, said",
+    [("bar", {"labels": "Все; кроме новых;Топ"}, "labels has 3"), ("count", {"marks": "lit"}, "stay empty: `;lit`")],
+)
+def test_a_field_that_slides_off_its_numbers_is_refused(form, over, said):
+    with pytest.raises(rc.FigureError, match=said):
+        rc.render(figure(form=form, **over), counted(N1=128, N2=31))
+
+
+@pytest.mark.parametrize("form", rc.FORMS)
+def test_no_form_lets_markup_out_of_the_ledger(form):
+    evil = "<img src=x onerror=alert(1)>"
+    first = 9000 if form in ("wall", "columns") else 60
+    nums = counted(N1=first, N2=20, N3=10)
+    for row in nums.values():
+        row |= {"unit": evil, "label": evil * 2, "as_of": evil, "sources": evil, "formula": evil, "kind": "derived"}
+    texts = dict.fromkeys(("title", "subtitle", "caption", "notes"), evil)
+    row = figure(form=form, numbers="N1;N2" if form == "slope" else "N1;N2;N3", labels="", **texts)
+    for page in (rc.Page(), rc.Page(human=True)):
+        assert "<img" not in rc.render(row, nums, page) + rc.as_table(row, nums, page)
+
+
+@pytest.mark.parametrize("many, line", [(7, "Из 7 источников, "), (21, "Из 21 источника, ")])
+def test_a_long_list_of_sources_is_counted(many, line):
+    nums = counted(N1=5)
+    nums["N1"]["sources"] = ";".join(f"s{k:02}" for k in range(1, many + 1))
+    assert rc.provenance([nums["N1"]], rc.Page(human=True)).startswith(line)
+
+
+def test_members_must_match_the_number_and_the_list_of_objects():
+    nums = counted(N1=2, N2=3, N3=2, N4=7)
+    for nid, ids in (("N1", "O1;O2"), ("N2", "O1;O2"), ("N3", "O1;O9")):
+        nums[nid]["members"] = ids
+    problems = rc.check_members(nums, {"O1", "O2"})
+    assert len(problems) == 2
+    assert "N2: value is 3, members lists 2" in problems[0] and "N3: found.csv has no O9" in problems[1]
+
+
+def test_what_is_not_in_the_list_of_objects_is_counted_by_name(tmp_path):
+    nums = counted(N1=3, N2=1)
+    nums["N1"]["members"], nums["N2"]["members"] = "Насосы;Фильтры;Датчики", "Фильтры"
+    assert rc.check_members(nums, set()) == []
+    page = rc.page_for(tmp_path, [], nums, "ru", human=True)
+    drawing = rc.render(figure(form="count", numbers="N1;N2", marks=";lit"), nums, page)
+    assert "<span>Фильтры</span>" in drawing and "<span>Датчики</span>" in drawing
+
+
+def test_a_shared_unit_goes_to_the_head_of_the_column():
+    nums = counted(N1=4, N2=5)
+    for row in nums.values():
+        row["unit"] = "приложений"
+    table = rc.as_table(figure(), nums, rc.Page())
+    assert "<th>приложений</th>" in table and "<b>4</b>" in table and "4\u00a0приложений" not in table
 
 
 # --- сноски на поля --------------------------------------------------------
@@ -326,15 +428,14 @@ def test_empty_sources_produce_no_appendix():
 # --- фигуры в тексте -------------------------------------------------------
 
 
-def test_figure_token_is_replaced_by_inline_svg(tmp_path):
-    (tmp_path / "F1.svg").write_text("<svg/>", encoding="utf-8")
-    out, missing = br.inline_figures("{{fig:F1}}", tmp_path, [figure()])
-    assert "<figure>" in out and "<svg/>" in out and "Рис. 1" in out
+def test_figure_token_is_replaced_by_the_drawing():
+    out, missing = br.inline_figures("<p>{{fig:F1}}</p>", {"F1": "<figure>x</figure>"})
+    assert out == "<figure>x</figure>"
     assert missing == []
 
 
-def test_missing_figure_is_reported(tmp_path):
-    _, missing = br.inline_figures("{{fig:F9}}", tmp_path, [figure()])
+def test_missing_figure_is_reported():
+    _, missing = br.inline_figures("{{fig:F9}}", {})
     assert missing == ["F9"]
 
 
@@ -376,7 +477,7 @@ def test_end_to_end_html(run):
     html = (run / "2026-08-24_validation.html").read_text(encoding="utf-8")
     assert 'class="sidenote"' in html
     assert 'href="#s01"' in html
-    assert "<svg" in html
+    assert "<figure" in html and "Рис. 1." in html
     assert 'id="sources-appendix"' in html
 
 
