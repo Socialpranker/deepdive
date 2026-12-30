@@ -12,4 +12,4 @@ protego>=0.5
 # neither in CI nor locally.
 PyYAML>=6.0
 # Same reason again: test_fetch_source.py extracts the text layer of a PDF.
-pypdf>=5.0
+pypdf>=7.2.0

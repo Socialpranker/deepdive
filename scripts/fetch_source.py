@@ -7,7 +7,7 @@
 #   "protego>=0.5",
 #   "pyyaml>=6.0",
 #   "tld>=0.13",
-#   "pypdf>=5.0",
+#   "pypdf>=7.2.0",
 # ]
 # ///
 """Escalating fetcher for Phase 4, used only when WebFetch cannot reach a source.
