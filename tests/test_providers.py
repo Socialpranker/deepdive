@@ -55,6 +55,17 @@ def test_claude_complete_returns_text():
     assert p.complete("hi", model_tier="mid") == "hello world"
 
 
+def test_claude_complete_sends_high_effort_only_to_sonnet():
+    client = MagicMock()
+    client.messages.create.return_value = _claude_response("x")
+    p = ClaudeProvider(client=client)
+    p.complete("hi", model_tier="mid")
+    assert client.messages.create.call_args.kwargs["output_config"] == {"effort": "high"}
+    for tier in ("strong", "cheap"):
+        p.complete("hi", model_tier=tier)
+        assert "output_config" not in client.messages.create.call_args.kwargs
+
+
 def test_claude_complete_maps_tier_to_model():
     client = MagicMock()
     client.messages.create.return_value = _claude_response("x")
