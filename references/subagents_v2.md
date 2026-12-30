@@ -64,7 +64,7 @@ Short excerpt for Phase 4.1 (launch sub-agents):
 
 **Default if unsure** → `deepdive-fetcher`.
 
-The model and effort of `deepdive-fetcher` are recorded in its frontmatter; the call does not pass them, so the setting lives in one place. Escalation after a Haiku refusal or failure — `general-purpose` with explicit `model: "sonnet"`, `effort: "high"`, see `model_routing.md` "How to pass the model".
+The model and effort of `deepdive-fetcher` are recorded in its frontmatter; the call does not pass them, so the setting lives in one place. Escalation after Haiku failed on quality — `general-purpose` with explicit `model: "sonnet"`, `effort: "high"`, see `model_routing.md` "How to pass the model". A `stop_reason: refusal` is not escalated to another model, see `model_routing.md` "Cyber and bio topics".
 
 ```
 Agent({

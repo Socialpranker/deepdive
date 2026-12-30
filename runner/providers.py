@@ -27,7 +27,7 @@ except ImportError:  # run as a script
 TIERS = ("strong", "mid", "cheap")
 SEARCH_TRIGGERS = ("empty_result", "citation_lead", "unexpected_finding", "contradiction")
 
-# Opus 5.5 / Sonnet 5.5 always think (thinking can't be disabled) and the
+# WHY: Opus 5.6 / Sonnet 5.6 always think (thinking can't be disabled) and the
 # thinking tokens count against max_tokens — 4096 truncated structured output.
 MAX_TOKENS = 16000
 
@@ -218,6 +218,9 @@ def _parse_call2(resp, subquestion_id: str) -> dict:
     so one bad cheap-model turn can't break the loop (mirrors parse_signals).
     subquestion_id is always the caller's value, never the model's.
     """
+    if getattr(resp, "stop_reason", None) == "schema_enforcement_failed":
+        return {"subquestion_id": subquestion_id, "sources": [], "signals": _empty_signals()}
+
     text = "".join(
         getattr(b, "text", "") for b in (getattr(resp, "content", []) or [])
         if getattr(b, "type", None) == "text"
@@ -271,7 +274,7 @@ class ClaudeProvider:
     calls (ThreadPoolExecutor); complete() maps tiers to Opus/Sonnet/Haiku."""
 
     name = "claude"
-    TIER_MODEL = {"strong": "claude-opus-5-5", "mid": "claude-sonnet-5-5", "cheap": "claude-haiku-5-5"}
+    TIER_MODEL = {"strong": "claude-opus-5-6", "mid": "claude-sonnet-5-6", "cheap": "claude-haiku-5-5"}
 
     def __init__(self, client=None, *, model_override: str | None = None, max_concurrency: int = 5):
         if client is None:
