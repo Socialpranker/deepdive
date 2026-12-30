@@ -294,13 +294,21 @@ class ClaudeProvider:
         # mid (sonnet) which supports the tool. model_override still wins.
         return self.model_override or self.TIER_MODEL["mid"]
 
+    def _effort_for(self, model: str) -> dict:
+        # WHY: Sonnet 5.6 defaults to effort medium, 5.5 defaulted to high. A
+        # model_override gets no effort: older models reject the parameter.
+        return {"effort": "high"} if model == self.TIER_MODEL["mid"] else {}
+
     def complete(self, prompt: str, *, system: str = "", model_tier: str = "mid") -> str:
         import anthropic
+        model = self._model_for(model_tier)
+        effort = self._effort_for(model)
         msg = self.client.messages.create(
-            model=self._model_for(model_tier),
+            model=model,
             max_tokens=MAX_TOKENS,
             system=system or anthropic.NOT_GIVEN,
             messages=[{"role": "user", "content": prompt}],
+            **({"output_config": effort} if effort else {}),
         )
         _raise_on_refusal(msg)
         return "".join(b.text for b in msg.content if b.type == "text")
@@ -313,9 +321,7 @@ class ClaudeProvider:
 
     def search(self, subquery: str, *, subquestion_id: str = "Q0", model_tier: str = "cheap") -> dict:
         model = self._search_model(model_tier)
-        # WHY: Sonnet 5.6 defaults to effort medium, 5.5 defaulted to high. A
-        # model_override gets no effort: older models reject the parameter.
-        effort = {"effort": "high"} if model == self.TIER_MODEL["mid"] else {}
+        effort = self._effort_for(model)
         effort_arg = {"output_config": effort} if effort else {}
 
         # --- call 1: web_search, no structured output ---
