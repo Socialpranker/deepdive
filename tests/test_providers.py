@@ -60,7 +60,7 @@ def test_claude_complete_maps_tier_to_model():
     client.messages.create.return_value = _claude_response("x")
     p = ClaudeProvider(client=client)
     p.complete("hi", model_tier="strong")
-    assert client.messages.create.call_args.kwargs["model"] == "claude-opus-5-5"
+    assert client.messages.create.call_args.kwargs["model"] == "claude-opus-5-6"
     p.complete("hi", model_tier="cheap")
     assert client.messages.create.call_args.kwargs["model"] == "claude-haiku-5-5"
 

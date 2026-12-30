@@ -19,7 +19,7 @@ Steps 1–5 and 7 of the "Order" below are the instruction to the synthesizer, s
 
 **Input from 5.7:** `same-claim-conflict` verdicts are a disagreement with a PAST research run, and it must get into the report: both positions with their `as_of` and roots, `confidence` no higher than `medium`, without an arbiter — `contested`. The mechanics are the same as for `dissent` in Phase 5, only the opposing side lies in the wiki, not in this run. A cut triggered by `MAX_ADJUDICATED` — as a line in `Cut:` of the memo. See `wiki.md`.
 
-**Model:** the red team goes through `deepdive-redteam`, the model and effort are taken from its frontmatter (Opus 5.5, `high`) in both medium and deep. Synthesis assembly — `sub: deepdive-synthesizer` (`opus` / `high`, its own context). Do not economize on the red team — this is where Haiku/Sonnet do a soft pushback without a real attack on the hypotheses.
+**Model:** the red team goes through `deepdive-redteam`, the model and effort are taken from its frontmatter (Opus 5.6, `high`) in both medium and deep. Synthesis assembly — `sub: deepdive-synthesizer` (`opus` / `high`, its own context). Do not economize on the red team — this is where Haiku/Sonnet do a soft pushback without a real attack on the hypotheses.
 
 **Order:**
 1. Re-read ALL `sources/NN.md` with `used: Y`. Do not synthesize from memory. For **deep**: the `findings/` layer is mandatory — synthesis goes from `findings/` + `claims.csv`, a spot check of `sources/NN.md` only on disputed points. For shallow/medium — as before, re-read the used sources in full.

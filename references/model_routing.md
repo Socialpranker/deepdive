@@ -14,7 +14,7 @@
 
 **When it is used:** at the start of each phase you choose the executor and effort to fit the nature of the task. Simple work (search, reading, extraction, classification) goes to sub-agents on Haiku 5.5 (cheap, fast). Complex reasoning and architectural decisions go to `main` (Opus) or `sub: deepdive-redteam`.
 
-**Why:** without explicit routing a sub-agent inherits the main thread's model (currently Opus 5.5); a forgotten `model` parameter = an expensive call. This is **expensive for mass simple work** (URL search, scoring, dedupe) and **weak for critical moments** (reframing, adversarial pass).
+**Why:** without explicit routing a sub-agent inherits the main thread's model (currently Opus 5.6); a forgotten `model` parameter = an expensive call. This is **expensive for mass simple work** (URL search, scoring, dedupe) and **weak for critical moments** (reframing, adversarial pass).
 
 ---
 
@@ -31,16 +31,16 @@
 
 ## Matrix: phase × subtask → executor + effort
 
-> **The main session is Opus 5.5 (effort `medium`; the date of the switch — `NOTES_dated.md`).** The `main` executor is the model of the main session (Opus 5.5); a separate model is not chosen for it. If the session was explicitly raised to Fable 5.1 — **do not switch down**, Fable covers the `main` cells. The `sub: …` executors are sub-agents via `Agent`, independent of the session model. For agents from `~/.claude/agents/` (`deepdive-*`, `explore-haiku`) the model and effort are written in the frontmatter, and the call does not pass them: a per-call value overrides the frontmatter, and then the agent's setting is changed in two places, and they diverge silently. Only built-in types (`general-purpose`) get `model` and `effort` per-call. Never use Fable in sub-agents (for the price see NOTES.md, and the slicing has already been done by the main thread).
+> **The main session is Opus 5.6 (effort `medium`; the date of the switch — `NOTES_dated.md`).** The `main` executor is the model of the main session (Opus 5.6); a separate model is not chosen for it. If the session was explicitly raised to Fable 5.1 — **do not switch down**, Fable covers the `main` cells. The `sub: …` executors are sub-agents via `Agent`, independent of the session model. For agents from `~/.claude/agents/` (`deepdive-*`, `explore-haiku`) the model and effort are written in the frontmatter, and the call does not pass them: a per-call value overrides the frontmatter, and then the agent's setting is changed in two places, and they diverge silently. Only built-in types (`general-purpose`) get `model` and `effort` per-call. Never use Fable in sub-agents (for the price see NOTES.md, and the slicing has already been done by the main thread).
 >
-> **Cyber and bio topics.** Only the main thread's model carries over: if needed it is moved to `claude-opus-5` (by explicit ID); for Opus 5.5 and Fable the `bio`/`cyber` filters are at the same level, and both can return `stop_reason: refusal`. This does not extend to sub-agents: Haiku 5.5 has its own cyber classifier and no fallback (NOTES.md, "Orchestration", Security block). Fetch on such topics goes through `sub: deepdive-fetcher` (Haiku from the frontmatter), and Haiku may refuse (`stop_reason: refusal`). Repeating the same request will refuse again, so on a refusal the subtask is taken over by `sub: general-purpose` with `model: "sonnet"`, `effort: "high"`: the same brief plus the line "format and rules — read `~/.claude/agents/deepdive-fetcher.md`".
+> **Cyber and bio topics.** The main thread (Opus 5.6) can return `stop_reason: refusal`. Do not switch its model to get around the refusal and do not repeat the same prompt: rewrite the request once in a defensive framing, and if it is refused again, tell the user. Sub-agents have their own filters: Haiku 5.5 has its own cyber classifier and no fallback (NOTES.md, "Orchestration", Security block). Fetch on such topics goes through `sub: deepdive-fetcher` (Haiku from the frontmatter), and Haiku may refuse (`stop_reason: refusal`). The same rule applies to it: do not hand the refused subtask to another model. Rewrite the brief once in a defensive framing and call `deepdive-fetcher` again; if it refuses again, leave the subtask open, record the gap in the report and tell the user.
 
 Executor glossary: `main` (the main thread's model, Opus); `sub: deepdive-scout` (Haiku); `sub: deepdive-fetcher` (Haiku); `sub: deepdive-redteam` (Opus, high); `sub: deepdive-synthesizer` (Opus, high, writes the report); `sub: explore-haiku` (Haiku, read-only); `sub: general-purpose` (writing tasks only, outside those listed).
 
 | Phase | Subtask | Executor | Effort | Rationale |
 |---|---|---|---|---|
 | **Pre-discover** | Reading CLAUDE.md, checking existing research | `main` | inherit | Main thread, no need to switch |
-| **Phase 1** | Reframing — rewording the question, formulating hypotheses | `main` | inherit (medium) | Opus 5.5 on medium is no worse than Opus 5 on high. xhigh — only if a measurement showed a gain |
+| **Phase 1** | Reframing — rewording the question, formulating hypotheses | `main` | inherit (medium) | `medium` is the default of Opus 5.6 and the starting point its guide advises. xhigh — only if a measurement showed a gain |
 | **Phase 2** | Genre selection, block selection | `main` | medium | A decision based on the preset table from genres.md |
 | **Phase 3** | Plan composition (17 sections) | `main` | medium | An architectural decision, documents all future choices |
 | **Phase 3.5** | Capability discovery — env vars audit, mapping | `sub: explore-haiku` | medium | Haiku 5.5 on low skips searches and checks |
@@ -101,8 +101,8 @@ the `claude-api` skill (it auto-syncs), not from memory. The price snapshot is d
 | Model | Model ID | Alias in `Agent` | Input $/1M | Output $/1M | Context | Ratio vs Haiku |
 |---|---|---|---|---|---|---|
 | Haiku 5.5 | `claude-haiku-5-5` | `haiku` | $0.10 (≤100k prompt; above $0.50) | $0.50 (≤100k; above $2.50) | 1M | 1× |
-| Sonnet 5.5 | `claude-sonnet-5-5` | `sonnet` | $2.00 | $10.00 | 1M | 20× |
-| Opus 5.5 | `claude-opus-5-5` | `opus` | $4.00 | $20.00 | 1M | 40× |
+| Sonnet 5.6 | `claude-sonnet-5-6` | `sonnet` | $2.00 | $10.00 | 1M | 20× |
+| Opus 5.6 | `claude-opus-5-6` | `opus` | $4.00 | $20.00 | 1M | 40× |
 | Opus 5 | `claude-opus-5` | — (by explicit ID only) | $5.00 | $25.00 | 1M | 50× |
 | Fable 5.2 | `claude-fable-5-2` | `fable` | $8.00 | $40.00 | 1M | 80× nominally |
 
@@ -127,7 +127,7 @@ Since Claude Code v2.1.292 the `Agent` tool accepts **`model` and `effort`**. Th
 - **built-in sub-agents** (`general-purpose`) — `model` + `effort` per-call; without them they inherit the session's model and effort;
 - **`Workflow` scripts** — `agent()` with `opts.effort`, as before.
 
-`xhigh` is the working maximum for coding and agentic tasks; `max` is greedy and prone to overthinking. For deepdive: `xhigh` — only on a phase where a measurement showed a gain (Opus 5.5 on xhigh thinks noticeably longer than Opus 5), `max` — not appropriate anywhere (research is limited by the quality of sources, not by the depth of one model's reasoning).
+`xhigh` is the working maximum for coding and agentic tasks; `max` is greedy and prone to overthinking. For deepdive: `xhigh` — only on a phase where a measurement showed a gain (effort levels on Opus 5.6 are not equal to those on 5.5, so measurements made on 5.5 do not carry over), `max` — not appropriate anywhere (research is limited by the quality of sources, not by the depth of one model's reasoning).
 
 **Illustration (deep, ~5 sub-agents):** Phase 4 on 5×`deepdive-fetcher` (Haiku 5.5) costs pennies against Opus (prices — NOTES.md). The rule is architectural (narrow task = cheap model, do not economize on Phase 1/6), not about price.
 
@@ -147,7 +147,7 @@ Agent({
 })
 ```
 
-For a built-in type the model and effort are passed explicitly (example — escalating fetch after a Haiku refusal or failure):
+For a built-in type the model and effort are passed explicitly (example — escalating fetch after Haiku failed on quality; a `stop_reason: refusal` is not escalated, see "Cyber and bio topics"):
 
 ```
 Agent({
@@ -159,7 +159,7 @@ Agent({
 })
 ```
 
-A built-in type without `model` inherits the main thread's model (currently Opus 5.5); a forgotten `model` parameter = an expensive call.
+A built-in type without `model` inherits the main thread's model (currently Opus 5.6); a forgotten `model` parameter = an expensive call.
 
 ---
 

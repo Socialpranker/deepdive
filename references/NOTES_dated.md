@@ -12,8 +12,8 @@ This file holds everything that goes stale: dates, price snapshots, measurement 
 
 ## Models and effort
 
-- The main session is Opus 5.5 since 23.09.2026, effort `medium` (`model_routing.md`, header).
-- The price snapshot and model IDs in the `model_routing.md` table are as of 2026-09-29; for current values use the `claude-api` skill.
+- The main session is Opus 5.6 since 22.12.2026, effort `medium` (`model_routing.md`, header); before that Opus 5.5 since 23.09.2026.
+- The price snapshot and model IDs in the `model_routing.md` table are as of 2026-09-29; the Opus 5.6 and Sonnet 5.6 rows as of 2026-12-28; for current values use the `claude-api` skill.
 - The effort policy in `CLAUDE.md` § Models has been in force since 29.09.2026: default `medium`, `xhigh` only for irreversible work.
 
 ## Fetch measurements
