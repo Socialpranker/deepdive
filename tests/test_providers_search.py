@@ -218,21 +218,23 @@ def _call2_resp():
 
 
 def test_claude_search_makes_two_calls_with_right_shapes():
-    client = _FakeClient([_call1_resp(), _call2_resp()])
+    paused = _resp([], stop_reason="pause_turn")
+    client = _FakeClient([paused, _call1_resp(), _call2_resp()])
     p = ClaudeProvider(client=client)
     blob = p.search("widget market size", subquestion_id="Q4", model_tier="cheap")
 
-    # exactly two create calls
-    assert len(client.calls) == 2
-    call1, call2 = client.calls
+    # two logical calls; call 1 is resumed once after pause_turn
+    assert len(client.calls) == 3
+    call1, resumed, call2 = client.calls
 
-    # call 1: web_search tool, NO output_config; model is sonnet (mid)
+    # call 1: web_search tool, NO output format; model is sonnet (mid)
     assert call1["model"] == "claude-sonnet-5-6"
     assert call1["tools"][0]["type"] == "web_search_20260209"
-    assert "output_config" not in call1
+    assert call1["output_config"] == resumed["output_config"] == {"effort": "high"}
 
     # call 2: structured output, NO tools
     assert call2["model"] == "claude-sonnet-5-6"
+    assert call2["output_config"]["effort"] == "high"
     assert call2["output_config"]["format"]["schema"] == SIGNALS_SCHEMA
     assert "tools" not in call2
 
@@ -241,6 +243,14 @@ def test_claude_search_makes_two_calls_with_right_shapes():
     assert blob["sources"][0]["url"] == "https://r.example"
     assert set(blob["signals"]) == set(SEARCH_TRIGGERS)
     assert blob["signals"]["citation_lead"]["fired"] is True
+
+
+def test_claude_search_sends_no_effort_to_overridden_model():
+    client = _FakeClient([_call1_resp(), _call2_resp()])
+    ClaudeProvider(client=client, model_override="claude-haiku-4-5").search("q")
+    call1, call2 = client.calls
+    assert "output_config" not in call1
+    assert set(call2["output_config"]) == {"format"}
 
 
 def test_claude_search_call2_user_text_is_plain_not_tool_blocks():

@@ -313,6 +313,10 @@ class ClaudeProvider:
 
     def search(self, subquery: str, *, subquestion_id: str = "Q0", model_tier: str = "cheap") -> dict:
         model = self._search_model(model_tier)
+        # WHY: Sonnet 5.6 defaults to effort medium, 5.5 defaulted to high. A
+        # model_override gets no effort: older models reject the parameter.
+        effort = {"effort": "high"} if model == self.TIER_MODEL["mid"] else {}
+        effort_arg = {"output_config": effort} if effort else {}
 
         # --- call 1: web_search, no structured output ---
         messages = [{"role": "user", "content": _SEARCH_PROMPT.format(subquery=subquery)}]
@@ -321,6 +325,7 @@ class ClaudeProvider:
             max_tokens=MAX_TOKENS,
             tools=[{"type": "web_search_20260209", "name": "web_search"}],
             messages=messages,
+            **effort_arg,
         )
         # server-side tool loop may pause after N iterations; resume until terminal
         guard = 0
@@ -335,6 +340,7 @@ class ClaudeProvider:
                 max_tokens=MAX_TOKENS,
                 tools=[{"type": "web_search_20260209", "name": "web_search"}],
                 messages=messages,
+                **effort_arg,
             )
         answer_text, raw_sources = _collect_call1(resp)
 
@@ -349,7 +355,7 @@ class ClaudeProvider:
         resp2 = self.client.messages.create(
             model=model,
             max_tokens=MAX_TOKENS,
-            output_config={"format": {"type": "json_schema", "schema": SIGNALS_SCHEMA}},
+            output_config={**effort, "format": {"type": "json_schema", "schema": SIGNALS_SCHEMA}},
             messages=[{"role": "user", "content": call2_prompt}],
         )
         return _parse_call2(resp2, subquestion_id)
